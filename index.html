@@ -163,13 +163,13 @@ for(let i=0;i<WP.length-1;i++){const a=WP[i],b=WP[i+1],len=Math.hypot(b.x-a.x,b.
 function posAt(d){for(const s of SEG){if(d<=s.st+s.len){const t=Math.max(0,(d-s.st)/s.len);return{x:s.a.x+(s.b.x-s.a.x)*t,y:s.a.y+(s.b.y-s.a.y)*t}}}const l=WP[WP.length-1];return{x:l.x,y:l.y}}
 
 const TYPES=[
- {id:'arrow',cls:'사수',name:'궁수',dmg:9,rate:1.5,range:3.06,txt:'빠른 단일 공격'},
- {id:'fire',cls:'마법사',name:'화염술사',dmg:7,rate:0.75,range:2.16,splash:1.0,txt:'범위 폭발'},
- {id:'water',cls:'수호자',name:'물술사',dmg:4,rate:1.0,range:2.16,slow:0.35,txt:'둔화 + 젖음'},
- {id:'bolt',cls:'마법사',name:'번개술사',dmg:7,rate:0.85,range:2.34,chain:3,txt:'연쇄 번개'},
- {id:'wood',cls:'수호자',name:'덩굴술사',dmg:3,rate:1.0,range:2.16,dot:5,txt:'지속 피해 + 덩굴'},
- {id:'stone',cls:'전사',name:'바위거인',dmg:13,rate:0.6,range:1.6,stun:0.25,txt:'확률 기절'},
- {id:'dice',cls:'사수',name:'주사위꾼',dmg:3,rate:1.1,range:2.16,txt:'1~6배, 6이면 12배'}];
+ {id:'arrow',cls:'사수',atk:'물리',name:'궁수',dmg:9,rate:1.5,range:3.06,txt:'빠른 단일 공격'},
+ {id:'fire',cls:'마법사',atk:'마법',name:'화염술사',dmg:7,rate:0.75,range:2.16,splash:1.0,txt:'범위 폭발'},
+ {id:'water',cls:'수호자',atk:'마법',name:'물술사',dmg:5,rate:1.0,range:2.16,slow:0.35,txt:'영웅부터 둔화'},
+ {id:'bolt',cls:'마법사',atk:'마법',name:'번개술사',dmg:7,rate:0.85,range:3.06,chain:3,txt:'연쇄 번개'},
+ {id:'wood',cls:'수호자',atk:'마법',name:'덩굴술사',dmg:6,rate:1.0,range:1.6,dot:5,txt:'영웅부터 지속 피해'},
+ {id:'stone',cls:'전사',atk:'물리',name:'바위거인',dmg:13,rate:0.6,range:1.6,stun:0.25,txt:'영웅부터 확률 기절'},
+ {id:'dice',cls:'사수',atk:'물리',name:'주사위꾼',dmg:3,rate:1.1,range:2.16,txt:'1~6배, 6이면 12배'}];
 const SYN=[
  {id:'shock',a:'water',b:'bolt',name:'감전',txt:'젖은 적에게 번개 피해 x1.8, 연쇄 +2'},
  {id:'blaze',a:'fire',b:'wood',name:'산불',txt:'덩굴 걸린 적에게 화염 피해 x1.8 + 불타오름'},
@@ -317,13 +317,13 @@ const BLESS=[
  {id:'sale',name:'떨이 시장',txt:'소환 비용 -15%'},
  {id:'ticket',name:'영웅 소환권',txt:'희귀 이상 타워 1개 즉시 소환'},
  {id:'lucky7',name:'행운의 7',txt:'강화 성공 확률 +7%p'}];
-const BAL={drop:0.012,xp:1,hp0:18,gr:1.206,gold0:110,lives:20,killG:1,waveG:22,n0:34,nw:0.7,brk:15,gap:1,bm:30,bmf:32,rt:60,bl:5,sc:20,dcd:300,dh:30,awk:600,awkS:900};
+const BAL={drop:0.012,xp:1,hp0:18,gr:1.206,gold0:110,lives:20,killG:1,waveG:14,n0:34,nw:0.7,brk:15,gap:1,bm:30,bmf:32,rt:60,bl:5,sc:20,dcd:300,dh:30,awk:600,awkS:900};
 let RNG=Math.random;
 const rnd=()=>RNG(),ri=n=>Math.floor(rnd()*n),pick=a=>a[ri(a.length)];
 
 const DRG={fire:{name:'불의 용',col:'#ff6a3d',buf:'모든 타워 공격력 +6%',soul:'공격에 화상'},earth:{name:'대지의 용',col:'#c89a5a',buf:'보스·쉴드형에게 주는 피해 +8%',soul:'보스 방어력 50% 감소'},wind:{name:'바람의 용',col:'#9af0e0',buf:'모든 타워 공격속도 +6%',soul:'사거리 +1칸'},tech:{name:'마공학 용',col:'#4fd0ff',buf:'치명타 확률 +5%, 치명타 피해 +10%',soul:'필살기 쿨타임 -15%'},water:{name:'물의 용',col:'#4a8cff',buf:'적 이동속도 -5%, 재생형 회복량 -25%',soul:'공격에 짧은 둔화'},elder:{name:'장로용',col:'#b070ff',buf:'2분 동안 체력 15% 이하 적 즉시 처형',soul:''}};
 const DEL=['fire','earth','wind','tech','water'];
-const DIFF=[{n:'초보',dg:-0.019,lives:30,txt:'클리어율 약 50%'},{n:'중수',dg:-0.004,lives:20,txt:'클리어율 약 25%'},{n:'고수',dg:0.005,lives:20,txt:'클리어율 약 12.5%'},{n:'헬',dg:0.006,lives:15,txt:'클리어율 약 6.25%'}];
+const DIFF=[{n:'초보',dg:-0.019,lives:30,txt:'클리어율 약 50%'},{n:'중수',dg:0.000,lives:20,txt:'클리어율 약 25%'},{n:'고수',dg:0.008,lives:20,txt:'클리어율 약 12.5%'},{n:'헬',dg:0.011,lives:15,txt:'클리어율 약 6.25%'}];
 function dSt(s){return s.drg||(s.drg={n:0,k:{fire:0,earth:0,wind:0,tech:0,water:0},soul:null,cd:BAL.dcd,elderT:0,alive:false})}
 function canDragon(s){const d=dSt(s);return d.cd<=0&&s.phase==='wave'&&!s.bossR&&!d.alive}
 function summonDragon(s){if(!canDragon(s))return false;const d=dSt(s);const n=d.n+1;let el;
@@ -363,15 +363,15 @@ function awkCost(s){return BAL.awk+BAL.awkS*s.towers.filter(t=>t.rar>=5).length}
 function awaken(s,tw){if(!canAwaken(s,tw))return false;const L=s.towers.filter(t=>!t.hero&&t.rar===3).slice(0,2);for(const t of L){if(t.item){if(s.inv.length<8)s.inv.push(t.item);else s.gold+=IRAR[t.item.r].sell}}
  s.towers=s.towers.filter(t=>!L.includes(t));s.gold-=awkCost(s);tw.rar=5;tw.born=s.t;s.best=5;s.ev.push({k:'merge',rar:5,tw});return true}
 const USK={arrow:{name:'화살비',cd:14},fire:{name:'운석 낙하',cd:18},water:{name:'대해일',cd:20},bolt:{name:'천벌',cd:12},wood:{name:'가시 감옥',cd:20},stone:{name:'대지 분쇄',cd:16},dice:{name:'잭팟',cd:15}};
-function castUnique(s,tw){const T=TYPES[tw.t],k=USK[T.id],P=tStats(s,tw).dmg*(tw.rar>=5?2.5:1);const live=s.enemies.filter(e=>!e.dead);if(!live.length)return false;
+function castUnique(s,tw){const T=TYPES[tw.t],k=USK[T.id],P=tStats(s,tw).dmg*(tw.rar>=5?2.5:tw.rar===3?0.4:1);const live=s.enemies.filter(e=>!e.dead);if(!live.length)return false;
  if(T.id==='arrow'){for(const e of live){hurt(s,e,P*3);if(!e.dead&&!e.boss){e.slowA=Math.max(e.slowA,0.4);e.slowT=Math.max(e.slowT,3)}}s.fx.push({k:'flash',c:'#d8f0a0',t:0})}
  else if(T.id==='fire'){let f=live.reduce((a,e)=>e.d>a.d?e:a);const x=f.x,y=f.y;for(const e of live)if(Math.hypot(e.x-x,e.y-y)<CS*2.2)hurt(s,e,P*12);s.fx.push({k:'boom',x,y,r:CS*2.2,t:0},{k:'flash',c:'#ff8a20',t:0})}
  else if(T.id==='water'){for(const e of live){e.d=Math.max(0,e.d-(e.boss?14:40));hurt(s,e,P*2);if(!e.dead){e.wetT=4;e.slowA=Math.max(e.slowA,0.35);e.slowT=Math.max(e.slowT,2.5)}}s.fx.push({k:'flash',c:'#7ad7ff',t:0})}
  else if(T.id==='bolt'){const tg=[...live].sort((a,b)=>b.hp-a.hp).slice(0,5);for(const e of tg){s.fx.push({k:'bolt',x1:e.x,y1:0,x2:e.x,y2:e.y,t:0,c:'#ffe14a'});hurt(s,e,P*8)}s.fx.push({k:'flash',c:'#fff6b0',t:0})}
  else if(T.id==='wood'){for(const e of live)if(Math.hypot(e.x-tw.x,e.y-tw.y)<CS*3.5){e.stunT=Math.max(e.stunT,e.boss?0.8:2.5);e.vineT=4;e.dotT=4;e.dotD=Math.max(e.dotD,P)}s.fx.push({k:'flash',c:'#7ee04a',t:0})}
  else if(T.id==='stone'){for(const e of live)if(Math.hypot(e.x-tw.x,e.y-tw.y)<CS*3.2){hurt(s,e,P*6);if(!e.dead)e.stunT=Math.max(e.stunT,e.boss?0.5:1.5)}s.fx.push({k:'boom',x:tw.x,y:tw.y,r:CS*3.2,t:0})}
- else if(T.id==='dice'){const g=20+ri(6)*20;s.gold+=g;const e=pick(live);hurt(s,e,P*(5+ri(26)));s.texts.push({x:tw.x,y:tw.y-10,t:'+'+g+'G',c:'#ffd23f',life:1.2})}
- tw.skCd=k.cd*(tw.rar>=5?0.7:1);s.ev.push({k:'skill',name:towerName(tw)+' · '+k.name,c:RAR[tw.rar].col});return true}
+ else if(T.id==='dice'){const e=pick(live);hurt(s,e,P*(5+ri(26)))}
+ tw.skCd=k.cd*(tw.rar>=5?0.7:1)*(soulOn(s,'tech')?0.85:1);s.ev.push({k:'skill',name:k.name,c:RAR[tw.rar].col,x:tw.x,y:tw.y});return true}
 function autoGear(s){while(s.inv.length>=3){s.inv.sort((a,b)=>itemScore(a)-itemScore(b));forge(s,s.inv[0],s.inv[1])}
  const ts=s.towers.filter(t=>!t.hero).sort((a,b)=>b.rar-a.rar||b.id-a.id);
  for(const t of ts){if(!s.inv.length)break;s.inv.sort((a,b)=>itemScore(b)-itemScore(a));const best=s.inv[0];if(!t.item||itemScore(best)>itemScore(t.item))equip(s,t,best)}}
@@ -424,7 +424,7 @@ function startWave(s){
  const B=boss?BOSSES[w]:null;let mod=boss?{id:'boss',name:B.name,txt:B.txt}:(w<=2?MODS[0]:pick(MODS));s.mod=mod;
  let hp=BAL.hp0*Math.pow(s.gr||BAL.gr,w-1),n=30,spd=(21+w*0.3)*1.6,gap=20/30;
  const tier=Math.min(5,Math.floor((w-1)/9));const kinds=['imp','hound','skull','wraith','knight','golem'];
- let base={hp,spd,gold:BAL.killG+Math.floor(w/6),kind:kinds[tier],pal:tier};
+ let base={hp,spd,gold:BAL.killG+Math.floor(w/9),kind:kinds[tier],pal:tier};
  switch(mod.id){
   case'fast':base.spd*=1.45;base.hp*=0.9;break;
   case'armor':base.armor=1.6+w*0.55;break;
@@ -482,7 +482,7 @@ function towerFire(s,tw,st,tgt){
  if(tw.hero){s.shots.push({x:tw.x,y:tw.y-4,tgt,tx:tgt.x,ty:tgt.y,ty_:'hero',rar:0,dmg:st.dmg,it:st.it,sp:220});return}
  if(T.id==='bolt'){const hitset=new Set();let cur=tgt,dmg=st.dmg,px=tw.x,py=tw.y-4;let n=T.chain+tw.rar,shocked=false;
   for(let i=0;i<n&&cur;i++){hitset.add(cur);let d=dmg;
-   s.fx.push({k:'bolt',x1:px,y1:py,x2:cur.x,y2:cur.y,t:0,c:cur.wetT>0?'#7ad7ff':'#ffe14a'});hurt(s,cur,d,st.it);px=cur.x;py=cur.y;dmg*=0.85;cur=nearest(s,px,py,CS*1.7,hitset)}
+   s.fx.push({k:'bolt',x1:px,y1:py,x2:cur.x,y2:cur.y,t:0,c:cur.wetT>0?'#7ad7ff':'#ffe14a'});hurt(s,cur,d,st.it,true);px=cur.x;py=cur.y;dmg*=0.85;cur=nearest(s,px,py,CS*1.7,hitset)}
   s.ev.push({k:'hit',ty:'bolt',syn:shocked});if(shocked)s.texts.push({x:tgt.x,y:tgt.y-8,t:'감전!',c:'#7ad7ff',life:0.6});return}
  let mult=1,txt=null;
  if(T.id==='dice'){const r=ri(6)+1;mult=r===6?12:r;if(r===6)txt='x12!'}
@@ -495,17 +495,17 @@ function shotHit(s,sh){
  const T=TYPES.find(t=>t.id===sh.ty_);
  if(T.id==='fire'){const R=CS*T.splash*(1+0.12*sh.rar);s.fx.push({k:'boom',x:sh.x,y:sh.y,r:R,t:0});let syn=false;
   for(const o of s.enemies){if(o.dead)continue;const d=Math.hypot(o.x-sh.x,o.y-sh.y);if(d>R)continue;let dm=o===e?sh.dmg:sh.dmg*0.7;
-   hurt(s,o,dm,o===e?sh.it:null)}
+   hurt(s,o,dm,o===e?sh.it:null,true)}
   s.ev.push({k:'hit',ty:'fire',syn});if(syn)s.texts.push({x:sh.x,y:sh.y-8,t:'산불!',c:'#ff8a20',life:0.6});return}
  if(!e||e.dead)return;
  if(sh.txt)s.texts.push({x:e.x,y:e.y-8,t:sh.txt,c:'#ffd23f',life:0.8});
  let dm=sh.dmg,syn=false;
- hurt(s,e,dm,sh.it);
- if(sh.it&&sh.it.echo&&!e.dead&&rnd()<sh.it.echo/100){hurt(s,e,dm,sh.it);s.texts.push({x:e.x+4,y:e.y-6,t:'메아리',c:'#ff8a20',life:0.5})}
+ const mg=T.atk==='마법';hurt(s,e,dm,sh.it,mg);
+ if(sh.it&&sh.it.echo&&!e.dead&&rnd()<sh.it.echo/100){hurt(s,e,dm,sh.it,mg);s.texts.push({x:e.x+4,y:e.y-6,t:'메아리',c:'#ff8a20',life:0.5})}
  if(!e.dead){
-  if(T.id==='water'){const a=Math.min(0.6,T.slow+0.05*sh.rar)*(e.boss?0.5:1);e.slowA=Math.max(a,e.slowT>0?e.slowA:0);e.slowT=Math.max(e.slowT,1.6+0.3*sh.rar)*((s.tr['수호자']?.lv||0)===2?1.3:1);e.wetT=3}
-  if(T.id==='wood'){const dd=dotOf(s,T.dot,sh.rar)*((s.tr['수호자']?.lv||0)===2?1.4:1);e.dotD=Math.max(dd,e.dotT>0?e.dotD:0);e.dotT=3;e.vineT=3}
-  if(T.id==='stone'&&rnd()<T.stun+0.05*sh.rar+[0,0.1,0.2][s.tr['전사']?.lv||0]){e.stunT=Math.max(e.stunT,e.boss?0.2+0.05*sh.rar:0.6+0.15*sh.rar);s.texts.push({x:e.x,y:e.y-8,t:'기절',c:'#e8e0d0',life:0.5})}}
+  if(T.id==='water'&&sh.rar>=2){const a=Math.min(0.6,T.slow+0.05*sh.rar)*(e.boss?0.5:1);e.slowA=Math.max(a,e.slowT>0?e.slowA:0);e.slowT=Math.max(e.slowT,1.6+0.3*sh.rar)*((s.tr['수호자']?.lv||0)===2?1.3:1);e.wetT=3}
+  if(T.id==='wood'&&sh.rar>=2){const dd=dotOf(s,T.dot,sh.rar)*((s.tr['수호자']?.lv||0)===2?1.4:1);e.dotD=Math.max(dd,e.dotT>0?e.dotD:0);e.dotT=3;e.vineT=3}
+  if(T.id==='stone'&&sh.rar>=2&&rnd()<T.stun+0.05*sh.rar+[0,0.1,0.2][s.tr['전사']?.lv||0]){e.stunT=Math.max(e.stunT,e.boss?0.2+0.05*sh.rar:0.6+0.15*sh.rar);s.texts.push({x:e.x,y:e.y-8,t:'기절',c:'#e8e0d0',life:0.5})}}
  s.ev.push({k:'hit',ty:T.id,syn,crit:!!sh.txt});
  s.fx.push({k:'spark',x:sh.x,y:sh.y,t:0,c:T.id})}
 function update(s,dt){
@@ -531,7 +531,7 @@ function update(s,dt){
     if(s.lives<=0){s.lives=0;s.phase='over';s.ev.push({k:'over'});return}}}
   s.gearT=(s.gearT||0)-dt;if(s.gearT<=0){s.gearT=1;autoGear(s)}
   for(const z of s.zones){z.t-=dt;for(const e of s.enemies)if(!e.dead&&inR(e,z.x,z.y,z.r)){hurt(s,e,z.dps*dt,null,true);if(z.c==='poison')e.shredT=Math.max(e.shredT||0,0.5)}}s.zones=s.zones.filter(z=>z.t>0);
-  for(const tw of s.towers){if(tw.rar>=4&&!tw.hero){if(!tw.m)giveMyth(s,tw);tw.skCd=(tw.skCd??3)-dt;if(tw.skCd<=0&&s.enemies.length)(tw.m?castMyth:castUnique)(s,tw)}tw.cd-=dt;if(tw.cd>0)continue;const st=tStats(s,tw);
+  for(const tw of s.towers){if(tw.rar>=3&&!tw.hero){if(tw.rar>=4&&!tw.m)giveMyth(s,tw);tw.skCd=(tw.skCd??3)-dt;if(tw.skCd<=0&&s.enemies.length)(tw.m?castMyth:castUnique)(s,tw)}tw.cd-=dt;if(tw.cd>0)continue;const st=tStats(s,tw);
    let tgt=null,bd=-1;for(const e of s.enemies){if(e.dead)continue;if((e.x-tw.x)**2+(e.y-tw.y)**2<=st.range*st.range&&e.d>bd){bd=e.d;tgt=e}}
    if(tgt){towerFire(s,tw,st,tgt);tw.cd=1/st.rate;if(tw.reload){tw.cd+=tw.reload;tw.reload=0}tw.shot=s.t;tw.ax=tgt.x-tw.x;tw.ay=tgt.y-tw.y;if(st.it.echo&&tw.t===3&&!tw.hero&&rnd()<st.it.echo/100)towerFire(s,tw,st,tgt);tw.dir=((Math.round(Math.atan2(tw.ay,tw.ax)/(Math.PI/4))%8)+8)%8}else tw.cd=0.05}
   for(const sh of s.shots){if(sh.tgt&&!sh.tgt.dead){sh.tx=sh.tgt.x;sh.ty=sh.tgt.y}
@@ -4628,8 +4628,8 @@ function ui(){
   if(sel.hero){const H=HEROES.find(h=>h.id===sel.hid);tg.style.color='#ffd23f';tg.textContent='지휘관';tx.textContent=H.name+' Lv'+sel.lvl+(sel.lvl<15?' ('+Math.floor(sel.xp)+'/'+heroNeed(sel)+')':' 최대')+' · 피해 '+Math.round(st.dmg)+' · '+H.ptxt+itx;
    $('bMerge').textContent='합성';$('bMerge').disabled=true;$('bRe').disabled=true;$('reC').textContent='-';$('bSell').disabled=true;$('seC').textContent='-'}
   else{const T=TYPES[sel.t],R=RAR[sel.rar];const pr=pairOf(S,sel);tg.style.color=R.col;tg.textContent=R.name;
-   if(sel.m){const M=MY[sel.m];tx.textContent=towerName(sel)+' ['+M.role+' · '+rngCls(M.range)+'] · 피해 '+Math.round(st.dmg)+' · '+M.txt+' · 필살기 '+M.sk+' '+Math.max(0,Math.ceil(sel.skCd??3))+'초'+itx}
-   else tx.textContent=towerName(sel)+' ['+T.cls+' · '+rngCls(T.range)+'] · 피해 '+Math.round(st.dmg)+' · '+(sel.rar>=4?'필살기 '+USK[T.id].name+' '+Math.max(0,Math.ceil(sel.skCd??3))+'초':T.txt)+itx+(pr?' · 합성 가능!':sel.rar===3&&!mythFree(S)?' · 신화 18명 모두 보유':'');
+   if(sel.m){const M=MY[sel.m];tx.textContent=towerName(sel)+' ['+(M.phys?'물리':'마법')+' '+rngCls(M.range)+' · '+M.role+'] · 피해 '+Math.round(st.dmg)+' · '+M.txt+' · 필살기 '+M.sk+' '+Math.max(0,Math.ceil(sel.skCd??3))+'초'+itx}
+   else tx.textContent=towerName(sel)+' ['+T.atk+' '+rngCls(T.range)+'] · 피해 '+Math.round(st.dmg)+' · '+(sel.rar>=3?'필살기 '+USK[T.id].name+' '+Math.max(0,Math.ceil(sel.skCd??3))+'초':T.txt)+itx+(pr?' · 합성 가능!':sel.rar===3&&!mythFree(S)?' · 신화 18명 모두 보유':'');
    if(sel.rar===4){$('bMerge').textContent='초월 '+awkCost(S)+'G';$('bMerge').disabled=!canAwaken(S,sel)}else{$('bMerge').textContent='합성';$('bMerge').disabled=!pr}
    {const mv=(sel.mv??1)>0;$('bMove').disabled=!pendMove;$('bMove').firstChild.textContent=pendMove?'확정 ':'이동 ';$('mvC').textContent=pendMove?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'교체':'이동'):mv?'1회':'완료';$('bMove').classList.toggle('arm',moveArm&&mv)}
    $('bRe').disabled=S.gold<reCost(sel)||sel.rar>=4;$('reC').textContent=reCost(sel)+'G';$('bSell').disabled=false;$('seC').textContent='+'+R.sell+'G'}
@@ -4744,8 +4744,16 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'음소거':'소
 const ov=$('ov'),card=$('card');
 function oddsHTML(){const o=odds(S),tot=o.reduce((a,b)=>a+b);return'<div class="odds">'+o.map((v,i)=>'<span style="color:'+RAR[i].col+'">'+RAR[i].name+' '+((v/tot*100)<0.1?(v/tot*100).toFixed(2):Math.round(v/tot*1000)/10)+'%</span>').join('')+'</div>'}
 function previewRow(){const d=document.createElement('div');d.id='sprite-preview';TYPES.forEach(T=>{const sp=TSPR[T.id].SE[0],c=document.createElement('canvas');c.width=sp.width;c.height=sp.height;c.getContext('2d').drawImage(sp,0,0);c.title=T.name;d.append(c)});return d}
-const VER='26.12.5';
-const PATCH=[{v:'26.12.5',d:'2026.12.20',items:[
+const VER='26.12.6';
+const PATCH=[{v:'26.12.6',d:'2026.12.20',items:[
+ '공격 타입을 물리/마법 × 근접/중거리/장거리로 정리했어요. 타워 정보에 표시돼요.',
+ '번개술사는 마법 장거리, 덩굴술사는 마법 근접으로 바뀌었어요.',
+ '둔화·중독·기절 같은 CC와 디버프는 영웅 등급부터 붙어요.',
+ '필살기는 전설 등급부터 써요. 전설은 신화보다 약한 버전이에요.',
+ '주사위꾼 필살기 잭팟은 이제 골드를 주지 않고 큰 피해만 줘요.',
+ '처치·라운드 골드를 줄여 50라운드 동안 소환 400~450번 정도가 되게 맞췄어요. 소환 비용은 20G 고정.',
+ '중수·고수·헬 난이도를 조금 올렸어요.',
+]},{v:'26.12.5',d:'2026.12.20',items:[
  '초월 각성이 가능하면 그 신화 위에 화살표가 뜨고 안내 문구가 나와요. 신화를 누르고 초월 버튼을 누르면 돼요.',
  '직업 특성을 삭제했어요.',
  '캐릭터 밑 받침대를 평평한 바닥 타일로 바꿨어요.',
