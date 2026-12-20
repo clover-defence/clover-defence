@@ -131,24 +131,28 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 
 <script>
 //#LOGIC_START
-const COLS=9,ROWS=13,CS=16,W=COLS*CS,H=ROWS*CS,MAXW=40;
+const COLS=17,ROWS=17,CS=16,W=COLS*CS,H=ROWS*CS,MAXW=40;
 const MAP=[
-"....#....",
-".oo.#.oo.",
-"o#######o",
-"o#oo#oo#o",
-".#oo#oo#.",
-".#o.#.o#.",
-"o#o.#.o#o",
-".#o.#.o#.",
-".#oo#oo#.",
-"o#oo#oo#o",
-"o#######o",
-".oo.#.oo.",
-"....#...."];
+"........#........",
+"........#........",
+"..#############..",
+"..#ooo#ooo#ooo#..",
+"..#ooo#ooo#ooo#..",
+"..#ooo#ooo#ooo#..",
+"..#############..",
+"...ooo#ooo#ooo...",
+"...ooo#ooo#ooo...",
+"...ooo#ooo#ooo...",
+"..#############..",
+"..#ooo#ooo#ooo#..",
+"..#ooo#ooo#ooo#..",
+"..#ooo#ooo#ooo#..",
+"..#############..",
+"........#........",
+"........#........"];
 const SLOTS=[];
 MAP.forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='o')SLOTS.push({c,r})}));
-const WP=[[4,-1],[4,2],[1,2],[1,10],[4,10],[4,2],[7,2],[7,10],[4,10],[4,13.6]].map(([c,r])=>({x:c*CS+8,y:r*CS+8}));
+const WP=[[8,-1],[8,2],[14,2],[14,6],[2,6],[2,2],[8,2],[6,2],[6,14],[2,14],[2,10],[14,10],[14,14],[10,14],[10,2],[10,14],[6,14],[8,14],[8,17.6]].map(([c,r])=>({x:c*CS+8,y:r*CS+8}));
 const SEG=[];let PATHLEN=0;
 for(let i=0;i<WP.length-1;i++){const a=WP[i],b=WP[i+1],len=Math.hypot(b.x-a.x,b.y-a.y);SEG.push({a,b,len,st:PATHLEN});PATHLEN+=len}
 function posAt(d){for(const s of SEG){if(d<=s.st+s.len){const t=Math.max(0,(d-s.st)/s.len);return{x:s.a.x+(s.b.x-s.a.x)*t,y:s.a.y+(s.b.y-s.a.y)*t}}}const l=WP[WP.length-1];return{x:l.x,y:l.y}}
@@ -327,7 +331,7 @@ function makeEnemy(s,o){const e=Object.assign({d:0,x:WP[0].x,y:WP[0].y,slowT:0,s
 function startWave(s){
  s.wave++;const w=s.wave,boss=w%10===0;
  const B=boss?BOSSES[w]:null;let mod=boss?{id:'boss',name:B.name,txt:B.txt}:(w<=2?MODS[0]:pick(MODS));s.mod=mod;
- let hp=BAL.hp0*Math.pow(BAL.gr,w-1),n=BAL.n0+Math.floor(w*BAL.nw),spd=21+w*0.3,gap=BAL.gap;
+ let hp=BAL.hp0*Math.pow(BAL.gr,w-1),n=BAL.n0+Math.floor(w*BAL.nw),spd=(21+w*0.3)*1.6,gap=BAL.gap;
  const tier=Math.min(5,Math.floor((w-1)/7));const kinds=['imp','hound','skull','wraith','knight','golem'];
  let base={hp,spd,gold:BAL.killG+Math.floor(w/6),kind:kinds[tier],pal:tier};
  switch(mod.id){
@@ -339,7 +343,7 @@ function startWave(s){
   case'ghost':base.evade=0.3;break;
   case'giant':n=Math.ceil(n*0.45);base.hp*=2.6;base.spd*=0.85;base.life=2;base.gold*=2;gap=1.4;break}
  const q=[];
- if(boss){q.push({...base,hp:hp*(w===MAXW?BAL.bmf:BAL.bm),spd:14,boss:true,life:15,gold:150,kind:'boss',pal:B.pal,big:B.big,enrage:B.enrage,summon:B.summon,shield:B.shield,abT:3,armor:w*0.3});n=Math.round(n*0.5)}
+ if(boss){q.push({...base,hp:hp*(w===MAXW?BAL.bmf:BAL.bm),spd:22,boss:true,life:15,gold:150,kind:'boss',pal:B.pal,big:B.big,enrage:B.enrage,summon:B.summon,shield:B.shield,abT:3,armor:w*0.3});n=Math.round(n*0.5)}
  for(let i=0;i<n;i++)q.push({...base});
  if(!boss&&w>=3&&rnd()<0.3)q.splice(ri(q.length),0,{hp:hp*1.2,spd:base.spd*1.7,gold:35+4*w,gold2:true,life:0,kind:'imp',pal:9});
  s.spawnQ=q.map(o=>({o,gap}));s.spawnT=0;s.phase='wave';
