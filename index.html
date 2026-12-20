@@ -23,7 +23,7 @@ body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:14p
 #top .sp{flex:1}
 #mute,#spd,#pz,#odb{font:inherit;color:var(--ink);background:var(--btn);border:2px solid var(--edge);padding:2px 7px;min-height:34px}
 #cam{position:absolute;right:6px;top:6px;display:flex;gap:4px;z-index:3}#cam button{height:32px;min-width:40px;border:3px solid var(--edge);background:#2f2131e6;color:var(--ink);font:inherit;font-size:12px;padding:0 6px}#cam button.on{background:#7a5a2a;color:#ffd23f}
-#stage{flex:1;position:relative;display:grid;place-items:center;margin:3px 0;min-height:0}
+#stage{flex:1;position:relative;display:block;margin:3px 0;min-height:0;overflow:hidden}#stage>canvas{position:absolute;left:0;top:0;border:0!important;box-shadow:none!important}
 canvas{display:block;border:2px solid var(--edge);touch-action:none}
 #toast{position:absolute;top:6px;left:50%;transform:translateX(-50%);background:#120b14e6;border:2px solid var(--acc);padding:6px 12px;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap;font-size:13px}
 #toast.on{opacity:1}
@@ -4663,7 +4663,7 @@ function ui(){
   $('bMerge').disabled=true;$('bRe').disabled=true;$('bSell').disabled=true;$('reC').textContent='-';$('seC').textContent='-'}}
 
 /* ---------- quarter view ---------- */
-const QM={OW:621,OH:570,ox:310.27356677665574,oy:294.593108829589,CX:224,CY:276,MX:16},VX0=6,VY0=20,VW=610,VH=508,QS=2;
+const QM={OW:621,OH:570,ox:310.27356677665574,oy:294.593108829589,CX:224,CY:276,MX:16},QS=2;let VX0=6,VY0=20,VW=610,VH=508,camInit=false;
 const QCO=Math.cos(-0.3),QSI=Math.sin(-0.3),QK=0.66,DSH=[0,0];
 function PJ(x,y,h){const dx=QM.MX+2*x-QM.CX,dy=2*y-QM.CY;return[QCO*dx-QSI*dy+QM.ox,(QSI*dx+QCO*dy)*QK-h+QM.oy]}
 function UNPJ(sx,sy,h){const u=sx-QM.ox,v=(sy+h-QM.oy)/QK;const dx=QCO*u+QSI*v,dy=-QSI*u+QCO*v;return{x:(dx+QM.CX-QM.MX)/2,y:(dy+QM.CY)/2}}
@@ -4700,7 +4700,7 @@ function draw(){
   const x=e.x-w/2,y=ns?e.y+4-h:e.y-h/2-2;
   ctx.fillStyle='#00000040';ctx.beginPath();ctx.ellipse(e.x,e.y+h/2-2.5,w*0.35,1.2,0,0,7);ctx.fill();
   if(e.evade)ctx.globalAlpha=0.7;
-  const np=posAt(e.d+3),fl=(QCO*(np.x-e.x)-QSI*(np.y-e.y))<-0.3?-1:1;const im=ns||spr;ctx.save();ctx.translate(e.x,y);ctx.scale(fl,1);ctx.drawImage(e.hit>0?wht(im):im,-w/2,0,w,h);ctx.restore();ctx.globalAlpha=1;
+  const np=posAt(e.d+3),fl=(QCO*(np.x-e.x)-QSI*(np.y-e.y))<-0.3?-1:1;const im=ns||spr;const fly=e.dragon||e.kind==='wraith';const ph=e.d*(e.kind==='hound'?0.9:0.55)+(e.id||0);let yb,rot=0,sx2=1,sy2=1;if(fly){yb=-3-Math.sin(ph*0.5+t*3)*1.3;rot=Math.sin(ph*0.5)*0.04}else{const st=Math.abs(Math.sin(ph));yb=-st*(e.boss?0.9:1.4);rot=Math.sin(ph)*(e.kind==='hound'?0.05:0.09);sy2=1-0.06*(1-st);sx2=1+0.04*(1-st)}ctx.save();ctx.translate(e.x,y+h+yb);ctx.rotate(rot*fl);ctx.scale(fl*sx2,sy2);ctx.drawImage(e.hit>0?wht(im):im,-w/2,-h,w,h);ctx.restore();ctx.globalAlpha=1;
   if(e.shieldT>0){ctx.strokeStyle='#c8a0ff';ctx.lineWidth=0.75;ctx.globalAlpha=0.6+0.3*Math.sin(t*20);ctx.beginPath();ctx.arc(e.x,y+h/2,w*0.55,0,7);ctx.stroke();ctx.globalAlpha=1}
   if(S.stopT>0){ctx.fillStyle='#c8a0ff55';ctx.fillRect(x,y,w,h)}
   if(e.slowT>0){ctx.fillStyle='#7ad7ff88';ctx.fillRect(x+1,y+h-2,w-2,1.5)}
@@ -4743,13 +4743,17 @@ function draw(){
  if(S.phase==='ready'||S.phase==='break'){ctx.fillStyle='#1a0f16cc';ctx.fillRect((VX0+VW/2)/QS-36,(VY0+2)/QS,72,10);ctx.fillStyle='#ffd23f';ctx.fillText(S.phase==='ready'?'준비 시간':'다음 웨이브 '+Math.ceil(S.breakT),(VX0+VW/2)/QS,(VY0+2)/QS+7.5)}
  ctx.setTransform(1,0,0,1,0,0)}
 
-function fit(){const st=$('stage');const aw=st.clientWidth-4,ah=st.clientHeight-4;const sc=Math.max(0.2,Math.min(aw/VW,ah/VH));
- cv.style.width=Math.floor(VW*sc)+'px';cv.style.height=Math.floor(VH*sc)+'px';const dpr=window.devicePixelRatio||1;CAM.sc=sc;const nk=Math.min(8,Math.max(1,Math.ceil(sc*dpr*CAM.z)));if(nk!==K||cv.width!==VW*nk){K=nk;cv.width=VW*K;cv.height=VH*K}}
+function fit(){const st=$('stage');const aw=Math.max(50,st.clientWidth),ah=Math.max(50,st.clientHeight);
+ const pv=VH;if(aw/ah<610/508){VW=610;VH=610*ah/aw}else{VH=508;VW=508*aw/ah}VX0=6-(VW-610)/2;VY0=20-(VH-508)/2;
+ if(!camInit||Math.abs(pv-VH)>1){camInit=true;camDefault()}
+ const sc=aw/VW;cv.style.width=aw+'px';cv.style.height=ah+'px';const dpr=window.devicePixelRatio||1;CAM.sc=sc;let nk=sc*dpr*Math.min(CAM.z,2.5);nk=Math.max(0.5,Math.min(nk,Math.sqrt(5e6/(VW*VH))));nk=Math.round(nk*4)/4;
+ const cw=Math.round(VW*nk),ch=Math.round(VH*nk);if(nk!==K||cv.width!==cw||cv.height!==ch){K=nk;cv.width=cw;cv.height=ch}}
+function camDefault(){CAM.z=Math.min(Math.max(VW/610,VH/508),1.3);CAM.x=(VW-VW/CAM.z)/2;CAM.y=(VH-VH/CAM.z)/2+ (VH>508?Math.min(30,(VH-VH/CAM.z)/2)*0.4:0);camClamp()}
 const fitObs=new ResizeObserver(fit);fitObs.observe($('stage'));
 
 /* ---------- input ---------- */
 
-const CAM={z:1,x:0,y:0,lock:false,sc:1};window._g=()=>({S,CAM,K,freeSlots,CS,W,H,cv,PJ,VX0,VY0,VW,VH});
+const CAM={z:1,x:0,y:0,lock:false,sc:1};window._g=()=>({S,CAM,K,freeSlots,CS,W,H,cv,PJ,VX0,VY0,VW,VH,UNPJ});
 function camClamp(){CAM.z=Math.max(1,Math.min(4,CAM.z));CAM.x=Math.max(0,Math.min(VW-VW/CAM.z,CAM.x));CAM.y=Math.max(0,Math.min(VH-VH/CAM.z,CAM.y))}
 function scr2w(ev){const r=cv.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*VW,y:(ev.clientY-r.top)/r.height*VH}}
 function camZoomAt(nz,sx,sy){const wx=CAM.x+sx/CAM.z,wy=CAM.y+sy/CAM.z;CAM.z=Math.max(1,Math.min(4,nz));CAM.x=wx-sx/CAM.z;CAM.y=wy-sy/CAM.z;camClamp();fit()}
@@ -4763,7 +4767,7 @@ cv.addEventListener('pointermove',ev=>{const q=PTR.get(ev.pointerId);if(!q)retur
 function ptrEnd(ev){const q=PTR.get(ev.pointerId);PTR.delete(ev.pointerId);if(!q)return;if(gest&&gest.k==='tap'&&gest.id===ev.pointerId&&ev.type==='pointerup'){gest=null;{const g=UNPJ(CAM.x+q.x/CAM.z+VX0,CAM.y+q.y/CAM.z+VY0,10);tapAt(g.x,g.y)}return}if(!PTR.size)gest=null;else if(gest&&gest.k==='pinch')gest={k:'none'}}
 cv.addEventListener('pointerup',ptrEnd);cv.addEventListener('pointercancel',ptrEnd);
 cv.addEventListener('wheel',ev=>{if(CAM.lock)return;ev.preventDefault();const p=scr2w(ev);camZoomAt(CAM.z*(ev.deltaY<0?1.15:1/1.15),p.x,p.y)},{passive:false});
-$('camFit').onclick=()=>{CAM.z=1;CAM.x=0;CAM.y=0;fit();beep(600,0.03)};
+$('camFit').onclick=()=>{if(CAM.z>1.02){CAM.z=1;CAM.x=0;CAM.y=0}else camDefault();fit();beep(600,0.03)};
 $('camLock').onclick=()=>{CAM.lock=!CAM.lock;$('camLock').classList.toggle('on',CAM.lock);$('camLock').textContent=CAM.lock?'고정됨':'시점 고정';beep(CAM.lock?700:500,0.03)};
 function tapAt(x,y){const c=Math.floor(x/CS),rr=Math.floor(y/CS);
  const tw=S.towers.find(t=>t.c===c&&t.r===rr);
@@ -4796,8 +4800,12 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'음소거':'소
 const ov=$('ov'),card=$('card');
 function oddsHTML(){const o=odds(S),tot=o.reduce((a,b)=>a+b);return'<div class="odds">'+o.map((v,i)=>'<span style="color:'+RAR[i].col+'">'+RAR[i].name+' '+((v/tot*100)<0.1?(v/tot*100).toFixed(2):Math.round(v/tot*1000)/10)+'%</span>').join('')+'</div>'}
 function previewRow(){const d=document.createElement('div');d.id='sprite-preview';TYPES.forEach(T=>{const sp=TSPR[T.id].SE[0],c=document.createElement('canvas');c.width=sp.width;c.height=sp.height;c.getContext('2d').drawImage(sp,0,0);c.title=T.name;d.append(c)});return d}
-const VER='26.12.12';
-const PATCH=[{v:'26.12.12',d:'2026.12.21',items:[
+const VER='26.12.13';
+const PATCH=[{v:'26.12.13',d:'2026.12.21',items:[
+ '게임 화면이 버튼을 뺀 나머지 공간을 꽉 채워요. 처음엔 살짝 확대된 상태라 끌어서 둘러볼 수 있어요.',
+ '전체 버튼을 누르면 맵 전체가 보이고, 한 번 더 누르면 기본 화면으로 돌아와요.',
+ '몹이 미끄러지지 않고 걸음에 맞춰 통통 걷고, 늑대는 뛰고, 레이스와 용은 떠서 날아다녀요.',
+]},{v:'26.12.12',d:'2026.12.21',items:[
  '맵에 최신 시안을 넣었어요. 성 양옆 성벽·망루·막사·화로, 위쪽 폐허 탑, 펄럭이는 깃발과 포탈이 움직여요.',
  '기본 타워 7종이 공격할 때 대상 쪽을 보고 준비, 타격 동작을 해요.',
  '용 6종과 레이스, 골렘도 새 그림으로 바뀌었어요.',
