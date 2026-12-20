@@ -317,13 +317,13 @@ const BLESS=[
  {id:'sale',name:'떨이 시장',txt:'소환 비용 -15%'},
  {id:'ticket',name:'영웅 소환권',txt:'희귀 이상 타워 1개 즉시 소환'},
  {id:'lucky7',name:'행운의 7',txt:'강화 성공 확률 +7%p'}];
-const BAL={drop:0.012,xp:1,hp0:18,gr:1.206,gold0:110,lives:20,killG:1,waveG:6,n0:34,nw:0.7,brk:15,gap:1,bm:70,bmf:32,rt:60,bl:5,sc:20,dcd:300,dh:30,awk:600,awkS:900,bmE:[1.55,1.3,0.55,0.17]};
+const BAL={drop:0.012,xp:1,hp0:18,gr:1.206,gold0:110,lives:20,killG:1,waveG:30,n0:34,nw:0.7,brk:15,gap:1,bm:70,bmf:32,rt:60,bl:5,sc:20,dcd:300,dh:30,awk:500,awkS:800,bmE:[2.65,5.5,3.6,0.85]};
 let RNG=Math.random;
 const rnd=()=>RNG(),ri=n=>Math.floor(rnd()*n),pick=a=>a[ri(a.length)];
 
 const DRG={fire:{name:'불의 용',col:'#ff6a3d',buf:'모든 타워 공격력 +6%',soul:'공격에 화상'},earth:{name:'대지의 용',col:'#c89a5a',buf:'보스·쉴드형에게 주는 피해 +8%',soul:'보스 방어력 50% 감소'},wind:{name:'바람의 용',col:'#9af0e0',buf:'모든 타워 공격속도 +6%',soul:'사거리 +1칸'},tech:{name:'마공학 용',col:'#4fd0ff',buf:'치명타 확률 +5%, 치명타 피해 +10%',soul:'필살기 쿨타임 -15%'},water:{name:'물의 용',col:'#4a8cff',buf:'적 이동속도 -5%, 재생형 회복량 -25%',soul:'공격에 짧은 둔화'},elder:{name:'장로용',col:'#b070ff',buf:'2분 동안 체력 15% 이하 적 즉시 처형',soul:''}};
 const DEL=['fire','earth','wind','tech','water'];
-const DIFF=[{n:'초보',fm:0.45,hm:0.8,dg:-0.010,lives:30,txt:'클리어율 약 50%'},{n:'중수',fm:0.7,hm:1.0,dg:-0.008,lives:20,txt:'클리어율 약 25%'},{n:'고수',fm:0.85,hm:1.25,dg:-0.006,lives:15,bl:10,txt:'클리어율 약 12.5%'},{n:'헬',fm:0.95,hm:1.5,dg:-0.004,lives:10,bl:10,txt:'클리어율 약 6.25%'}];
+const DIFF=[{n:'초보',fm:1.0,hm:0.8,dg:-0.010,lives:30,txt:'클리어율 약 50%'},{n:'중수',fm:1.3,hm:1.0,dg:-0.008,lives:20,txt:'클리어율 약 25%'},{n:'고수',fm:1.25,hm:1.25,dg:-0.006,lives:15,bl:10,txt:'클리어율 약 12.5%'},{n:'헬',fm:1.1,hm:1.5,dg:-0.004,lives:10,bl:10,txt:'클리어율 약 6.25%'}];
 function dSt(s){return s.drg||(s.drg={n:0,k:{fire:0,earth:0,wind:0,tech:0,water:0},soul:null,cd:BAL.dcd,elderT:0,alive:false})}
 function canDragon(s){const d=dSt(s);return d.cd<=0&&s.phase==='wave'&&!s.bossR&&!d.alive}
 function summonDragon(s){if(!canDragon(s))return false;const d=dSt(s);const n=d.n+1;let el;
@@ -424,7 +424,7 @@ function startWave(s){
  const B=boss?BOSSES[w]:null;let mod=boss?{id:'boss',name:B.name,txt:B.txt}:(w<=2?MODS[0]:pick(MODS));s.mod=mod;
  let hp=BAL.hp0*(s.hm||1)*Math.pow(s.gr||BAL.gr,w-1),n=30,spd=(21+w*0.3)*1.6,gap=20/30;
  const tier=Math.min(5,Math.floor((w-1)/9));const kinds=['imp','hound','skull','wraith','knight','golem'];
- let base={hp,spd,gold:BAL.killG+Math.floor(w/20),kind:kinds[tier],pal:tier};
+ let base={hp,spd,gold:BAL.killG+Math.floor(w/12),kind:kinds[tier],pal:tier};
  switch(mod.id){
   case'fast':base.spd*=1.45;base.hp*=0.9;break;
   case'armor':base.armor=1.6+w*0.55;break;
@@ -4744,8 +4744,13 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'음소거':'소
 const ov=$('ov'),card=$('card');
 function oddsHTML(){const o=odds(S),tot=o.reduce((a,b)=>a+b);return'<div class="odds">'+o.map((v,i)=>'<span style="color:'+RAR[i].col+'">'+RAR[i].name+' '+((v/tot*100)<0.1?(v/tot*100).toFixed(2):Math.round(v/tot*1000)/10)+'%</span>').join('')+'</div>'}
 function previewRow(){const d=document.createElement('div');d.id='sprite-preview';TYPES.forEach(T=>{const sp=TSPR[T.id].SE[0],c=document.createElement('canvas');c.width=sp.width;c.height=sp.height;c.getContext('2d').drawImage(sp,0,0);c.title=T.name;d.append(c)});return d}
-const VER='26.12.7';
-const PATCH=[{v:'26.12.7',d:'2026.12.20',items:[
+const VER='26.12.8';
+const PATCH=[{v:'26.12.8',d:'2026.12.20',items:[
+ '초월 각성 재료가 전설 2개에서 1개로 줄었어요. 비용은 500G부터, 각성할 때마다 +800G.',
+ '라운드 골드를 다시 올렸어요. 한 판에 초월이 3마리 안팎 나오게 맞췄어요.',
+ '보스 체력을 다시 맞췄어요. 헬 기준 10라 80%, 20라 65%, 30라 50%, 40라 50% 정도가 살아남아요.',
+ '난이도별 마왕 체력을 조정했어요. 시뮬 클리어율은 초보 59%, 중수 30%대, 고수 12.5%, 헬 3~9%예요.',
+]},{v:'26.12.7',d:'2026.12.20',items:[
  '장비 시스템을 삭제했어요. 이제 적이 장비를 떨어뜨리지 않아요.',
  '보스 체력을 라운드별로 다시 짰어요. 헬 기준으로 10라 보스 80%, 20라 70%, 30라 60%, 40라 50% 정도가 살아남게 맞췄어요.',
  '고수와 헬에서는 보스를 놓치면 목숨 10개를 잃어요. 헬은 목숨 10개라 보스를 한 번 놓치면 끝이에요.',
@@ -4808,7 +4813,7 @@ function showOdds(){const m=document.createElement('div');m.id='pn';const b=docu
  const o=odds(S),tot=o.reduce((a,c)=>a+c);
  sec('소환 등급 (지금 기준)',RAR.map((r,i)=>r.name+' '+pc(o[i]/tot)).concat(['직업 7종은 모두 같은 확률 (각 14.3%)','비용: '+BAL.sc+'G 고정']));
  const fr=MYTH.length-S.towers.filter(t=>t.m).length;
- sec('합성과 각성',['같은 타워 2개 → 한 등급 위, 직업은 7종 중 무작위','합성 축복: 12% 확률로 두 등급 상승 (희귀 이하)','전설 2개 → 아직 없는 신화 영웅 중 무작위 (지금 '+fr+'명 남음, 각 '+(fr?pc(1/fr):'-')+')','초월 각성: 신화 + 전설 2개 + '+awkCost(S)+'G (각성할 때마다 +'+BAL.awkS+'G)','리롤: 10G × (등급+1), 다른 직업 6종 중 무작위']);
+ sec('합성과 각성',['같은 타워 2개 → 한 등급 위, 직업은 7종 중 무작위','합성 축복: 12% 확률로 두 등급 상승 (희귀 이하)','전설 2개 → 아직 없는 신화 영웅 중 무작위 (지금 '+fr+'명 남음, 각 '+(fr?pc(1/fr):'-')+')','초월 각성: 신화 + 전설 1개 + '+awkCost(S)+'G (각성할 때마다 +'+BAL.awkS+'G)','리롤: 10G × (등급+1), 다른 직업 6종 중 무작위']);
  sec('강화 (지금 +'+S.upLv+')',['비용 '+upCost(S)+'G, 성공 '+pc(upChance(S)),'성공하면 10% 확률로 대성공 (+2)','실패 시 +4 이상이면 30% 확률로 1단계 하락','강화 1단계마다 모든 피해 +15%']);
  sec('도박 (50G)',GAMBLE.map((g,i)=>'주사위 '+(i+1)+' (16.7%): '+g+'G 돌려받음').concat(['평균 '+Math.round(GAMBLE.reduce((a,c)=>a+c)/6*10)/10+'G']));
  const iw=IRAR.reduce((a,c)=>a+c.w,0);
@@ -4822,7 +4827,7 @@ function dbgMyth(){S=newGame();S.gold=5000;S.wave=31;freeSlots(S).slice(0,18).fo
 function startScreen(){
  card.innerHTML='<h1>운빨 디펜스</h1><h2 style="margin-top:-4px;color:#ff6b4a">마왕의 침공</h2><div class="ver">v'+VER+' · <a href="#" id="pnL">패치노트</a></div><p>지옥문이 열렸다. 모든 것이 랜덤인 40일의 공성전. 10판에 한 판 막으면 잘한 겁니다.</p>';
  card.append(previewRow());
- const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법과 시너지</summary>'+'<ul><li><b>소환</b>: 무작위 등급과 직업의 타워가 나와요.</li><li><b>합성</b>: 똑같은 타워 두 개를 차례로 누르면 한 등급 위 무작위 타워로. 아래 버튼으로 등급별 자동합성도 돼요.</li><li><b>신화</b>: 전설 두 개를 합치면 고유 영웅 18명 중 한 명이 나와요. 물리 딜러 5, 마법 딜러 5, 스턴·슬로우 4, 버프 2, 디버프 2. 같은 영웅은 한 명만 가질 수 있고 필살기는 쿨타임마다 자동으로 터져요.</li><li><b>초월</b>: 신화에 전설 2개와 골드를 바쳐 각성해요. 각성할 때마다 비용이 올라가요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>전리품</b>: 적이 무작위 옵션 장비를 떨어뜨려요. 강한 타워에 자동 장착되고, 남는 장비는 자동으로 합쳐져 더 좋은 장비가 돼요.</li><li><b>강화</b>는 확률로 모든 타워 피해 +15%, <b>주사위 도박</b>은 50G를 걸고 0~130G.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배.</li><li><b>용</b>: 5분마다 용 소환 버튼이 켜져요. 잡으면 속성 버프가 쌓이고, 3번째부터는 한 속성으로 고정되며 속성 보너스가 붙어요. 7번째부터는 장로용(2분 처형 버프).</li></ul></details>';card.append(p);
+ const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법과 시너지</summary>'+'<ul><li><b>소환</b>: 무작위 등급과 직업의 타워가 나와요.</li><li><b>합성</b>: 똑같은 타워 두 개를 차례로 누르면 한 등급 위 무작위 타워로. 아래 버튼으로 등급별 자동합성도 돼요.</li><li><b>신화</b>: 전설 두 개를 합치면 고유 영웅 18명 중 한 명이 나와요. 물리 딜러 5, 마법 딜러 5, 스턴·슬로우 4, 버프 2, 디버프 2. 같은 영웅은 한 명만 가질 수 있고 필살기는 쿨타임마다 자동으로 터져요.</li><li><b>초월</b>: 신화에 전설 1개와 골드를 바쳐 각성해요. 각성할 때마다 비용이 올라가요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>전리품</b>: 적이 무작위 옵션 장비를 떨어뜨려요. 강한 타워에 자동 장착되고, 남는 장비는 자동으로 합쳐져 더 좋은 장비가 돼요.</li><li><b>강화</b>는 확률로 모든 타워 피해 +15%, <b>주사위 도박</b>은 50G를 걸고 0~130G.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배.</li><li><b>용</b>: 5분마다 용 소환 버튼이 켜져요. 잡으면 속성 버프가 쌓이고, 3번째부터는 한 속성으로 고정되며 속성 보너스가 붙어요. 7번째부터는 장로용(2분 처형 버프).</li></ul></details>';card.append(p);
  $('pnL').onclick=e=>{e.preventDefault();showPatch(true)};showPatch(false);
  card.querySelectorAll('.dif').forEach(b=>b.onclick=()=>{selDif=+b.dataset.d;$('go').click()});
  ov.classList.add('on');$('go').onclick=()=>{clearSave();resumeData=null;S=newGame(selDif);loadAuto();ov.classList.remove('on');beep(660,0.06);try{AC&&AC.resume()}catch(e){}ui()};
