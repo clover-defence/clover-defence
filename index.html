@@ -163,13 +163,13 @@ for(let i=0;i<WP.length-1;i++){const a=WP[i],b=WP[i+1],len=Math.hypot(b.x-a.x,b.
 function posAt(d){for(const s of SEG){if(d<=s.st+s.len){const t=Math.max(0,(d-s.st)/s.len);return{x:s.a.x+(s.b.x-s.a.x)*t,y:s.a.y+(s.b.y-s.a.y)*t}}}const l=WP[WP.length-1];return{x:l.x,y:l.y}}
 
 const TYPES=[
- {id:'arrow',cls:'사수',name:'궁수',dmg:9,rate:1.5,range:3.4,txt:'빠른 단일 공격'},
- {id:'fire',cls:'마법사',name:'화염술사',dmg:7,rate:0.75,range:2.4,splash:1.0,txt:'범위 폭발'},
- {id:'water',cls:'수호자',name:'물술사',dmg:4,rate:1.0,range:2.4,slow:0.35,txt:'둔화 + 젖음'},
- {id:'bolt',cls:'마법사',name:'번개술사',dmg:7,rate:0.85,range:2.6,chain:3,txt:'연쇄 번개'},
- {id:'wood',cls:'수호자',name:'덩굴술사',dmg:3,rate:1.0,range:2.4,dot:5,txt:'지속 피해 + 덩굴'},
+ {id:'arrow',cls:'사수',name:'궁수',dmg:9,rate:1.5,range:3.06,txt:'빠른 단일 공격'},
+ {id:'fire',cls:'마법사',name:'화염술사',dmg:7,rate:0.75,range:2.16,splash:1.0,txt:'범위 폭발'},
+ {id:'water',cls:'수호자',name:'물술사',dmg:4,rate:1.0,range:2.16,slow:0.35,txt:'둔화 + 젖음'},
+ {id:'bolt',cls:'마법사',name:'번개술사',dmg:7,rate:0.85,range:2.34,chain:3,txt:'연쇄 번개'},
+ {id:'wood',cls:'수호자',name:'덩굴술사',dmg:3,rate:1.0,range:2.16,dot:5,txt:'지속 피해 + 덩굴'},
  {id:'stone',cls:'전사',name:'바위거인',dmg:13,rate:0.6,range:1.6,stun:0.25,txt:'확률 기절'},
- {id:'dice',cls:'사수',name:'주사위꾼',dmg:3,rate:1.1,range:2.4,txt:'1~6배, 6이면 12배'}];
+ {id:'dice',cls:'사수',name:'주사위꾼',dmg:3,rate:1.1,range:2.16,txt:'1~6배, 6이면 12배'}];
 const SYN=[
  {id:'shock',a:'water',b:'bolt',name:'감전',txt:'젖은 적에게 번개 피해 x1.8, 연쇄 +2'},
  {id:'blaze',a:'fire',b:'wood',name:'산불',txt:'덩굴 걸린 적에게 화염 피해 x1.8 + 불타오름'},
@@ -179,7 +179,7 @@ const TRAITS=[
  {cls:'마법사',n:[3,6],txt:['마법사 피해 +25%','마법사 피해 +55%']},
  {cls:'수호자',n:[3,6],txt:['모든 타워 사거리 +10%','모든 타워 사거리 +20%, 둔화·독 강화']},
  {cls:'전사',n:[2,4],txt:['기절 확률 +10%p, 전사 피해 +30%','기절 확률 +20%p, 전사 피해 +70%']}];
-function traitLv(s){const c={};for(const t of s.towers){if(t.hero)continue;const k=TYPES[t.t].cls;c[k]=(c[k]||0)+1}const o={};for(const T of TRAITS){const n=c[T.cls]||0;o[T.cls]={n,lv:n>=T.n[1]?2:n>=T.n[0]?1:0}}return o}
+function traitLv(s){return{}}
 const HEROES=[
  {id:'paladin',name:'성기사 레온',dmg:16,rate:1.0,range:2.6,sk:'심판의 빛',cd:24,stxt:'모든 적에게 지휘관 공격력 x6 신성 피해',ptxt:'주변 타워 피해 +15%'},
  {id:'archmage',name:'대마법사 이엘라',dmg:13,rate:0.9,range:3.0,sk:'운석 낙하',cd:28,stxt:'가장 앞선 적 주변에 공격력 x30 폭발',ptxt:'마법사 피해 +15%'},
@@ -223,27 +223,27 @@ const TOP=RAR.length-1;
 const UNIQ={arrow:['바람궁 실바','천공의 사수 실바'],fire:['화염군주 이그나','태양의 화신 이그나'],water:['파도여왕 마리나','심해의 여제 마리나'],bolt:['뇌신 토랄','천둥의 신 토랄'],wood:['숲의 수호자 엘드','세계수 엘드'],stone:['산맥거인 고르','대지의 왕 고르'],dice:['행운왕 럭키','운명의 신 럭키']};
 function hasRar(s,r){return s.towers.some(t=>!t.hero&&t.rar===r)}
 function capRar(s,r){return Math.min(r,3)}
-function rngCls(r){return r<2?'근접':r<3?'중거리':'장거리'}
+function rngCls(r){return r<1.8?'근접':r<2.8?'중거리':'장거리'}
 function towerName(tw){if(tw.hero)return '';if(tw.m)return(tw.rar>=5?'초월 ':'')+MY[tw.m].name;const T=TYPES[tw.t];return tw.rar>=4?UNIQ[T.id][tw.rar-4]:T.name}
 const MYTH=[
- {id:'viper',name:'저격수 바이퍼',role:'물리',base:'arrow',dmg:34,rate:0.55,range:4.2,phys:1,sk:'헤드샷',cd:10,txt:'초장거리 저격, 보스에게 2배'},
+ {id:'viper',name:'저격수 바이퍼',role:'물리',base:'arrow',dmg:34,rate:0.55,range:3.78,phys:1,sk:'헤드샷',cd:10,txt:'초장거리 저격, 보스에게 2배'},
  {id:'nocturn',name:'암살자 녹턴',role:'물리',base:'stone',dmg:13,rate:1.5,range:1.6,phys:1,sk:'그림자 습격',cd:12,txt:'체력 15% 이하 적 처형'},
  {id:'kairen',name:'검성 카이렌',role:'물리',base:'stone',dmg:15,rate:1.1,range:1.7,phys:1,sk:'천검',cd:14,txt:'3번째 베기마다 4배 치명타'},
- {id:'ragna',name:'창기사 라그나',role:'물리',base:'stone',dmg:16,rate:0.85,range:2.2,phys:1,sk:'돌격창',cd:14,txt:'일직선 관통 찌르기'},
- {id:'rex',name:'총잡이 렉스',role:'물리',base:'arrow',dmg:6.5,rate:4,range:2.6,phys:1,sk:'난사',cd:12,txt:'초고속 연사, 6발마다 재장전'},
- {id:'ignis',name:'화산군주 이그니스',role:'마법',base:'fire',dmg:13,rate:0.8,range:2.6,sk:'운석 낙하',cd:16,txt:'범위 폭발 + 화상'},
- {id:'toral',name:'뇌신 토랄',role:'마법',base:'bolt',dmg:13,rate:0.9,range:2.8,sk:'천벌',cd:12,txt:'7연쇄 번개'},
- {id:'volter',name:'심연술사 볼테르',role:'마법',base:'fire',dmg:9,rate:0.9,range:2.6,sk:'심연 붕괴',cd:15,txt:'최대 체력 비례 피해'},
- {id:'eluna',name:'별의 현자 엘루나',role:'마법',base:'bolt',dmg:10,rate:0.7,range:3.6,sk:'유성우',cd:14,txt:'공격마다 별 3개 낙하'},
- {id:'ifra',name:'화염정령 이프라',role:'마법',base:'fire',dmg:9,rate:1.0,range:2.4,sk:'업화',cd:15,txt:'맞은 자리에 불 장판'},
- {id:'seria',name:'빙결여제 세리아',role:'제어',base:'water',dmg:6,rate:0.8,range:2.6,sk:'절대영도',cd:16,txt:'강한 둔화, 필살기로 범위 빙결'},
- {id:'kronos',name:'시간술사 크로노스',role:'제어',base:'water',dmg:5,rate:0.8,range:3.4,sk:'시간 정지',cd:22,txt:'사거리 안 모든 적 35% 감속'},
- {id:'gord',name:'사슬집행자 고르드',role:'제어',base:'stone',dmg:12,rate:0.8,range:2.0,phys:1,sk:'심판의 사슬',cd:16,txt:'확률 속박, 보스도 묶음'},
- {id:'seira',name:'바람무희 세이라',role:'제어',base:'water',dmg:8,rate:1.0,range:2.6,sk:'회오리',cd:16,txt:'적을 뒤로 끌어당겨 모음'},
+ {id:'ragna',name:'창기사 라그나',role:'물리',base:'stone',dmg:16,rate:0.85,range:1.98,phys:1,sk:'돌격창',cd:14,txt:'일직선 관통 찌르기'},
+ {id:'rex',name:'총잡이 렉스',role:'물리',base:'arrow',dmg:6.5,rate:4,range:2.34,phys:1,sk:'난사',cd:12,txt:'초고속 연사, 6발마다 재장전'},
+ {id:'ignis',name:'화산군주 이그니스',role:'마법',base:'fire',dmg:13,rate:0.8,range:2.34,sk:'운석 낙하',cd:16,txt:'범위 폭발 + 화상'},
+ {id:'toral',name:'뇌신 토랄',role:'마법',base:'bolt',dmg:13,rate:0.9,range:2.52,sk:'천벌',cd:12,txt:'7연쇄 번개'},
+ {id:'volter',name:'심연술사 볼테르',role:'마법',base:'fire',dmg:9,rate:0.9,range:2.34,sk:'심연 붕괴',cd:15,txt:'최대 체력 비례 피해'},
+ {id:'eluna',name:'별의 현자 엘루나',role:'마법',base:'bolt',dmg:10,rate:0.7,range:3.24,sk:'유성우',cd:14,txt:'공격마다 별 3개 낙하'},
+ {id:'ifra',name:'화염정령 이프라',role:'마법',base:'fire',dmg:9,rate:1.0,range:2.16,sk:'업화',cd:15,txt:'맞은 자리에 불 장판'},
+ {id:'seria',name:'빙결여제 세리아',role:'제어',base:'water',dmg:6,rate:0.8,range:2.34,sk:'절대영도',cd:16,txt:'강한 둔화, 필살기로 범위 빙결'},
+ {id:'kronos',name:'시간술사 크로노스',role:'제어',base:'water',dmg:5,rate:0.8,range:3.06,sk:'시간 정지',cd:22,txt:'사거리 안 모든 적 35% 감속'},
+ {id:'gord',name:'사슬집행자 고르드',role:'제어',base:'stone',dmg:12,rate:0.8,range:1.8,phys:1,sk:'심판의 사슬',cd:16,txt:'확률 속박, 보스도 묶음'},
+ {id:'seira',name:'바람무희 세이라',role:'제어',base:'water',dmg:8,rate:1.0,range:2.34,sk:'회오리',cd:16,txt:'적을 뒤로 끌어당겨 모음'},
  {id:'volk',name:'광전사 볼크',role:'버프',base:'stone',dmg:14,rate:1.0,range:1.6,phys:1,sk:'전투의 함성',cd:18,txt:'주변 아군 공격력 +25%'},
- {id:'silva',name:'폭풍궁수 실바',role:'버프',base:'arrow',dmg:8,rate:1.6,range:3.6,phys:1,sk:'폭풍의 가호',cd:18,txt:'주변 아군 공격속도 +25%'},
- {id:'morgul',name:'역병술사 모르굴',role:'디버프',base:'wood',dmg:6,rate:0.9,range:2.6,sk:'역병 구름',cd:15,txt:'중독 + 방어력 70% 감소'},
- {id:'lulu',name:'저주인형 루루',role:'디버프',base:'wood',dmg:6,rate:1.0,range:2.6,sk:'저주 확산',cd:14,txt:'받는 피해 +30%'}];
+ {id:'silva',name:'폭풍궁수 실바',role:'버프',base:'arrow',dmg:8,rate:1.6,range:3.24,phys:1,sk:'폭풍의 가호',cd:18,txt:'주변 아군 공격속도 +25%'},
+ {id:'morgul',name:'역병술사 모르굴',role:'디버프',base:'wood',dmg:6,rate:0.9,range:2.34,sk:'역병 구름',cd:15,txt:'중독 + 방어력 70% 감소'},
+ {id:'lulu',name:'저주인형 루루',role:'디버프',base:'wood',dmg:6,rate:1.0,range:2.34,sk:'저주 확산',cd:14,txt:'받는 피해 +30%'}];
 const MY={};MYTH.forEach(m=>MY[m.id]=m);
 const ROLEC={물리:'#ff9a6a',마법:'#b58cff',제어:'#7ad7ff',버프:'#ffd23f',디버프:'#9be07a'};
 function giveMyth(s,tw){const own=new Set(s.towers.filter(t=>t.m).map(t=>t.m));const free=MYTH.filter(m=>!own.has(m.id));if(!free.length)return false;const m=pick(free);tw.m=m.id;tw.t=TYPES.findIndex(T=>T.id===m.base);tw.skCd=3;return true}
@@ -317,13 +317,13 @@ const BLESS=[
  {id:'sale',name:'떨이 시장',txt:'소환 비용 -15%'},
  {id:'ticket',name:'영웅 소환권',txt:'희귀 이상 타워 1개 즉시 소환'},
  {id:'lucky7',name:'행운의 7',txt:'강화 성공 확률 +7%p'}];
-const BAL={drop:0.012,xp:1,hp0:18,gr:1.21,gold0:110,lives:20,killG:1,waveG:22,n0:34,nw:0.7,brk:15,gap:1,bm:30,bmf:32,rt:60,bl:5,dcd:300,dh:30,awk:600,awkS:900};
+const BAL={drop:0.012,xp:1,hp0:18,gr:1.206,gold0:110,lives:20,killG:1,waveG:22,n0:34,nw:0.7,brk:15,gap:1,bm:30,bmf:32,rt:60,bl:5,sc:20,dcd:300,dh:30,awk:600,awkS:900};
 let RNG=Math.random;
 const rnd=()=>RNG(),ri=n=>Math.floor(rnd()*n),pick=a=>a[ri(a.length)];
 
 const DRG={fire:{name:'불의 용',col:'#ff6a3d',buf:'모든 타워 공격력 +6%',soul:'공격에 화상'},earth:{name:'대지의 용',col:'#c89a5a',buf:'보스·쉴드형에게 주는 피해 +8%',soul:'보스 방어력 50% 감소'},wind:{name:'바람의 용',col:'#9af0e0',buf:'모든 타워 공격속도 +6%',soul:'사거리 +1칸'},tech:{name:'마공학 용',col:'#4fd0ff',buf:'치명타 확률 +5%, 치명타 피해 +10%',soul:'필살기 쿨타임 -15%'},water:{name:'물의 용',col:'#4a8cff',buf:'적 이동속도 -5%, 재생형 회복량 -25%',soul:'공격에 짧은 둔화'},elder:{name:'장로용',col:'#b070ff',buf:'2분 동안 체력 15% 이하 적 즉시 처형',soul:''}};
 const DEL=['fire','earth','wind','tech','water'];
-const DIFF=[{n:'초보',dg:-0.02,lives:30,txt:'클리어율 약 50%'},{n:'중수',dg:-0.004,lives:20,txt:'클리어율 약 25%'},{n:'고수',dg:0.005,lives:20,txt:'클리어율 약 12.5%'},{n:'헬',dg:0.006,lives:15,txt:'클리어율 약 6.25%'}];
+const DIFF=[{n:'초보',dg:-0.019,lives:30,txt:'클리어율 약 50%'},{n:'중수',dg:-0.004,lives:20,txt:'클리어율 약 25%'},{n:'고수',dg:0.005,lives:20,txt:'클리어율 약 12.5%'},{n:'헬',dg:0.006,lives:15,txt:'클리어율 약 6.25%'}];
 function dSt(s){return s.drg||(s.drg={n:0,k:{fire:0,earth:0,wind:0,tech:0,water:0},soul:null,cd:BAL.dcd,elderT:0,alive:false})}
 function canDragon(s){const d=dSt(s);return d.cd<=0&&s.phase==='wave'&&!s.bossR&&!d.alive}
 function summonDragon(s){if(!canDragon(s))return false;const d=dSt(s);const n=d.n+1;let el;
@@ -335,7 +335,7 @@ function dk(s,el){return s.drg?s.drg.k[el]:0}
 function soulOn(s,el){return s.drg&&s.drg.soul===el&&s.drg.k[el]>=1&&s.drg.n>=3}
 function newGame(dif=2){return{dif,gr:BAL.gr+DIFF[dif].dg,wave:0,gold:BAL.gold0,lives:DIFF[dif].lives,towers:[],enemies:[],shots:[],fx:[],texts:[],upLv:0,summons:0,bless:{},phase:'ready',breakT:0,spawnQ:[],spawnT:0,mod:MODS[0],ev:[],nid:1,kills:0,best:0,blessOffer:null,t:0,auto:[false,false,false,false,false],inv:[],hero:null,lootT:0,stopT:0,tr:{},zones:[],cryT:0,galeT:0}}
 function odds(s){const k=(s.bless.clover||0)*0.5;return[Math.max(20,79.89-14.6*k),16+8*k,3.5+4.5*k,0.5+1.5*k,0.1+0.5*k,0.01+0.1*k]}
-function sumCost(s){return Math.round((20+Math.min(40,s.summons))*(s.bless.sale?0.85:1))}
+function sumCost(s){return BAL.sc}
 function upCost(s){return 40+30*s.upLv}
 function upChance(s){return Math.min(0.95,Math.max(0.25,0.9-0.08*s.upLv)+0.07*(s.bless.lucky7||0))}
 function reCost(tw){return 10*(tw.rar+1)}
@@ -2487,21 +2487,13 @@ const PALS={
  orb:['#3a2a8a','#5a4ad0','#8a7aff','#d8d0ff'],
 };
 function pillar(c,cx,ty,N,night){
-  // shadow to bottom-right
-  c.fillStyle='rgba(10,20,20,0.35)';for(let k=0;k<4;k++)c.fillRect(cx-3+k,ty+7+k*0.0,11,3);
-  // side: 11 wide, 5 tall, horizontal gradient
-  const side=night?['#8a8aa0','#6a6a84','#4e4e66','#34344a']:['#c6cee0','#a2acc4','#7a86a0','#56607a'];
-  for(let x=-5;x<=5;x++){const k=x<-3?0:x<0?1:x<3?2:3;R(c,cx+x,ty+1,1,6,side[k]);}
-  R(c,cx-5,ty+6,11,1,side[3]);R(c,cx-4,ty+7,9,1,'#1a1a28');P(c,cx-5,ty+6,'#1a1a28');P(c,cx+5,ty+6,'#1a1a28');
-  for(let y=1;y<7;y++){P(c,cx-6,ty+y,'#1a1a28');P(c,cx+6,ty+y,'#1a1a28');}
-  // top octagon
-  const top=night?'#a8a8c0':'#e4eaf4', topD=night?'#7a7a96':'#c0c8da';
-  R(c,cx-4,ty-3,9,1,'#1a1a28');R(c,cx-5,ty-2,11,4,top);P(c,cx-5,ty-2,'#1a1a28');P(c,cx+5,ty-2,'#1a1a28');R(c,cx-6,ty-1,1,2,'#1a1a28');R(c,cx+6,ty-1,1,2,'#1a1a28');
-  R(c,cx-4,ty-3+1,9,1,'#ffffff');R(c,cx-3,ty+1,8,1,topD);
-  // rune
-  const rc=night?'#5af0ff':'#4ab8ff';R(c,cx-2,ty-1,5,1,rc);P(c,cx,ty-2,rc);P(c,cx,ty,rc);
+  // flat floor tile (no height): octagon inset into the grass
+  const top=night?'#8a8aa4':'#cfd6e4', edge=night?'#5a5a76':'#9aa4ba', rim='rgba(26,26,40,0.55)';
+  const y0=ty+1;
+  R(c,cx-4,y0-4,9,1,rim);R(c,cx-5,y0-3,11,7,rim);R(c,cx-4,y0+4,9,1,rim);
+  R(c,cx-3,y0-3,7,1,top);R(c,cx-4,y0-2,9,5,top);R(c,cx-3,y0+3,7,1,edge);R(c,cx-4,y0+2,9,1,edge);
+  const rc=night?'#5af0ff':'#6ab8e8';R(c,cx-2,y0,5,1,rc);P(c,cx,y0-1,rc);P(c,cx,y0+1,rc);
 }
-
 function drawA(c,MAP,night){
   const ROWS=MAP.length,COLS=MAP[0].length;
   const cellType=(i,j)=>{if(j===ROWS-1)return MAP[j][i]==='#'?'C':'W';const ch=MAP[j][i];return ch==='#'?'R':ch==='o'?'B':'G'};
@@ -4643,7 +4635,7 @@ function ui(){
    $('bRe').disabled=S.gold<reCost(sel)||sel.rar>=4;$('reC').textContent=reCost(sel)+'G';$('bSell').disabled=false;$('seC').textContent='+'+R.sell+'G'}
    if(pendMove||moveArm){$('bSell').firstChild.textContent='취소 ';$('seC').textContent='';$('bSell').disabled=false}else $('bSell').firstChild.textContent='판매 ';
   info.append(tg,tx)}
- else{const sy=synOn(S),tl=TRAITS.filter(T=>S.tr[T.cls]?.lv).map(T=>T.cls+' '+S.tr[T.cls].n+'명: '+T.txt[S.tr[T.cls].lv-1]);const dd=S.drg?DEL.filter(k=>S.drg.k[k]).map(k=>DRG[k].name+' x'+S.drg.k[k]+(soulOn(S,k)?' (속성 고정: '+DRG[k].soul+')':'')):[];if(S.drg&&S.drg.elderT>0)dd.push('장로용 처형 '+Math.ceil(S.drg.elderT)+'초');const all=[...dd,...tl,...sy.map(x=>x.name+': '+x.txt)];
+ else{const sy=synOn(S),tl=TRAITS.filter(T=>S.tr[T.cls]?.lv).map(T=>T.cls+' '+S.tr[T.cls].n+'명: '+T.txt[S.tr[T.cls].lv-1]);const dd=S.drg?DEL.filter(k=>S.drg.k[k]).map(k=>DRG[k].name+' x'+S.drg.k[k]+(soulOn(S,k)?' (속성 고정: '+DRG[k].soul+')':'')):[];if(S.drg&&S.drg.elderT>0)dd.push('장로용 처형 '+Math.ceil(S.drg.elderT)+'초');const all=[...dd,...tl,...sy.map(x=>x.name+': '+x.txt)];if(S.towers.some(t=>t.rar===4&&canAwaken(S,t)))all.unshift('초월 각성 가능! 화살표가 뜬 신화를 누르고 초월 버튼을 누르세요');
   info.textContent=pendMove&&sel?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'확정을 누르면 자리를 바꿔요. 그 타워를 한 번 더 누르면 대신 선택해요.':'확정을 누르면 이 자리로 옮겨요. 다른 자리를 눌러 바꿀 수 있어요.'):moveArm&&sel?'옮길 자리를 누르세요. 타워가 있으면 서로 자리를 바꿔요. (타워마다 한 번)':sumArm?'빈 자리를 누르면 그 자리에 소환돼요. 소환 버튼을 다시 누르면 꺼져요.':(all.length?all.join(' · '):'타워를 누르면 정보가 보여요. 같은 직업을 모으면 특성 보너스, 똑같은 타워 두 개는 합성! 장비와 필살기는 자동이에요.');
   $('bMerge').disabled=true;$('bRe').disabled=true;$('bSell').disabled=true;$('reC').textContent='-';$('seC').textContent='-'}}
 
@@ -4669,6 +4661,7 @@ function draw(){
   if(tw.item){ctx.fillStyle=OL;ctx.fillRect(px+0.5,py+9.5,3,3);ctx.fillStyle=IRAR[tw.item.r].col;ctx.fillRect(px+1,py+10,2,2)}
   if(!tw.hero&&tw.rar>=3){const cx=px+8+lx,cy=py-3.2+kick+ly;ctx.beginPath();ctx.moveTo(cx-2.6,cy+1.8);ctx.lineTo(cx-2.6,cy-0.8);ctx.lineTo(cx-1.3,cy+0.4);ctx.lineTo(cx,cy-1.4);ctx.lineTo(cx+1.3,cy+0.4);ctx.lineTo(cx+2.6,cy-0.8);ctx.lineTo(cx+2.6,cy+1.8);ctx.closePath();ctx.fillStyle=tw.rar>=5?'hsl('+((t*120)%360)+',90%,60%)':tw.rar===4?'#ff4d6d':'#ffd23f';ctx.fill();ctx.lineWidth=0.4;ctx.strokeStyle=OL;ctx.stroke()}
   if(!tw.hero&&tw.rar>=3){for(let i=0;i<(tw.rar>=4?4:2);i++){const ang=t*2+i*(6.28/(tw.rar>=4?4:2))+tw.id;ctx.fillStyle=tw.rar>=4?['#ff4d6d','#ffd23f','#4fa3ff','#7ee04a'][i]:'#fff6b0';ctx.fillRect(px+8+Math.cos(ang)*7.5,py+6+Math.sin(ang)*6,0.75,0.75)}}
+  if(tw.rar===4&&canAwaken(S,tw)){const by=py-6+Math.sin(t*6)*1.2;ctx.fillStyle=OL;ctx.beginPath();ctx.moveTo(px+8,by-4.2);ctx.lineTo(px+12.2,by+0.6);ctx.lineTo(px+3.8,by+0.6);ctx.closePath();ctx.fill();ctx.fillStyle='#40f0d0';ctx.beginPath();ctx.moveTo(px+8,by-3);ctx.lineTo(px+11,by);ctx.lineTo(px+5,by);ctx.closePath();ctx.fill()}
   if(pairs.has(tw)&&Math.floor(t*3)%2){ctx.fillStyle=OL;ctx.fillRect(px+11.5,py-0.5,4,4.5);ctx.fillStyle='#ffd23f';ctx.fillRect(px+13,py,1,3.5);ctx.fillRect(px+12,py+1,3,1);ctx.fillRect(px+12.5,py+0.5,2,0.5)}}
  if(sel){const st=tStats(S,sel);ctx.strokeStyle='#ffffffaa';ctx.lineWidth=0.5;ctx.setLineDash([2,1.5]);ctx.beginPath();ctx.arc(sel.x,sel.y,st.range,0,7);ctx.stroke();ctx.setLineDash([]);
   ctx.strokeStyle='#ffd23f';ctx.lineWidth=0.75;ctx.strokeRect(sel.c*CS+0.5,sel.r*CS+0.5,CS-1,CS-1);
@@ -4751,8 +4744,15 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'음소거':'소
 const ov=$('ov'),card=$('card');
 function oddsHTML(){const o=odds(S),tot=o.reduce((a,b)=>a+b);return'<div class="odds">'+o.map((v,i)=>'<span style="color:'+RAR[i].col+'">'+RAR[i].name+' '+((v/tot*100)<0.1?(v/tot*100).toFixed(2):Math.round(v/tot*1000)/10)+'%</span>').join('')+'</div>'}
 function previewRow(){const d=document.createElement('div');d.id='sprite-preview';TYPES.forEach(T=>{const sp=TSPR[T.id].SE[0],c=document.createElement('canvas');c.width=sp.width;c.height=sp.height;c.getContext('2d').drawImage(sp,0,0);c.title=T.name;d.append(c)});return d}
-const VER='26.12.4';
-const PATCH=[{v:'26.12.4',d:'2026.12.20',items:[
+const VER='26.12.5';
+const PATCH=[{v:'26.12.5',d:'2026.12.20',items:[
+ '초월 각성이 가능하면 그 신화 위에 화살표가 뜨고 안내 문구가 나와요. 신화를 누르고 초월 버튼을 누르면 돼요.',
+ '직업 특성을 삭제했어요.',
+ '캐릭터 밑 받침대를 평평한 바닥 타일로 바꿨어요.',
+ '중거리·장거리 캐릭터 사거리를 10% 줄였어요.',
+ '소환 비용이 20G로 고정됐어요.',
+ '위 변경에 맞춰 난이도를 다시 맞췄어요.']},
+ {v:'26.12.4',d:'2026.12.20',items:[
  '맵 그래픽을 입체 도트 스타일(A안)로 바꿨어요. 배치 구역은 한 단 높고, 길은 한 단 낮아 그림자가 져요. 받침대는 원통 기둥이에요.',
  '난이도별 클리어율을 다시 맞췄어요 (초보 50%, 중수 25%, 고수 12.5%, 헬 6.25% 목표).']},
  {v:'26.12.3',d:'2026.12.20',items:[
@@ -4760,7 +4760,7 @@ const PATCH=[{v:'26.12.4',d:'2026.12.20',items:[
  '축복이 사라지고 용이 생겼어요. 용 버튼은 5분 쿨타임이고, 원할 때 소환해서 잡으면 버프가 쌓여요.',
  '용 버프: 불(공격력 +6%), 대지(보스·쉴드형 피해 +8%), 바람(공속 +6%), 마공학(치명타 +5%, 치명 피해 +10%), 물(적 이속 -5%, 재생 -25%).',
  '3번째 용부터 한 속성으로 고정되고 속성 보너스가 붙어요. 7번째부터는 장로용: 2분 동안 체력 15% 이하 적 처형.',
- '원소 시너지(감전·산불·급소)를 삭제했어요. 직업 특성은 그대로예요.',
+ '원소 시너지(감전·산불·급소)를 삭제했어요.',
  '사거리를 근접·중거리·장거리로 캐릭터에 맞게 나눴어요. 정보창에 표시돼요.',
  '적 30마리가 20초 동안 나와요.',
  '라운드 스킵은 켜고 끄는 방식이에요. 켜 두면 적을 다 잡는 즉시 다음 라운드로 넘어가요.',
@@ -4792,7 +4792,7 @@ function showOdds(){const m=document.createElement('div');m.id='pn';const b=docu
  const sec=(t,items)=>{const h=document.createElement('h3');h.textContent=t;b.append(h);const ul=document.createElement('ul');items.forEach(x=>{const li=document.createElement('li');li.textContent=x;ul.append(li)});b.append(ul)};
  const h=document.createElement('h2');h.textContent='확률과 수치 공개';b.append(h);
  const o=odds(S),tot=o.reduce((a,c)=>a+c);
- sec('소환 등급 (지금 기준)',RAR.map((r,i)=>r.name+' '+pc(o[i]/tot)).concat(['직업 7종은 모두 같은 확률 (각 14.3%)','비용: 20G + 소환할 때마다 1G 증가 (최대 60G)'+(S.bless.sale?', 떨이 시장 -15%':'')]));
+ sec('소환 등급 (지금 기준)',RAR.map((r,i)=>r.name+' '+pc(o[i]/tot)).concat(['직업 7종은 모두 같은 확률 (각 14.3%)','비용: '+BAL.sc+'G 고정']));
  const fr=MYTH.length-S.towers.filter(t=>t.m).length;
  sec('합성과 각성',['같은 타워 2개 → 한 등급 위, 직업은 7종 중 무작위','합성 축복: 12% 확률로 두 등급 상승 (희귀 이하)','전설 2개 → 아직 없는 신화 영웅 중 무작위 (지금 '+fr+'명 남음, 각 '+(fr?pc(1/fr):'-')+')','초월 각성: 신화 + 전설 2개 + '+awkCost(S)+'G (각성할 때마다 +'+BAL.awkS+'G)','리롤: 10G × (등급+1), 다른 직업 6종 중 무작위']);
  sec('강화 (지금 +'+S.upLv+')',['비용 '+upCost(S)+'G, 성공 '+pc(upChance(S)),'성공하면 10% 확률로 대성공 (+2)','실패 시 +4 이상이면 30% 확률로 1단계 하락','강화 1단계마다 모든 피해 +15%']);
@@ -4808,7 +4808,7 @@ function dbgMyth(){S=newGame();S.gold=5000;S.wave=31;freeSlots(S).slice(0,18).fo
 function startScreen(){
  card.innerHTML='<h1>운빨 디펜스</h1><h2 style="margin-top:-4px;color:#ff6b4a">마왕의 침공</h2><div class="ver">v'+VER+' · <a href="#" id="pnL">패치노트</a></div><p>지옥문이 열렸다. 모든 것이 랜덤인 40일의 공성전. 10판에 한 판 막으면 잘한 겁니다.</p>';
  card.append(previewRow());
- const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법과 시너지</summary>'+'<ul><li><b>소환</b>: 무작위 등급과 직업의 타워가 나와요.</li><li><b>합성</b>: 똑같은 타워 두 개를 차례로 누르면 한 등급 위 무작위 타워로. 아래 버튼으로 등급별 자동합성도 돼요.</li><li><b>신화</b>: 전설 두 개를 합치면 고유 영웅 18명 중 한 명이 나와요. 물리 딜러 5, 마법 딜러 5, 스턴·슬로우 4, 버프 2, 디버프 2. 같은 영웅은 한 명만 가질 수 있고 필살기는 쿨타임마다 자동으로 터져요.</li><li><b>초월</b>: 신화에 전설 2개와 골드를 바쳐 각성해요. 각성할 때마다 비용이 올라가요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>전리품</b>: 적이 무작위 옵션 장비를 떨어뜨려요. 강한 타워에 자동 장착되고, 남는 장비는 자동으로 합쳐져 더 좋은 장비가 돼요.</li><li><b>강화</b>는 확률로 모든 타워 피해 +15%, <b>주사위 도박</b>은 50G를 걸고 0~130G.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배.</li><li><b>용</b>: 5분마다 용 소환 버튼이 켜져요. 잡으면 속성 버프가 쌓이고, 3번째부터는 한 속성으로 고정되며 속성 보너스가 붙어요. 7번째부터는 장로용(2분 처형 버프).</li></ul><p>직업 특성</p><ul>'+TRAITS.map(T=>'<li><b>'+T.cls+'</b> '+T.n[0]+'명: '+T.txt[0]+' / '+T.n[1]+'명: '+T.txt[1]+'</li>').join('')+'</ul></details>';card.append(p);
+ const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법과 시너지</summary>'+'<ul><li><b>소환</b>: 무작위 등급과 직업의 타워가 나와요.</li><li><b>합성</b>: 똑같은 타워 두 개를 차례로 누르면 한 등급 위 무작위 타워로. 아래 버튼으로 등급별 자동합성도 돼요.</li><li><b>신화</b>: 전설 두 개를 합치면 고유 영웅 18명 중 한 명이 나와요. 물리 딜러 5, 마법 딜러 5, 스턴·슬로우 4, 버프 2, 디버프 2. 같은 영웅은 한 명만 가질 수 있고 필살기는 쿨타임마다 자동으로 터져요.</li><li><b>초월</b>: 신화에 전설 2개와 골드를 바쳐 각성해요. 각성할 때마다 비용이 올라가요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>전리품</b>: 적이 무작위 옵션 장비를 떨어뜨려요. 강한 타워에 자동 장착되고, 남는 장비는 자동으로 합쳐져 더 좋은 장비가 돼요.</li><li><b>강화</b>는 확률로 모든 타워 피해 +15%, <b>주사위 도박</b>은 50G를 걸고 0~130G.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배.</li><li><b>용</b>: 5분마다 용 소환 버튼이 켜져요. 잡으면 속성 버프가 쌓이고, 3번째부터는 한 속성으로 고정되며 속성 보너스가 붙어요. 7번째부터는 장로용(2분 처형 버프).</li></ul></details>';card.append(p);
  $('pnL').onclick=e=>{e.preventDefault();showPatch(true)};showPatch(false);
  card.querySelectorAll('.dif').forEach(b=>b.onclick=()=>{selDif=+b.dataset.d;$('go').click()});
  ov.classList.add('on');$('go').onclick=()=>{clearSave();resumeData=null;S=newGame(selDif);loadAuto();ov.classList.remove('on');beep(660,0.06);try{AC&&AC.resume()}catch(e){}ui()};
