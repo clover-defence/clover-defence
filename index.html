@@ -323,7 +323,7 @@ const rnd=()=>RNG(),ri=n=>Math.floor(rnd()*n),pick=a=>a[ri(a.length)];
 
 const DRG={fire:{name:'불의 용',col:'#ff6a3d',buf:'모든 타워 공격력 +6%',soul:'공격에 화상'},earth:{name:'대지의 용',col:'#c89a5a',buf:'보스·쉴드형에게 주는 피해 +8%',soul:'보스 방어력 50% 감소'},wind:{name:'바람의 용',col:'#9af0e0',buf:'모든 타워 공격속도 +6%',soul:'사거리 +1칸'},tech:{name:'마공학 용',col:'#4fd0ff',buf:'치명타 확률 +5%, 치명타 피해 +10%',soul:'필살기 쿨타임 -15%'},water:{name:'물의 용',col:'#4a8cff',buf:'적 이동속도 -5%, 재생형 회복량 -25%',soul:'공격에 짧은 둔화'},elder:{name:'장로용',col:'#b070ff',buf:'2분 동안 체력 15% 이하 적 즉시 처형',soul:''}};
 const DEL=['fire','earth','wind','tech','water'];
-const DIFF=[{n:'초보',dg:-0.019,lives:30,txt:'클리어율 약 50%'},{n:'중수',dg:-0.005,lives:20,txt:'클리어율 약 25%'},{n:'고수',dg:0.007,lives:20,txt:'클리어율 약 12.5%'},{n:'헬',dg:0.009,lives:15,txt:'클리어율 약 6.25%'}];
+const DIFF=[{n:'초보',dg:-0.02,lives:30,txt:'클리어율 약 50%'},{n:'중수',dg:-0.004,lives:20,txt:'클리어율 약 25%'},{n:'고수',dg:0.005,lives:20,txt:'클리어율 약 12.5%'},{n:'헬',dg:0.006,lives:15,txt:'클리어율 약 6.25%'}];
 function dSt(s){return s.drg||(s.drg={n:0,k:{fire:0,earth:0,wind:0,tech:0,water:0},soul:null,cd:BAL.dcd,elderT:0,alive:false})}
 function canDragon(s){const d=dSt(s);return d.cd<=0&&s.phase==='wave'&&!s.bossR&&!d.alive}
 function summonDragon(s){if(!canDragon(s))return false;const d=dSt(s);const n=d.n+1;let el;
@@ -2447,6 +2447,141 @@ function update(s,dt){
 
 </script>
 <script>
+(function(){
+function RNG(s){return ()=>((s=(s*1664525+1013904223)>>>0)/4294967296);}
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+function R(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(x|0,y|0,w|0,h|0);}
+function P(c,x,y,col){c.fillStyle=col;c.fillRect(x|0,y|0,1,1);}
+const BAYER=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
+// pixel sphere / ellipsoid shaded with 4+ tones + dither, light from top-left
+function blob(c,cx,cy,rx,ry,pal,opt={}){
+  const L=[-0.55,-0.65,0.52];const n=pal.length;
+  for(let y=-ry;y<=ry;y++)for(let x=-rx;x<=rx;x++){
+    const nx=(x+0.5)/rx, ny=(y+0.5)/ry, d=nx*nx+ny*ny; if(d>1)continue;
+    const nz=Math.sqrt(1-d); let i=(nx*L[0]+ny*L[1]+nz*L[2]); i=(i+0.35)/1.35;
+    let v=i*(n-1)+ (BAYER[(y+64)&3][(x+64)&3]/16-0.5)*0.9; v=Math.max(0,Math.min(n-1,Math.round(v)));
+    P(c,cx+x,cy+y,pal[v]);
+  }
+  if(opt.outline){ // outline ring
+    for(let y=-ry-1;y<=ry+1;y++)for(let x=-rx-1;x<=rx+1;x++){
+      const ins=(a,b)=>{const nx=(a+0.5)/rx,ny=(b+0.5)/ry;return nx*nx+ny*ny<=1};
+      if(!ins(x,y)&&(ins(x+1,y)||ins(x-1,y)||ins(x,y+1)||ins(x,y-1)))P(c,cx+x,cy+y,opt.outline);
+    }
+  }
+}
+function shadow(c,cx,cy,rx,ry,a=0.35){c.fillStyle=`rgba(10,15,30,${a})`;
+  for(let y=-ry;y<=ry;y++){const w=Math.floor(rx*Math.sqrt(1-(y/(ry+0.5))**2));c.fillRect(cx-w,cy+y,w*2+1,1);}}
+// sprite with auto outline
+function sprite(c,tpl,pal,x,y,ol='#1a1220',flip=false){
+  const h=tpl.length,w=tpl[0].length,get=(i,j)=>{if(j<0||j>=h||i<0||i>=w)return '.';return tpl[j][flip?w-1-i:i]};
+  for(let j=-1;j<=h;j++)for(let i=-1;i<=w;i++){const ch=get(i,j);
+    if(ch!=='.'){P(c,x+i,y+j,pal[ch]);continue;}
+    if(get(i+1,j)!=='.'||get(i-1,j)!=='.'||get(i,j+1)!=='.'||get(i,j-1)!=='.')P(c,x+i,y+j,ol);}
+}
+
+const PALS={
+ grass:['#2f7a3a','#3f9a44','#55b84e','#7fd45e'],
+ tree:['#1e5a34','#2f7d3c','#47a347','#6cc757','#a2e878'],
+ rock:['#5a6070','#7c8496','#a2aabb','#cfd6e2'],
+ slime:['#1e6a5a','#2fa088','#4fd0b0','#a0fff0'],
+ orb:['#3a2a8a','#5a4ad0','#8a7aff','#d8d0ff'],
+};
+function pillar(c,cx,ty,N,night){
+  // shadow to bottom-right
+  c.fillStyle='rgba(10,20,20,0.35)';for(let k=0;k<4;k++)c.fillRect(cx-3+k,ty+7+k*0.0,11,3);
+  // side: 11 wide, 5 tall, horizontal gradient
+  const side=night?['#8a8aa0','#6a6a84','#4e4e66','#34344a']:['#c6cee0','#a2acc4','#7a86a0','#56607a'];
+  for(let x=-5;x<=5;x++){const k=x<-3?0:x<0?1:x<3?2:3;R(c,cx+x,ty+1,1,6,side[k]);}
+  R(c,cx-5,ty+6,11,1,side[3]);R(c,cx-4,ty+7,9,1,'#1a1a28');P(c,cx-5,ty+6,'#1a1a28');P(c,cx+5,ty+6,'#1a1a28');
+  for(let y=1;y<7;y++){P(c,cx-6,ty+y,'#1a1a28');P(c,cx+6,ty+y,'#1a1a28');}
+  // top octagon
+  const top=night?'#a8a8c0':'#e4eaf4', topD=night?'#7a7a96':'#c0c8da';
+  R(c,cx-4,ty-3,9,1,'#1a1a28');R(c,cx-5,ty-2,11,4,top);P(c,cx-5,ty-2,'#1a1a28');P(c,cx+5,ty-2,'#1a1a28');R(c,cx-6,ty-1,1,2,'#1a1a28');R(c,cx+6,ty-1,1,2,'#1a1a28');
+  R(c,cx-4,ty-3+1,9,1,'#ffffff');R(c,cx-3,ty+1,8,1,topD);
+  // rune
+  const rc=night?'#5af0ff':'#4ab8ff';R(c,cx-2,ty-1,5,1,rc);P(c,cx,ty-2,rc);P(c,cx,ty,rc);
+}
+
+function drawA(c,MAP,night){
+  const ROWS=MAP.length,COLS=MAP[0].length;
+  const cellType=(i,j)=>{if(j===ROWS-1)return MAP[j][i]==='#'?'C':'W';const ch=MAP[j][i];return ch==='#'?'R':ch==='o'?'B':'G'};
+  const isR=(i,j)=>{if(i<0||j<0||i>=COLS||j>=ROWS)return false;return cellType(i,j)==='R'};
+  const T=16, OY=0; const r=RNG(7);
+  const N=night?{g:['#1d3b3a','#24504a','#2f6658','#3f7f66'],road:'#5a5670',road2:'#6f6a88',road3:'#3c3a52',face:'#2a2840',faceD:'#1c1a2e',dirt:'#3a2c3a',dirtD:'#281e2a',slab:'#5e6684',slabL:'#7a84a6',slabD:'#3c4260',tree:['#0e2a2e','#163e3c','#22584c','#2f7458','#4a9070'],rock:['#2a2e40','#3c4258','#566080','#7a86a8'],wall:'#5a5e80',wallL:'#7a80a6',wallD:'#3a3e58'}
+                 :{g:PALS.grass,road:'#c8ab82',road2:'#e2c9a0',road3:'#9a7e5c',face:'#8a6a4a',faceD:'#5e4430',dirt:'#8a5a3a',dirtD:'#5e3a26',slab:'#9aa4b8',slabL:'#c4ccdc',slabD:'#6a7488',tree:PALS.tree,rock:PALS.rock,wall:'#a8aec0',wallL:'#d0d6e4',wallD:'#727890'};
+  R(c,0,0,COLS*T,ROWS*T+OY+6,N.g[1]);
+  // base pass
+  for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){
+    const x=i*T,y=j*T+OY,t=cellType(i,j);
+    if(t==='G'||t==='W'||t==='C'){R(c,x,y,T,T,N.g[1]);for(let k=0;k<10;k++){P(c,x+r()*T,y+r()*T,N.g[r()<.5?0:2]);}
+      if(r()<.25){const fx=x+2+r()*12,fy=y+2+r()*12;P(c,fx,fy,night?'#c8a0ff':(r()<.5?'#ffe070':'#ff9ac0'));}
+      for(let k=0;k<2;k++){const tx=x+r()*14,ty=y+r()*14;P(c,tx,ty,N.g[3]);P(c,tx+1,ty-1,N.g[3]);}}
+    if(t==='R'){R(c,x,y,T,T,N.road);
+      R(c,x,y,T,T,N.road3);
+      for(let yy=0;yy<3;yy++)for(let xx=0;xx<3;xx++){const w=4+(r()*2|0),h=3+(r()*2|0);const sx=x+xx*5+(r()*2|0)+((yy%2)?2:0),sy=y+yy*5+(r()*2|0);
+        if(sx+w>x+T+1)continue;
+        R(c,sx+1,sy,w-2,h,N.road);R(c,sx,sy+1,w,h-2,N.road);R(c,sx+1,sy,w-2,1,N.road2);P(c,sx,sy+1,N.road2);R(c,sx+1,sy+h-1,w-2,1,N.face);P(c,sx+w-1,sy+h-2,N.face);}
+    }
+    if(t==='B'){ // raised stone plaza (top face shifted up by H)
+      R(c,x,y,T,T,N.g[2]);for(let k=0;k<9;k++){P(c,x+r()*T,y+r()*T,N.g[r()<.6?1:3]);}
+      if(isR(i,j-1)){R(c,x,y,T,2,N.slabL);R(c,x,y+2,T,1,N.g[1]);}
+      if(isR(i-1,j)){R(c,x,y,2,T,N.slabL);}
+      if(isR(i+1,j)){R(c,x+T-2,y,2,T,N.slab);R(c,x+T-3,y,1,T,N.g[1]);}
+    }
+  }
+  // edges: cliff faces / shadows on road
+  for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){
+    if(!isR(i,j))continue; const x=i*T,y=j*T+OY;
+    const up=j>0?cellType(i,j-1):'G', left=i>0?cellType(i-1,j):null;
+    // left wall shadow
+    if(left&&left!=='R'){c.fillStyle='rgba(20,10,40,0.33)';c.fillRect(x,y,3,T);}
+    if(up!=='R'){ const H=up==='B'?6:4;
+      c.fillStyle='rgba(20,10,40,0.3)';c.fillRect(x,y+H,T,3);
+      if(up==='B'){R(c,x,y,T,H,N.face);R(c,x,y,T,1,N.slabL);R(c,x,y+H-1,T,1,N.faceD);for(let k=0;k<T;k+=5)R(c,x+k+(j%2)*2,y+1,1,H-2,N.faceD);}
+      else {R(c,x,y,T,H,N.dirt);R(c,x,y,T,1,N.g[3]);R(c,x,y+1,T,1,N.g[2]);R(c,x,y+H-1,T,1,N.dirtD);P(c,x+3,y+2,N.dirtD);P(c,x+10,y+2,N.dirtD);}
+    }
+    // right side of road: lit lip of next block (side face visible)
+    const right=i<COLS-1?cellType(i+1,j):null;
+    if(right==='B'){R(c,x+T-1,y,1,T,N.slabL);}
+  }
+  // objects pass (row-major so front overlaps)
+  for(let j=0;j<ROWS;j++){
+    for(let i=0;i<COLS;i++){
+      const x=i*T,y=j*T+OY,t=cellType(i,j);
+      if(t==='B'){ // pedestal
+        const cx=x+8,cy=y+9;
+        pillar(c,cx,cy-3,N,night);
+      }
+      if(t==='G'&&!(j>=ROWS-2&&Math.abs(i-MAP[ROWS-1].indexOf('#'))<=1)){
+        const h=(i*7+j*13)%9;
+        if(h<3&&!(j<=1&&Math.abs(i-MAP[0].indexOf('#'))<=1)){const cx=x+8,cy=y+6; shadow(c,cx+3,cy+9,6,2,0.4);R(c,cx-1,cy+4,3,5,night?'#3a2a2a':'#6a4428');R(c,cx+1,cy+4,1,5,night?'#24181a':'#4a2e1a');blob(c,cx,cy,7,6,N.tree,{outline:night?'#08141a':'#173a22'});}
+        else if(h===4){shadow(c,x+10,y+12,4,1,0.35);blob(c,x+8,y+10,4,3,N.rock,{outline:'#2a2e3a'});}
+      }
+    }
+  }
+  // portal (top center)
+  {const cx=(MAP[0].indexOf('#'))*T+8,cy=OY+8; shadow(c,cx+3,cy+9,10,3,0.45);
+   blob(c,cx,cy,10,9,N.rock,{outline:'#1a1a26'});blob(c,cx,cy,7,6,['#3a0a4a','#7a1a8a','#c83ad0','#ff8af0']);
+   for(let a=0;a<14;a++){const ang=a*0.9,rr=a*0.45;P(c,cx+Math.cos(ang)*rr,cy+Math.sin(ang)*rr*0.85,'#ffe0ff');}}
+  // wall + castle (front row, faces visible)
+  {const y=16*T+OY; const wy=y+2;
+   for(let i=0;i<COLS;i++){ if(MAP[ROWS-1][i]==='#')continue; const x=i*T;
+     R(c,x,wy,T,4,N.wallL);R(c,x,wy+4,T,10,N.wall);for(let k=0;k<T;k+=4){R(c,x+k,wy-2,2,2,N.wallL);}
+     for(let yy=wy+6;yy<wy+14;yy+=4)for(let k=((yy/4)%2)*3;k<T;k+=6)R(c,x+k,yy,1,3,N.wallD);R(c,x,wy+14,T,2,N.wallD);}
+   const cx=(MAP[ROWS-1].indexOf('#'))*T-8; // castle 32px wide
+   const tower=(tx)=>{R(c,tx,y-14,10,30,N.wall);R(c,tx,y-14,2,30,N.wallL);R(c,tx+8,y-14,2,30,N.wallD);R(c,tx-1,y-16,12,3,N.wallL);for(let k=0;k<12;k+=4)R(c,tx-1+k,y-19,2,3,N.wallL);R(c,tx+3,y-8,4,6,'#2a3a8a');P(c,tx+5,y-6,'#ffd04a');};
+   R(c,cx+6,y-6,20,22,N.wall);R(c,cx+6,y-6,20,2,N.wallL);
+   R(c,cx+11,y+2,10,14,'#4a2a1a');R(c,cx+12,y+1,8,1,'#4a2a1a');R(c,cx+12,y+3,1,13,'#7a4a2a');R(c,cx+15,y+3,1,13,'#2a160c');
+   tower(cx);tower(cx+22);
+  }
+}
+
+
+window.ART_MAPA={draw:drawA};
+})();
+
+</script>
+<script>
 /* dragons.js - six walking chibi dragons (Canvas 2D, cel-shaded, original designs)
  * window.ART_DRAGONS = { fire, earth, wind, tech, water, elder }
  * fn(ctx, S, opt) : draws in [0,S]x[0,S], 3/4 side view facing right, feet at 0.94*S.
@@ -4407,7 +4542,7 @@ function whiteOf(c){const o=document.createElement('canvas');o.width=c.width;o.h
 const WHITE=new Map();const wht=c=>{if(!WHITE.has(c))WHITE.set(c,whiteOf(c));return WHITE.get(c)};
 
 /* ---------- background (4x) ---------- */
-const BG=document.createElement('canvas');BG.width=W*4;BG.height=H*4;window.ART_MAP.drawBG(BG.getContext('2d'),MAP,CS*4);
+const BG=document.createElement('canvas');BG.width=W*4;BG.height=H*4;if(window.ART_MAPA){const lo=document.createElement('canvas');lo.width=W;lo.height=H;window.ART_MAPA.draw(lo.getContext('2d'),MAP,false);const b=BG.getContext('2d');b.imageSmoothingEnabled=false;b.drawImage(lo,0,0,W*4,H*4)}else window.ART_MAP.drawBG(BG.getContext('2d'),MAP,CS*4);
 const VIG=document.createElement('canvas');VIG.width=W;VIG.height=H;
 {const v=VIG.getContext('2d');const g=v.createRadialGradient(W*0.35,H*0.3,20,W*0.5,H*0.5,H*0.75);g.addColorStop(0,'rgba(255,240,200,0.10)');g.addColorStop(0.55,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(20,5,25,0.45)');v.fillStyle=g;v.fillRect(0,0,W,H)}
 /* ---------- sound ---------- */
@@ -4616,8 +4751,11 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'음소거':'소
 const ov=$('ov'),card=$('card');
 function oddsHTML(){const o=odds(S),tot=o.reduce((a,b)=>a+b);return'<div class="odds">'+o.map((v,i)=>'<span style="color:'+RAR[i].col+'">'+RAR[i].name+' '+((v/tot*100)<0.1?(v/tot*100).toFixed(2):Math.round(v/tot*1000)/10)+'%</span>').join('')+'</div>'}
 function previewRow(){const d=document.createElement('div');d.id='sprite-preview';TYPES.forEach(T=>{const sp=TSPR[T.id].SE[0],c=document.createElement('canvas');c.width=sp.width;c.height=sp.height;c.getContext('2d').drawImage(sp,0,0);c.title=T.name;d.append(c)});return d}
-const VER='26.12.3';
-const PATCH=[{v:'26.12.3',d:'2026.12.20',items:[
+const VER='26.12.4';
+const PATCH=[{v:'26.12.4',d:'2026.12.20',items:[
+ '맵 그래픽을 입체 도트 스타일(A안)로 바꿨어요. 배치 구역은 한 단 높고, 길은 한 단 낮아 그림자가 져요. 받침대는 원통 기둥이에요.',
+ '난이도별 클리어율을 다시 맞췄어요 (초보 50%, 중수 25%, 고수 12.5%, 헬 6.25% 목표).']},
+ {v:'26.12.3',d:'2026.12.20',items:[
  '난이도 선택: 초보(클리어율 약 50%), 중수(25%), 고수(12.5%), 헬(6.25%).',
  '축복이 사라지고 용이 생겼어요. 용 버튼은 5분 쿨타임이고, 원할 때 소환해서 잡으면 버프가 쌓여요.',
  '용 버프: 불(공격력 +6%), 대지(보스·쉴드형 피해 +8%), 바람(공속 +6%), 마공학(치명타 +5%, 치명 피해 +10%), 물(적 이속 -5%, 재생 -25%).',
