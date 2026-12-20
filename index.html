@@ -22,6 +22,7 @@ body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:14p
 #gd i{background:var(--gold);border-radius:0;box-shadow:inset -2px -2px 0 #c58b00}
 #top .sp{flex:1}
 #mute,#spd,#pz,#odb{font:inherit;color:var(--ink);background:var(--btn);border:2px solid var(--edge);padding:2px 7px;min-height:34px}
+#cam{position:absolute;right:6px;top:6px;display:flex;gap:4px;z-index:3}#cam button{height:32px;min-width:40px;border:3px solid var(--edge);background:#2f2131e6;color:var(--ink);font:inherit;font-size:12px;padding:0 6px}#cam button.on{background:#7a5a2a;color:#ffd23f}
 #stage{flex:1;position:relative;display:grid;place-items:center;margin:3px 0;min-height:0}
 canvas{display:block;border:2px solid var(--edge);touch-action:none}
 #toast{position:absolute;top:6px;left:50%;transform:translateX(-50%);background:#120b14e6;border:2px solid var(--acc);padding:6px 12px;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap;font-size:13px}
@@ -108,6 +109,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
   </div>
   <div id="stage">
     <canvas id="cv" width="144" height="208" aria-label="게임 화면"></canvas>
+    <div id="cam"><button id="camFit">전체</button><button id="camLock">시점 고정</button></div>
     <div id="toast"></div>
     <div id="flash"></div>
     <div id="banner"><span id="bannerT"></span></div>
@@ -4636,12 +4638,12 @@ function ui(){
    if(pendMove||moveArm){$('bSell').firstChild.textContent='취소 ';$('seC').textContent='';$('bSell').disabled=false}else $('bSell').firstChild.textContent='판매 ';
   info.append(tg,tx)}
  else{const sy=synOn(S),tl=TRAITS.filter(T=>S.tr[T.cls]?.lv).map(T=>T.cls+' '+S.tr[T.cls].n+'명: '+T.txt[S.tr[T.cls].lv-1]);const dd=S.drg?DEL.filter(k=>S.drg.k[k]).map(k=>DRG[k].name+' x'+S.drg.k[k]+(soulOn(S,k)?' (속성 고정: '+DRG[k].soul+')':'')):[];if(S.drg&&S.drg.elderT>0)dd.push('장로용 처형 '+Math.ceil(S.drg.elderT)+'초');const all=[...dd,...tl,...sy.map(x=>x.name+': '+x.txt)];if(S.towers.some(t=>t.rar===4&&canAwaken(S,t)))all.unshift('초월 각성 가능! 화살표가 뜬 신화를 누르고 초월 버튼을 누르세요');
-  info.textContent=pendMove&&sel?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'확정을 누르면 자리를 바꿔요. 그 타워를 한 번 더 누르면 대신 선택해요.':'확정을 누르면 이 자리로 옮겨요. 다른 자리를 눌러 바꿀 수 있어요.'):moveArm&&sel?'옮길 자리를 누르세요. 타워가 있으면 서로 자리를 바꿔요. (타워마다 한 번)':sumArm?'빈 자리를 누르면 그 자리에 소환돼요. 소환 버튼을 다시 누르면 꺼져요.':(all.length?all.join(' · '):'타워를 누르면 정보가 보여요. 같은 직업을 모으면 특성 보너스, 똑같은 타워 두 개는 합성! 장비와 필살기는 자동이에요.');
+  info.textContent=pendMove&&sel?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'확정을 누르면 자리를 바꿔요. 그 타워를 한 번 더 누르면 대신 선택해요.':'확정을 누르면 이 자리로 옮겨요. 다른 자리를 눌러 바꿀 수 있어요.'):moveArm&&sel?'옮길 자리를 누르세요. 타워가 있으면 서로 자리를 바꿔요. (타워마다 한 번)':sumArm?'빈 자리를 누르면 그 자리에 소환돼요. 소환 버튼을 다시 누르면 꺼져요.':(all.length?all.join(' · '):'타워를 누르면 정보가 보여요. 똑같은 타워 두 개는 합성! 두 손가락으로 확대·축소, 드래그로 이동해요.');
   $('bMerge').disabled=true;$('bRe').disabled=true;$('bSell').disabled=true;$('reC').textContent='-';$('seC').textContent='-'}}
 
 /* ---------- render ---------- */
 function draw(){
- ctx.setTransform(K,0,0,K,0,0);
+ ctx.setTransform(K*CAM.z,0,0,K*CAM.z,-CAM.x*K*CAM.z,-CAM.y*K*CAM.z);
  let ox=0,oy=0;if(shake>0){const m=Math.min(1,shake*3)*3;ox=(Math.random()-.5)*m;oy=(Math.random()-.5)*m}
  ctx.translate(ox,oy);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(BG,0,0,W,H);
@@ -4707,13 +4709,28 @@ function draw(){
  ctx.setTransform(1,0,0,1,0,0)}
 
 function fit(){const st=$('stage');const aw=st.clientWidth-4,ah=st.clientHeight-4;const sc=Math.max(0.5,Math.min(aw/W,ah/H));
- cv.style.width=Math.floor(W*sc)+'px';cv.style.height=Math.floor(H*sc)+'px';const dpr=window.devicePixelRatio||1;K=Math.max(1,Math.ceil(sc*dpr));cv.width=W*K;cv.height=H*K}
+ cv.style.width=Math.floor(W*sc)+'px';cv.style.height=Math.floor(H*sc)+'px';const dpr=window.devicePixelRatio||1;CAM.sc=sc;const nk=Math.min(16,Math.max(1,Math.ceil(sc*dpr*CAM.z)));if(nk!==K||cv.width!==W*nk){K=nk;cv.width=W*K;cv.height=H*K}}
 const fitObs=new ResizeObserver(fit);fitObs.observe($('stage'));
 
 /* ---------- input ---------- */
 
-cv.addEventListener('pointerdown',ev=>{
- const r=cv.getBoundingClientRect();const x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H;const c=Math.floor(x/CS),rr=Math.floor(y/CS);
+const CAM={z:1,x:0,y:0,lock:false,sc:1};window._g=()=>({S,CAM,K,freeSlots,CS,W,H,cv});
+function camClamp(){CAM.z=Math.max(1,Math.min(3,CAM.z));CAM.x=Math.max(0,Math.min(W-W/CAM.z,CAM.x));CAM.y=Math.max(0,Math.min(H-H/CAM.z,CAM.y))}
+function scr2w(ev){const r=cv.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H}}
+function camZoomAt(nz,sx,sy){const wx=CAM.x+sx/CAM.z,wy=CAM.y+sy/CAM.z;CAM.z=Math.max(1,Math.min(3,nz));CAM.x=wx-sx/CAM.z;CAM.y=wy-sy/CAM.z;camClamp();fit()}
+const PTR=new Map();let gest=null;
+cv.addEventListener('pointerdown',ev=>{try{cv.setPointerCapture(ev.pointerId)}catch(e){}const p=scr2w(ev);PTR.set(ev.pointerId,{sx:p.x,sy:p.y,x:p.x,y:p.y});
+ if(PTR.size===2&&!CAM.lock){const [a,b]=[...PTR.values()];gest={k:'pinch',d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:CAM.z,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,wx:CAM.x+(a.x+b.x)/2/CAM.z,wy:CAM.y+(a.y+b.y)/2/CAM.z}}
+ else if(PTR.size===1)gest={k:'tap',id:ev.pointerId,cx:CAM.x,cy:CAM.y};else gest={k:'none'}});
+cv.addEventListener('pointermove',ev=>{const q=PTR.get(ev.pointerId);if(!q)return;const p=scr2w(ev);q.x=p.x;q.y=p.y;if(!gest||CAM.lock)return;
+ if(gest.k==='pinch'&&PTR.size>=2){const [a,b]=[...PTR.values()];const d=Math.hypot(a.x-b.x,a.y-b.y)||1;const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;CAM.z=Math.max(1,Math.min(3,gest.z*d/gest.d));CAM.x=gest.wx-mx/CAM.z;CAM.y=gest.wy-my/CAM.z;camClamp();fit();return}
+ if((gest.k==='tap'||gest.k==='pan')&&CAM.z>1.01){const dx=q.x-q.sx,dy=q.y-q.sy;if(gest.k==='pan'||Math.hypot(dx,dy)>5){gest.k='pan';CAM.x=gest.cx-dx/CAM.z;CAM.y=gest.cy-dy/CAM.z;camClamp()}}});
+function ptrEnd(ev){const q=PTR.get(ev.pointerId);PTR.delete(ev.pointerId);if(!q)return;if(gest&&gest.k==='tap'&&gest.id===ev.pointerId&&ev.type==='pointerup'){gest=null;tapAt(CAM.x+q.x/CAM.z,CAM.y+q.y/CAM.z);return}if(!PTR.size)gest=null;else if(gest&&gest.k==='pinch')gest={k:'none'}}
+cv.addEventListener('pointerup',ptrEnd);cv.addEventListener('pointercancel',ptrEnd);
+cv.addEventListener('wheel',ev=>{if(CAM.lock)return;ev.preventDefault();const p=scr2w(ev);camZoomAt(CAM.z*(ev.deltaY<0?1.15:1/1.15),p.x,p.y)},{passive:false});
+$('camFit').onclick=()=>{CAM.z=1;CAM.x=0;CAM.y=0;fit();beep(600,0.03)};
+$('camLock').onclick=()=>{CAM.lock=!CAM.lock;$('camLock').classList.toggle('on',CAM.lock);$('camLock').textContent=CAM.lock?'고정됨':'시점 고정';beep(CAM.lock?700:500,0.03)};
+function tapAt(x,y){const c=Math.floor(x/CS),rr=Math.floor(y/CS);
  const tw=S.towers.find(t=>t.c===c&&t.r===rr);
  if(sel&&(sel.mv??1)>0&&MAP[rr]&&MAP[rr][c]==='o'&&tw!==sel&&!(tw&&!tw.hero&&sel.t===tw.t&&sel.rar===tw.rar&&tw.rar<4)){if(!tw||!(pendMove&&pendMove.c===c&&pendMove.r===rr)){pendMove={c,r:rr};beep(600,0.03);ui();return}}
  pendMove=null;
@@ -4722,7 +4739,7 @@ cv.addEventListener('pointerdown',ev=>{
   else{sel=tw;beep(700,0.03)}}
  else if(sumArm&&MAP[rr]&&MAP[rr][c]==='o'){const n=summon(S,null,{c,r:rr});if(!n)beep(200,0.05);if(S.gold<sumCost(S)||!freeSlots(S).length)sumArm=false}
  else sel=null;
- ui()});
+ ui()}
 $('bSum').onclick=()=>{sumArm=!sumArm;sel=null;moveArm=false;beep(sumArm?820:420,0.04);ui()};
 $('bUp').onclick=()=>{upgrade(S);ui()};
 $('bGam').onclick=()=>{gamble(S);ui()};
@@ -4744,8 +4761,13 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'음소거':'소
 const ov=$('ov'),card=$('card');
 function oddsHTML(){const o=odds(S),tot=o.reduce((a,b)=>a+b);return'<div class="odds">'+o.map((v,i)=>'<span style="color:'+RAR[i].col+'">'+RAR[i].name+' '+((v/tot*100)<0.1?(v/tot*100).toFixed(2):Math.round(v/tot*1000)/10)+'%</span>').join('')+'</div>'}
 function previewRow(){const d=document.createElement('div');d.id='sprite-preview';TYPES.forEach(T=>{const sp=TSPR[T.id].SE[0],c=document.createElement('canvas');c.width=sp.width;c.height=sp.height;c.getContext('2d').drawImage(sp,0,0);c.title=T.name;d.append(c)});return d}
-const VER='26.12.8';
-const PATCH=[{v:'26.12.8',d:'2026.12.20',items:[
+const VER='26.12.9';
+const PATCH=[{v:'26.12.9',d:'2026.12.21',items:[
+ '두 손가락으로 벌리고 오므려서 맵을 확대·축소할 수 있어요 (최대 3배). PC는 마우스 휠.',
+ '확대한 상태에서 한 손가락으로 끌면 화면이 움직여요.',
+ '오른쪽 위 시점 고정 버튼을 누르면 확대와 이동이 잠겨요. 전체 버튼은 맵 전체 보기로 돌아가요.',
+ '안내 문구에 남아 있던 특성·장비 설명을 지웠어요.',
+]},{v:'26.12.8',d:'2026.12.20',items:[
  '초월 각성 재료가 전설 2개에서 1개로 줄었어요. 비용은 500G부터, 각성할 때마다 +800G.',
  '라운드 골드를 다시 올렸어요. 한 판에 초월이 3마리 안팎 나오게 맞췄어요.',
  '보스 체력을 다시 맞췄어요. 헬 기준 10라 80%, 20라 65%, 30라 50%, 40라 50% 정도가 살아남아요.',
