@@ -241,7 +241,7 @@ const BLESS=[
  {id:'sale',name:'떨이 시장',txt:'소환 비용 -30%'},
  {id:'ticket',name:'영웅 소환권',txt:'영웅 이상 타워 1개 즉시 소환'},
  {id:'lucky7',name:'행운의 7',txt:'강화 성공 확률 +15%p'}];
-const BAL={drop:0.012,xp:1,hp0:18,gr:1.23,gold0:110,lives:20,killG:1,waveG:22,n0:34,nw:0.7,brk:15,gap:1.6,bm:30,bmf:34};
+const BAL={drop:0.012,xp:1,hp0:18,gr:1.24,gold0:110,lives:20,killG:1,waveG:22,n0:34,nw:0.7,brk:15,gap:1.6,bm:30,bmf:26};
 let RNG=Math.random;
 const rnd=()=>RNG(),ri=n=>Math.floor(rnd()*n),pick=a=>a[ri(a.length)];
 
@@ -263,7 +263,7 @@ function summon(s,forceMin){
  s.ev.push({k:'summon',rar,tw});return tw}
 function pairOf(s,tw){if(tw.hero||tw.rar>=3&&hasRar(s,4))return null;return s.towers.find(o=>o!==tw&&!o.hero&&o.t===tw.t&&o.rar===tw.rar)}
 function merge(s,a,b){
- if(!a||!b||a===b||a.hero||b.hero||a.t!==b.t||a.rar!==b.rar||a.rar>=3)return null;
+ if(!a||!b||a===b||a.hero||b.hero||a.t!==b.t||a.rar!==b.rar||a.rar>=4)return null;
  if(a.rar===3&&hasRar(s,4)){s.ev.push({k:'block'});return null}
  s.towers=s.towers.filter(t=>t!==a&&t!==b);const keep=[a.item,b.item].filter(Boolean);
  let rar=a.rar+1;let jump=false;
