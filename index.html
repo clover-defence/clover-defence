@@ -21,7 +21,7 @@ body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:14p
 #hp i{background:#ff4d6d;clip-path:polygon(0 20%,20% 0,50% 20%,80% 0,100% 20%,100% 50%,50% 100%,0 50%)}
 #gd i{background:var(--gold);border-radius:0;box-shadow:inset -2px -2px 0 #c58b00}
 #top .sp{flex:1}
-#mute,#spd,#pz{font:inherit;color:var(--ink);background:var(--btn);border:2px solid var(--edge);padding:2px 7px;min-height:34px}
+#mute,#spd,#pz,#odb{font:inherit;color:var(--ink);background:var(--btn);border:2px solid var(--edge);padding:2px 7px;min-height:34px}
 #stage{flex:1;position:relative;display:grid;place-items:center;margin:3px 0;min-height:0}
 canvas{display:block;border:2px solid var(--edge);touch-action:none}
 #toast{position:absolute;top:6px;left:50%;transform:translateX(-50%);background:#120b14e6;border:2px solid var(--acc);padding:6px 12px;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap;font-size:13px}
@@ -101,6 +101,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
     <span class="stat" id="hp"><i></i><b id="lv">20</b></span>
     <span class="stat" id="gd"><i></i><b id="gl">100</b></span>
     <span class="sp"></span>
+    <button id="odb">확률</button>
     <button id="pz">멈춤</button>
     <button id="spd">x1</button>
     <button id="mute">소리</button>
@@ -134,7 +135,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 
 <script>
 //#LOGIC_START
-const COLS=13,ROWS=17,CS=16,W=COLS*CS,H=ROWS*CS,MAXW=40;
+const COLS=13,ROWS=17,CS=16,W=COLS*CS,H=ROWS*CS,MAXW=50;
 const MAP=[
 "......#......",
 "......#......",
@@ -208,7 +209,7 @@ function unequip(s,tw){if(!tw.item||s.inv.length>=8)return false;s.inv.push(tw.i
 function forge(s,a,b){const ia=s.inv.indexOf(a),ib=s.inv.indexOf(b);if(ia<0||ib<0||a===b)return null;s.inv=s.inv.filter(x=>x!==a&&x!==b);
  let r=Math.max(a.r,b.r);if(r<3&&rnd()<(a.r===b.r?0.6:0.3))r++;const it=makeItem(s,r);s.inv.push(it);s.ev.push({k:'forge',it,up:r>Math.max(a.r,b.r)});return it}
 function sellItem(s,it){const i=s.inv.indexOf(it);if(i<0)return;s.inv.splice(i,1);s.gold+=IRAR[it.r].sell}
-const BOSSES={10:{name:'분노의 군주 가르곤',txt:'체력이 절반 아래면 광폭화',enrage:1,pal:0},20:{name:'역병의 군주 모르바스',txt:'임프를 계속 소환',summon:1,pal:1},30:{name:'공허의 군주 넥사르',txt:'주기적으로 무적 보호막',shield:1,pal:2},40:{name:'마왕 아즈라칸',txt:'광폭화 + 소환 + 보호막',enrage:1,summon:1,shield:1,pal:3,big:1}};
+const BOSSES={10:{name:'분노의 군주 가르곤',txt:'체력이 절반 아래면 광폭화',enrage:1,pal:0},20:{name:'역병의 군주 모르바스',txt:'임프를 계속 소환',summon:1,pal:1},30:{name:'공허의 군주 넥사르',txt:'주기적으로 무적 보호막',shield:1,pal:2},40:{name:'심연의 군주 벨카스',txt:'광폭화 + 임프 소환',enrage:1,summon:1,pal:2},50:{name:'마왕 아즈라칸',txt:'광폭화 + 소환 + 보호막',enrage:1,summon:1,shield:1,pal:3,big:1}};
 function synOn(s){const has=new Set(s.towers.map(t=>TYPES[t.t].id));return SYN.filter(x=>has.has(x.a)&&has.has(x.b))}
 const RAR=[
  {name:'일반',mul:1,col:'#cfc6c0',w:80,sell:8},
@@ -297,32 +298,32 @@ const MODS=[
  {id:'fast',name:'질주',txt:'적 이동속도 +45%'},
  {id:'armor',name:'철갑',txt:'약한 공격은 막힘'},
  {id:'regen',name:'재생',txt:'적이 체력을 회복'},
- {id:'horde',name:'대군',txt:'수가 많지만 약함'},
+ {id:'horde',name:'대군',txt:'적 체력 -20%'},
  {id:'split',name:'분열',txt:'죽으면 둘로 나뉨'},
  {id:'ghost',name:'유령',txt:'공격 30% 회피'},
- {id:'giant',name:'거인',txt:'적지만 매우 단단함'}];
+ {id:'giant',name:'거인',txt:'체력 1.8배, 새면 생명 2'}];
 const BOSSMOD={id:'boss',name:'보스',txt:'거대한 적 출현!'};
 const BLESS=[
- {id:'clover',name:'네잎클로버',txt:'소환 시 높은 등급 확률 상승'},
- {id:'rich',name:'금화 비',txt:'즉시 200골드'},
- {id:'rage',name:'광폭',txt:'모든 피해 +25%'},
- {id:'haste',name:'신속',txt:'공격 속도 +20%'},
- {id:'lens',name:'망원 렌즈',txt:'사거리 +20%'},
- {id:'potion',name:'생명의 물약',txt:'생명 +6'},
- {id:'interest',name:'복리 이자',txt:'웨이브마다 보유 골드 10% 이자 (최대 60)'},
- {id:'fusion',name:'합성 축복',txt:'합성 시 25% 확률로 두 단계 상승'},
- {id:'sale',name:'떨이 시장',txt:'소환 비용 -30%'},
- {id:'ticket',name:'영웅 소환권',txt:'영웅 이상 타워 1개 즉시 소환'},
- {id:'lucky7',name:'행운의 7',txt:'강화 성공 확률 +15%p'}];
-const BAL={drop:0.012,xp:1,hp0:18,gr:1.275,gold0:110,lives:20,killG:1,waveG:22,n0:34,nw:0.7,brk:15,gap:1.6,bm:30,bmf:26,awk:600,awkS:900};
+ {id:'clover',name:'네잎클로버',txt:'소환 시 높은 등급 확률 소폭 상승'},
+ {id:'rich',name:'금화 비',txt:'즉시 100골드'},
+ {id:'rage',name:'광폭',txt:'모든 피해 +12%'},
+ {id:'haste',name:'신속',txt:'공격 속도 +10%'},
+ {id:'lens',name:'망원 렌즈',txt:'사거리 +10%'},
+ {id:'potion',name:'생명의 물약',txt:'생명 +3'},
+ {id:'interest',name:'복리 이자',txt:'라운드마다 보유 골드 5% 이자 (최대 30)'},
+ {id:'fusion',name:'합성 축복',txt:'합성 시 12% 확률로 두 단계 상승'},
+ {id:'sale',name:'떨이 시장',txt:'소환 비용 -15%'},
+ {id:'ticket',name:'영웅 소환권',txt:'희귀 이상 타워 1개 즉시 소환'},
+ {id:'lucky7',name:'행운의 7',txt:'강화 성공 확률 +7%p'}];
+const BAL={drop:0.012,xp:1,hp0:18,gr:1.21,gold0:110,lives:20,killG:1,waveG:22,n0:34,nw:0.7,brk:15,gap:1,bm:30,bmf:32,rt:60,bl:5,awk:600,awkS:900};
 let RNG=Math.random;
 const rnd=()=>RNG(),ri=n=>Math.floor(rnd()*n),pick=a=>a[ri(a.length)];
 
 function newGame(){return{wave:0,gold:BAL.gold0,lives:BAL.lives,towers:[],enemies:[],shots:[],fx:[],texts:[],upLv:0,summons:0,bless:{},phase:'ready',breakT:0,spawnQ:[],spawnT:0,mod:MODS[0],ev:[],nid:1,kills:0,best:0,blessOffer:null,t:0,auto:[false,false,false,false,false],inv:[],hero:null,lootT:0,stopT:0,tr:{},zones:[],cryT:0,galeT:0}}
-function odds(s){const k=s.bless.clover||0;return[Math.max(20,79.89-14.6*k),16+8*k,3.5+4.5*k,0.5+1.5*k,0.1+0.5*k,0.01+0.1*k]}
-function sumCost(s){return Math.round((20+Math.min(40,s.summons))*(s.bless.sale?0.7:1))}
+function odds(s){const k=(s.bless.clover||0)*0.5;return[Math.max(20,79.89-14.6*k),16+8*k,3.5+4.5*k,0.5+1.5*k,0.1+0.5*k,0.01+0.1*k]}
+function sumCost(s){return Math.round((20+Math.min(40,s.summons))*(s.bless.sale?0.85:1))}
 function upCost(s){return 40+30*s.upLv}
-function upChance(s){return Math.min(0.95,Math.max(0.25,0.9-0.08*s.upLv)+0.15*(s.bless.lucky7||0))}
+function upChance(s){return Math.min(0.95,Math.max(0.25,0.9-0.08*s.upLv)+0.07*(s.bless.lucky7||0))}
 function reCost(tw){return 10*(tw.rar+1)}
 function rollRar(s){const o=odds(s),tot=o.reduce((a,b)=>a+b);let x=rnd()*tot;for(let i=0;i<o.length;i++){x-=o[i];if(x<0)return i}return 0}
 function freeSlots(s){return SLOTS.filter(p=>!s.towers.some(t=>t.c===p.c&&t.r===p.r))}
@@ -340,7 +341,7 @@ function merge(s,a,b){
  if(a.rar===3&&!mythFree(s)){s.ev.push({k:'block'});return null}
  s.towers=s.towers.filter(t=>t!==a&&t!==b);const keep=[a.item,b.item].filter(Boolean);
  let rar=a.rar+1;let jump=false;
- if(s.bless.fusion&&rar<3&&rnd()<0.25){rar++;jump=true}
+ if(s.bless.fusion&&rar<3&&rnd()<0.12){rar++;jump=true}
  const tw=addTower(s,b.c,b.r,ri(TYPES.length),rar);if(rar===4)giveMyth(s,tw);if(keep.length){keep.sort((x,y)=>itemScore(y)-itemScore(x));tw.item=keep[0];if(keep[1]){if(s.inv.length<8)s.inv.push(keep[1]);else s.gold+=IRAR[keep[1].r].sell}}
  s.ev.push({k:'merge',rar,tw,jump});return tw}
 function canAwaken(s,tw){return tw&&!tw.hero&&tw.rar===4&&s.towers.filter(t=>!t.hero&&t.rar===3).length>=2&&s.gold>=awkCost(s)}
@@ -398,43 +399,47 @@ function tStats(s,tw){
   if(hid==='paladin'&&Math.abs(s.hero.c-tw.c)<=1&&Math.abs(s.hero.r-tw.r)<=1)dmg*=1.15}
  range*=1+[0,0.1,0.2][tr['수호자']?.lv||0];
  {const bf=buffOf(s,tw);dmg*=bf.d;rate*=bf.r}
- dmg*=(1+0.15*s.upLv)*(1+0.25*(s.bless.rage||0))*(1+(it.atk||0)/100);
- rate*=(1+0.2*(s.bless.haste||0))*(1+(it.spd||0)/100);
- range*=(1+0.2*(s.bless.lens||0))*(1+(it.rng||0)/100);
+ dmg*=(1+0.15*s.upLv)*(1+0.12*(s.bless.rage||0))*(1+(it.atk||0)/100);
+ rate*=(1+0.1*(s.bless.haste||0))*(1+(it.spd||0)/100);
+ range*=(1+0.1*(s.bless.lens||0))*(1+(it.rng||0)/100);
  return{dmg,rate,range,it}}
 
-function makeEnemy(s,o){const e=Object.assign({d:0,x:WP[0].x,y:WP[0].y,slowT:0,slowA:0,dotT:0,dotD:0,wetT:0,vineT:0,stunT:0,burnT:0,burnD:0,armor:0,evade:0,regen:0,life:1,gold:BAL.killG,kind:'imp',pal:0,boss:false,shieldT:0,bonusG:0,gold2:false,split:false,child:false,hit:0,dead:false},o);e.maxhp=e.hp;return e}
+function makeEnemy(s,o){const e=Object.assign({sh:0,vt:'basic',d:0,x:WP[0].x,y:WP[0].y,slowT:0,slowA:0,dotT:0,dotD:0,wetT:0,vineT:0,stunT:0,burnT:0,burnD:0,armor:0,evade:0,regen:0,life:1,gold:BAL.killG,kind:'imp',pal:0,boss:false,shieldT:0,bonusG:0,gold2:false,split:false,child:false,hit:0,dead:false},o);e.maxhp=e.hp;e.shMax=e.sh||0;return e}
 function startWave(s){
  s.wave++;const w=s.wave,boss=w%10===0;
  const B=boss?BOSSES[w]:null;let mod=boss?{id:'boss',name:B.name,txt:B.txt}:(w<=2?MODS[0]:pick(MODS));s.mod=mod;
- let hp=BAL.hp0*Math.pow(BAL.gr,w-1),n=BAL.n0+Math.floor(w*BAL.nw),spd=(21+w*0.3)*1.6,gap=BAL.gap;
- const tier=Math.min(5,Math.floor((w-1)/7));const kinds=['imp','hound','skull','wraith','knight','golem'];
+ let hp=BAL.hp0*Math.pow(BAL.gr,w-1),n=30,spd=(21+w*0.3)*1.6,gap=1;
+ const tier=Math.min(5,Math.floor((w-1)/9));const kinds=['imp','hound','skull','wraith','knight','golem'];
  let base={hp,spd,gold:BAL.killG+Math.floor(w/6),kind:kinds[tier],pal:tier};
  switch(mod.id){
   case'fast':base.spd*=1.45;base.hp*=0.9;break;
   case'armor':base.armor=1.6+w*0.55;break;
   case'regen':base.regen=hp*0.05;break;
-  case'horde':n=Math.round(n*1.7);base.hp*=0.55;gap=0.6;base.gold=Math.max(1,Math.round(base.gold*0.6));break;
+  case'horde':base.hp*=0.8;base.gold=Math.max(1,Math.round(base.gold*0.6));break;
   case'split':base.split=true;base.hp*=0.7;break;
   case'ghost':base.evade=0.3;break;
-  case'giant':n=Math.ceil(n*0.45);base.hp*=2.6;base.spd*=0.85;base.life=2;base.gold*=2;gap=1.4;break}
+  case'giant':base.hp*=1.8;base.spd*=0.85;base.life=2;break}
  const q=[];
- if(boss){q.push({...base,hp:hp*(w===MAXW?BAL.bmf:BAL.bm),spd:22,boss:true,life:15,gold:150,kind:'boss',pal:B.pal,big:B.big,enrage:B.enrage,summon:B.summon,shield:B.shield,abT:3,armor:w*0.3});n=Math.round(n*0.5)}
- for(let i=0;i<n;i++)q.push({...base});
+ if(boss){q.push({...base,hp:hp*(w===MAXW?BAL.bmf:BAL.bm),spd:22,boss:true,life:BAL.bl,gold:150,kind:'boss',pal:B.pal,big:B.big,enrage:B.enrage,summon:B.summon,shield:B.shield,abT:3,armor:w*0.3});n=0}
+ const VT=[['fast',3,12],['regen',5,11],['shield',7,12],['armor',9,10]];
+ for(let i=0;i<n;i++){const o={...base,vt:'basic'};if(w>=3&&rnd()<0.45){const ok=VT.filter(v=>w>=v[1]);let x=rnd()*ok.reduce((a,v)=>a+v[2],0);for(const v of ok){x-=v[2];if(x<0){o.vt=v[0];break}}}
+  if(o.vt==='fast'){o.spd*=1.6;o.hp*=0.6}else if(o.vt==='regen'){o.regen=Math.max(o.regen||0,o.hp*0.04)}else if(o.vt==='shield'){o.sh=o.hp*0.5}else if(o.vt==='armor'){o.armor=(o.armor||0)+2+w*0.6;o.hp*=0.9}
+  q.push(o)}
  if(!boss&&w>=3&&rnd()<0.3)q.splice(ri(q.length),0,{hp:hp*1.2,spd:base.spd*1.7,gold:35+4*w,gold2:true,life:0,kind:'imp',pal:9});
- s.spawnQ=q.map(o=>({o,gap}));s.spawnT=0;s.phase='wave';
+ if(boss){s.enemies=[];s.shots=[];s.zones=[]}
+ s.bossR=boss;s.roundT=BAL.rt;s.spawnQ=q.map(o=>({o,gap}));s.spawnT=0;s.phase='wave';
  s.ev.push({k:'wave',w,mod,boss})}
 function endWave(s){
  s.gold+=BAL.waveG+2*s.wave;
- if(s.bless.interest)s.gold+=Math.min(60,Math.floor(s.gold*0.1*s.bless.interest));
+ if(s.bless.interest)s.gold+=Math.min(30,Math.floor(s.gold*0.05*s.bless.interest));
  s.ev.push({k:'clear',w:s.wave});
  if(s.wave>=MAXW){s.phase='win';s.ev.push({k:'win'});return}
  if(s.wave%5===0){const pool=[...BLESS];const o=[];while(o.length<3)o.push(pool.splice(ri(pool.length),1)[0]);s.blessOffer=o;s.phase='bless';s.ev.push({k:'bless'})}
- else{s.phase='break';s.breakT=BAL.brk}}
+ else startWave(s)}
 function takeBless(s,i){const b=s.blessOffer[i];s.bless[b.id]=(s.bless[b.id]||0)+1;
- if(b.id==='rich')s.gold+=200;if(b.id==='potion')s.lives+=6;
- if(b.id==='ticket'){if(!freeSlots(s).length){const lo=s.towers.reduce((a,t)=>t.rar<a.rar?t:a);s.towers=s.towers.filter(t=>t!==lo)}summon(s,2)}
- s.blessOffer=null;s.phase='break';s.breakT=BAL.brk}
+ if(b.id==='rich')s.gold+=100;if(b.id==='potion')s.lives+=3;
+ if(b.id==='ticket'){if(!freeSlots(s).length){const lo=s.towers.reduce((a,t)=>t.rar<a.rar?t:a);s.towers=s.towers.filter(t=>t!==lo)}summon(s,1)}
+ s.blessOffer=null;startWave(s)}
 function hurt(s,e,dmg,it,mag){
  if(e.dead)return;
  if(e.shieldT>0){if(rnd()<0.3)s.texts.push({x:e.x,y:e.y-10,t:'무적',c:'#c8a0ff',life:0.4});return}
@@ -444,7 +449,9 @@ function hurt(s,e,dmg,it,mag){
   if(it.chill&&!e.boss){e.slowA=Math.max(e.slowT>0?e.slowA:0,Math.min(0.6,it.chill/100));e.slowT=Math.max(e.slowT,1.2)}
   if(it.gold&&rnd()<it.gold/100)e.bonusG=3}
  if(e.curseT>0)dmg*=1+(e.curseA||0.3);
- {const ar=mag?0:(e.shredT>0?e.armor*0.3:e.armor);dmg=Math.max(dmg*0.2,dmg-ar)}e.hp-=dmg;e.hit=0.08;
+ {const ar=mag?0:(e.shredT>0?e.armor*0.3:e.armor);dmg=Math.max(dmg*0.2,dmg-ar)}
+ if(e.sh>0){const m=mag?1.5:1,ab=Math.min(e.sh,dmg*m);e.sh-=ab;dmg-=ab/m;if(dmg<=0.0001){e.hit=0.08;return}}
+ e.hp-=dmg;e.hit=0.08;
  if(e.hp<=0)kill(s,e)}
 function kill(s,e){e.dead=true;const g=(e.gold+(e.bonusG||0))*(s.lootT>0?3:1);s.gold+=g;s.kills++;heroXp(s,e.boss?25:e.gold2?5:1);
  {const hb=s.hero&&s.hero.hid==='rogue'?1.5:1;let n=0,min=0;if(e.boss){n=3;min=2}else if(e.gold2){n=1;min=1}else if(rnd()<BAL.drop*hb)n=1;for(let i=0;i<n;i++)gainItem(s,makeItem(s,rollItemRar(s,min)))}
@@ -463,7 +470,7 @@ function towerFire(s,tw,st,tgt){
  let mult=1,txt=null;
  if(T.id==='dice'){const r=ri(6)+1;mult=r===6?12:r;if(r===6)txt='x12!'}
  s.shots.push({x:tw.x,y:tw.y-4,tgt,tx:tgt.x,ty:tgt.y,ty_:T.id,rar:tw.rar,dmg:st.dmg*mult,txt,it:st.it,cls:T.cls,sp:T.id==='arrow'?200:T.id==='stone'?120:150})}
-function dotOf(s,base,rar){return base*RAR[rar].mul*(1+0.15*s.upLv)*(1+0.25*(s.bless.rage||0))}
+function dotOf(s,base,rar){return base*RAR[rar].mul*(1+0.15*s.upLv)*(1+0.12*(s.bless.rage||0))}
 function shotHit(s,sh){
  const e=sh.tgt;
  if(sh.ty_==='myth'){if(e&&!e.dead&&sh.tw)mythHit(s,sh.tw,e,sh.dmg,sh);return}
@@ -504,7 +511,7 @@ function update(s,dt){
    e.d+=e.spd*sl2*dt;const p=posAt(e.d);e.x=p.x;e.y=p.y;if(e.hit>0)e.hit-=dt;
    if(e.dotT>0){e.dotT-=dt;e.hp-=e.dotD*dt;if(e.hp<=0){kill(s,e);continue}}
    if(e.regen)e.hp=Math.min(e.maxhp,e.hp+e.regen*dt);
-   if(e.d>=PATHLEN){e.dead=true;e.leaked=true;if(e.boss){s.lives=0;s.ev.push({k:'leak',boss:true})}else if(e.life){s.lives-=e.life;s.ev.push({k:'leak',boss:false})}
+   if(e.d>=PATHLEN){e.dead=true;e.leaked=true;if(e.boss){s.bossLeak=true;if(s.wave<MAXW)s.lives-=e.life;s.ev.push({k:'leak',boss:true})}else if(e.life){s.lives-=e.life;s.ev.push({k:'leak',boss:false})}
     if(s.lives<=0){s.lives=0;s.phase='over';s.ev.push({k:'over'});return}}}
   s.gearT=(s.gearT||0)-dt;if(s.gearT<=0){s.gearT=1;autoGear(s)}
   for(const z of s.zones){z.t-=dt;for(const e of s.enemies)if(!e.dead&&inR(e,z.x,z.y,z.r)){hurt(s,e,z.dps*dt,null,true);if(z.c==='poison')e.shredT=Math.max(e.shredT||0,0.5)}}s.zones=s.zones.filter(z=>z.t>0);
@@ -516,7 +523,9 @@ function update(s,dt){
    if(d<=st+2){sh.x=sh.tx;sh.y=sh.ty;sh.done=true;shotHit(s,sh)}else{sh.x+=dx/d*st;sh.y+=dy/d*st}}
   s.shots=s.shots.filter(x=>!x.done);
   s.enemies=s.enemies.filter(e=>!e.dead);
-  if(!s.spawnQ.length&&!s.enemies.length){s.shots=[];s.zones=[];endWave(s)}}
+  s.roundT-=dt;
+  if(s.bossR){if(!s.spawnQ.length&&!s.enemies.some(e=>e.boss)){if(s.bossLeak&&s.wave>=MAXW){s.lives=0;s.phase='over';s.ev.push({k:'over'});return}s.bossLeak=false;if(s.wave<MAXW)s.enemies=[];endWave(s)}}
+  else if(s.roundT<=0||(!s.spawnQ.length&&!s.enemies.length&&s.skip)){s.skip=false;endWave(s)}}
  for(const f of s.fx)f.t+=dt;s.fx=s.fx.filter(f=>f.t<0.4);
  for(const t of s.texts)t.life-=dt;s.texts=s.texts.filter(t=>t.life>0)}
 //#LOGIC_END
@@ -3730,7 +3739,7 @@ function update(s,dt){
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
-let S=newGame(),K=1,sel=null,sumArm=false,moveArm=false,speed=1,muted=false,AC=null,rec={plays:0,wins:0,best:0};
+let S=newGame(),K=1,sel=null,sumArm=false,moveArm=false,pendMove=null,speed=1,muted=false,AC=null,rec={plays:0,wins:0,best:0};
 try{rec=Object.assign(rec,JSON.parse(localStorage.getItem('unbbal-rec')||'{}'))}catch(e){}
 const saveRec=()=>{try{localStorage.setItem('unbbal-rec',JSON.stringify(rec))}catch(e){}};
 
@@ -4011,12 +4020,13 @@ function ui(){
  $('bagN').textContent=S.inv.length;skillUI();
  $('upL').textContent='+'+S.upLv;$('upC').textContent=upCost(S)+'G · '+Math.round(upChance(S)*100)+'%';$('bUp').disabled=S.gold<upCost(S);
  $('bGam').disabled=S.gold<50;
- if(sel&&!S.towers.includes(sel))sel=null;
+ if(sel&&!S.towers.includes(sel))sel=null;if(!sel){pendMove=null;moveArm=false}
  const nb=$('bNext');
  const nbs=(a,b2)=>{nb.innerHTML='';nb.append(a);const sm=document.createElement('small');sm.textContent=b2;nb.append(sm)};
  if(S.phase==='ready'){nbs('웨이브','시작');nb.disabled=false}
  else if(S.phase==='break'){nbs('바로 시작',Math.ceil(S.breakT)+'초');nb.disabled=false}
- else{nbs(S.phase==='wave'?S.mod.name:'-',S.phase==='wave'?'적 '+(S.enemies.length+S.spawnQ.length):'');nb.disabled=true}
+ else if(S.phase==='wave'&&!S.bossR){const clr=!S.spawnQ.length&&!S.enemies.length;nbs(clr?'다음 라운드':S.mod.name,clr?'바로 시작':Math.max(0,Math.ceil(S.roundT))+'초 · 적 '+(S.enemies.length+S.spawnQ.length));nb.disabled=!clr}
+ else{nbs(S.phase==='wave'?S.mod.name:'-',S.phase==='wave'?'보스전':'');nb.disabled=true}
  $('selRow').hidden=!sel;$('auto').hidden=!!sel;
  const info=$('info');
  if(sel){const st=tStats(S,sel);info.innerHTML='';const tg=document.createElement('span');tg.className='tag';const tx=document.createElement('span');const itx=sel.item?' · 장비: '+sel.item.name:'';
@@ -4026,11 +4036,12 @@ function ui(){
    if(sel.m){const M=MY[sel.m];tx.textContent=towerName(sel)+' ['+M.role+'] · 피해 '+Math.round(st.dmg)+' · '+M.txt+' · 필살기 '+M.sk+' '+Math.max(0,Math.ceil(sel.skCd??3))+'초'+itx}
    else tx.textContent=towerName(sel)+' ['+T.cls+'] · 피해 '+Math.round(st.dmg)+' · '+(sel.rar>=4?'필살기 '+USK[T.id].name+' '+Math.max(0,Math.ceil(sel.skCd??3))+'초':T.txt)+itx+(pr?' · 합성 가능!':sel.rar===3&&!mythFree(S)?' · 신화 18명 모두 보유':'');
    if(sel.rar===4){$('bMerge').textContent='초월 '+awkCost(S)+'G';$('bMerge').disabled=!canAwaken(S,sel)}else{$('bMerge').textContent='합성';$('bMerge').disabled=!pr}
-   {const mv=(sel.mv??1)>0;$('bMove').disabled=!mv;$('mvC').textContent=mv?'1회':'완료';$('bMove').classList.toggle('arm',moveArm&&mv)}
+   {const mv=(sel.mv??1)>0;$('bMove').disabled=!mv;$('bMove').firstChild.textContent=pendMove?'확정 ':'이동 ';$('mvC').textContent=pendMove?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'교체':'이동'):mv?'1회':'완료';$('bMove').classList.toggle('arm',moveArm&&mv)}
    $('bRe').disabled=S.gold<reCost(sel)||sel.rar>=4;$('reC').textContent=reCost(sel)+'G';$('bSell').disabled=false;$('seC').textContent='+'+R.sell+'G'}
+   if(pendMove||moveArm){$('bSell').firstChild.textContent='취소 ';$('seC').textContent='';$('bSell').disabled=false}else $('bSell').firstChild.textContent='판매 ';
   info.append(tg,tx)}
  else{const sy=synOn(S),tl=TRAITS.filter(T=>S.tr[T.cls]?.lv).map(T=>T.cls+' '+S.tr[T.cls].n+'명: '+T.txt[S.tr[T.cls].lv-1]);const all=[...tl,...sy.map(x=>x.name+': '+x.txt)];
-  info.textContent=moveArm&&sel?'옮길 자리를 누르세요. 타워가 있으면 서로 자리를 바꿔요. (타워마다 한 번)':sumArm?'빈 자리를 누르면 그 자리에 소환돼요. 소환 버튼을 다시 누르면 꺼져요.':(all.length?all.join(' · '):'타워를 누르면 정보가 보여요. 같은 직업을 모으면 특성 보너스, 똑같은 타워 두 개는 합성! 장비와 필살기는 자동이에요.');
+  info.textContent=pendMove&&sel?'이 자리가 맞으면 확정을 누르세요. 다른 자리를 눌러 바꾸거나 취소할 수 있어요.':moveArm&&sel?'옮길 자리를 누르세요. 타워가 있으면 서로 자리를 바꿔요. (타워마다 한 번)':sumArm?'빈 자리를 누르면 그 자리에 소환돼요. 소환 버튼을 다시 누르면 꺼져요.':(all.length?all.join(' · '):'타워를 누르면 정보가 보여요. 같은 직업을 모으면 특성 보너스, 똑같은 타워 두 개는 합성! 장비와 필살기는 자동이에요.');
   $('bMerge').disabled=true;$('bRe').disabled=true;$('bSell').disabled=true;$('reC').textContent='-';$('seC').textContent='-'}}
 
 /* ---------- render ---------- */
@@ -4072,8 +4083,12 @@ function draw(){
   if(e.wetT>0){ctx.fillStyle='#4aa8ff';ctx.fillRect(x+w-1.5,y+3,1.25,1.25)}
   if(e.burnT>0){ctx.fillStyle=Math.floor(t*10)%2?'#ff8a20':'#ffe14a';ctx.fillRect(x+2,y+0.5-Math.random(),1,1.5);ctx.fillRect(x+w-3,y+1-Math.random(),1,1.5)}
   if(e.stunT>0){const a=t*8;ctx.fillStyle='#ffe14a';for(let k=0;k<3;k++)ctx.fillRect(e.x+Math.cos(a+k*2.1)*4-0.5,y-0.5+Math.sin(a+k*2.1)*1,1,1)}
-  if(e.armor&&!e.boss){ctx.fillStyle='#c0c8d0';ctx.fillRect(x+0.5,y+1,1.5,1.5)}
-  const bw=e.boss?20:10;const fr=Math.max(0,e.hp/e.maxhp);ctx.fillStyle=OL;ctx.fillRect(e.x-bw/2-0.5,y-2.5,bw+1,1.75);ctx.fillStyle=e.boss?'#ff4d6d':fr>.5?'#7ee04a':fr>.25?'#ffd23f':'#ff4d6d';ctx.fillRect(e.x-bw/2,y-2.25,bw*fr,1.25)}
+  if(e.armor&&!e.boss){ctx.fillStyle=OL;ctx.fillRect(x+0.1,y+0.6,2.3,2.3);ctx.fillStyle='#c0c8d0';ctx.fillRect(x+0.5,y+1,1.5,1.5)}
+  if(e.vt==='fast'){ctx.strokeStyle='#ffe14a';ctx.lineWidth=0.5;ctx.globalAlpha=0.8;const bx=fl>0?x-0.5:x+w+0.5,dd=fl>0?-3:3;for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(bx,y+3+k*2.2);ctx.lineTo(bx+dd,y+3+k*2.2);ctx.stroke()}ctx.globalAlpha=1}
+  if(e.vt==='regen'&&Math.floor(t*3)%2){ctx.fillStyle=OL;ctx.fillRect(x+w-2.6,y-0.2,2.6,2.6);ctx.fillStyle='#7ee04a';ctx.fillRect(x+w-2.1,y+0.75,1.6,0.7);ctx.fillRect(x+w-1.65,y+0.3,0.7,1.6)}
+  if(e.sh>0){ctx.strokeStyle='#6ab8ff';ctx.lineWidth=0.6;ctx.globalAlpha=0.75;ctx.beginPath();ctx.arc(e.x,y+h/2,w*0.55,0,7);ctx.stroke();ctx.globalAlpha=1}
+  const bw=e.boss?20:10;const fr=Math.max(0,e.hp/e.maxhp);ctx.fillStyle=OL;ctx.fillRect(e.x-bw/2-0.5,y-2.5,bw+1,1.75);ctx.fillStyle=e.boss?'#ff4d6d':fr>.5?'#7ee04a':fr>.25?'#ffd23f':'#ff4d6d';ctx.fillRect(e.x-bw/2,y-2.25,bw*fr,1.25);if(e.sh>0&&e.shMax){ctx.fillStyle='#6ab8ff';ctx.fillRect(e.x-bw/2,y-3.4,bw*e.sh/e.shMax,0.9)}}
+ if(sel&&pendMove){const gx=pendMove.c*CS+8,gy=pendMove.r*CS+8;ctx.save();ctx.setLineDash([2,1.5]);ctx.strokeStyle='#9cc4ff';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(sel.x,sel.y);ctx.lineTo(gx,gy);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ffd23f';ctx.strokeRect(gx-7.5,gy-7.5,15,15);const sp=(sel.m&&MSPR[sel.m]?MSPR[sel.m]:TSPR[TYPES[sel.t].id]).SE[0];ctx.globalAlpha=0.55+0.2*Math.sin(t*8);ctx.drawImage(sp,gx-8,gy-11,16,16);ctx.restore()}
  const SC={arrow:'#f4e0b0',fire:'#ff8a20',water:'#7ad7ff',wood:'#7ee04a',stone:'#b8ada4',dice:'#ffffff',hero:'#ffe14a'};
  for(const s of S.shots){const c=SC[s.ty_]||'#fff';
   if(s.ty_==='arrow'){const a=Math.atan2(s.ty-s.y,s.tx-s.x);ctx.fillStyle='#c8b088';for(let i=0;i<4;i++)ctx.fillRect(s.x-Math.cos(a)*i*0.75-0.25,s.y-Math.sin(a)*i*0.75-0.25,0.5,0.5);ctx.fillStyle='#fff';ctx.fillRect(s.x-0.4,s.y-0.4,0.8,0.8)}
@@ -4104,8 +4119,7 @@ const fitObs=new ResizeObserver(fit);fitObs.observe($('stage'));
 cv.addEventListener('pointerdown',ev=>{
  const r=cv.getBoundingClientRect();const x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H;const c=Math.floor(x/CS),rr=Math.floor(y/CS);
  const tw=S.towers.find(t=>t.c===c&&t.r===rr);
- if(moveArm&&sel&&MAP[rr]&&MAP[rr][c]==='o'&&tw!==sel){const ok=tw?swapTower(S,sel,c,rr):((sel.mv??1)>0&&moveTower(S,sel,c,rr)&&(sel.mv=0,true));beep(ok?560:200,0.05);moveArm=false;ui();return}
- moveArm=false;
+ if(moveArm&&sel){if(MAP[rr]&&MAP[rr][c]==='o'&&tw!==sel){pendMove={c,r:rr};beep(600,0.03)}else{moveArm=false;pendMove=null}ui();return}
  if(tw){if(sel===tw){sel=null}
   else if(sel&&!sel.hero&&!tw.hero&&sel.t===tw.t&&sel.rar===tw.rar&&tw.rar<4){const n=merge(S,sel,tw);sel=n||tw}
   else{sel=tw;beep(700,0.03)}}
@@ -4117,9 +4131,11 @@ $('bUp').onclick=()=>{upgrade(S);ui()};
 $('bGam').onclick=()=>{gamble(S);ui()};
 $('bMerge').onclick=()=>{if(!sel)return;if(sel.rar===4){awaken(S,sel);ui();return}const p=pairOf(S,sel);if(p)sel=merge(S,p,sel);ui()};
 $('bRe').onclick=()=>{if(sel)reroll(S,sel);ui()};
-$('bMove').onclick=()=>{if(sel&&(sel.mv??1)>0){moveArm=!moveArm;sumArm=false;beep(moveArm?760:420,0.04)}ui()};
-$('bSell').onclick=()=>{if(sel){sell(S,sel);sel=null}ui()};
-$('bNext').onclick=()=>{if(S.phase==='ready'||S.phase==='break')startWave(S);ui()};
+function doMove(){if(!sel||!pendMove)return;const {c,r}=pendMove;const ok=S.towers.some(t=>t.c===c&&t.r===r)?swapTower(S,sel,c,r):((sel.mv??1)>0&&moveTower(S,sel,c,r)&&(sel.mv=0,true));beep(ok?560:200,0.05);moveArm=false;pendMove=null}
+$('bMove').onclick=()=>{if(!sel)return;if(pendMove){doMove()}else if((sel.mv??1)>0){moveArm=!moveArm;sumArm=false;beep(moveArm?760:420,0.04)}ui()};
+$('bSell').onclick=()=>{if(pendMove||moveArm){pendMove=null;moveArm=false;ui();return}if(sel){sell(S,sel);sel=null}ui()};
+$('odb').onclick=()=>showOdds();
+$('bNext').onclick=()=>{if(S.phase==='ready'||S.phase==='break')startWave(S);else if(S.phase==='wave'&&!S.bossR&&!S.spawnQ.length&&!S.enemies.length)S.skip=true;ui()};
 document.querySelectorAll('#auto button').forEach(bt=>{const r=+bt.dataset.r;bt.style.setProperty('--c',RAR[r].col);bt.setAttribute('aria-pressed','false');bt.onclick=()=>{S.auto[r]=!S.auto[r];try{localStorage.setItem('unbbal-auto',JSON.stringify(S.auto))}catch(e){}syncAuto();beep(S.auto[r]?880:440,0.05)}});
 function syncAuto(){document.querySelectorAll('#auto button').forEach(bt=>bt.setAttribute('aria-pressed',String(!!S.auto[+bt.dataset.r])))}
 function loadAuto(){try{const a=JSON.parse(localStorage.getItem('unbbal-auto')||'null');if(Array.isArray(a))S.auto=[0,1,2,3,4].map(i=>!!a[i])}catch(e){}syncAuto()}
@@ -4130,8 +4146,16 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'음소거':'소
 const ov=$('ov'),card=$('card');
 function oddsHTML(){const o=odds(S),tot=o.reduce((a,b)=>a+b);return'<div class="odds">'+o.map((v,i)=>'<span style="color:'+RAR[i].col+'">'+RAR[i].name+' '+((v/tot*100)<0.1?(v/tot*100).toFixed(2):Math.round(v/tot*1000)/10)+'%</span>').join('')+'</div>'}
 function previewRow(){const d=document.createElement('div');d.id='sprite-preview';TYPES.forEach(T=>{const sp=TSPR[T.id].SE[0],c=document.createElement('canvas');c.width=sp.width;c.height=sp.height;c.getContext('2d').drawImage(sp,0,0);c.title=T.name;d.append(c)});return d}
-const VER='26.12.1';
-const PATCH=[{v:'26.12.1',d:'2026.12.20',items:[
+const VER='26.12.2';
+const PATCH=[{v:'26.12.2',d:'2026.12.20',items:[
+ '50라운드로 늘었어요. 라운드는 60초, 적 30마리가 1초에 1마리씩 나와요.',
+ '보스 라운드(10·20·30·40·50)는 남은 적이 사라지고 보스만 나와요. 보스가 끝까지 가면 생명 -5 후 다음 라운드, 50라운드 마왕이 끝까지 가면 패배예요.',
+ '적 종류가 다양해졌어요: 이속형, 재생형, 쉴드형(보호막), 철갑형.',
+ '축복 효과를 절반으로 줄였어요.',
+ '상단 확률 버튼에서 모든 확률과 수치를 볼 수 있어요.',
+ '타워 이동은 자리를 고른 뒤 확정을 눌러야 적용돼요. 취소도 돼요.',
+ '라운드에서 적을 다 잡으면 다음 라운드 버튼으로 바로 넘어갈 수 있어요.']},
+ {v:'26.12.1',d:'2026.12.20',items:[
  '신화 등급이 고유 영웅 18명으로 바뀌었어요. 물리 딜러 5, 마법 딜러 5, 스턴·슬로우 4, 버프 2, 디버프 2.',
  '신화는 여러 명 가질 수 있어요. 같은 영웅만 한 명으로 제한돼요.',
  '초월 각성 비용이 각성할 때마다 올라가요 (600G부터). 보통 마왕 직전까지 2~4명 각성할 수 있어요.',
@@ -4145,8 +4169,23 @@ function showPatch(force){if(!force){try{if(localStorage.getItem('unbbal-ver')==
  const h=document.createElement('h2');h.textContent='패치노트 '+PATCH[0].v;b.append(h);
  PATCH.forEach((P,i)=>{if(i){const h3=document.createElement('h3');h3.textContent=P.v;b.append(h3)}const sm=document.createElement('div');sm.className='pnd';sm.textContent=P.d;b.append(sm);const ul=document.createElement('ul');P.items.forEach(x=>{const li=document.createElement('li');li.textContent=x;ul.append(li)});b.append(ul)});
  const ok=document.createElement('button');ok.className='b go';ok.textContent='확인';ok.onclick=()=>{try{localStorage.setItem('unbbal-ver',VER)}catch(e){}m.remove()};b.append(ok);m.append(b);document.body.append(m)}
+function showOdds(){const m=document.createElement('div');m.id='pn';const b=document.createElement('div');b.className='pnc';
+ const pc=v=>{const x=v*100;return(x<0.1?x.toFixed(2):x<10?x.toFixed(1):Math.round(x))+'%'};
+ const sec=(t,items)=>{const h=document.createElement('h3');h.textContent=t;b.append(h);const ul=document.createElement('ul');items.forEach(x=>{const li=document.createElement('li');li.textContent=x;ul.append(li)});b.append(ul)};
+ const h=document.createElement('h2');h.textContent='확률과 수치 공개';b.append(h);
+ const o=odds(S),tot=o.reduce((a,c)=>a+c);
+ sec('소환 등급 (지금 기준)',RAR.map((r,i)=>r.name+' '+pc(o[i]/tot)).concat(['직업 7종은 모두 같은 확률 (각 14.3%)','비용: 20G + 소환할 때마다 1G 증가 (최대 60G)'+(S.bless.sale?', 떨이 시장 -15%':'')]));
+ const fr=MYTH.length-S.towers.filter(t=>t.m).length;
+ sec('합성과 각성',['같은 타워 2개 → 한 등급 위, 직업은 7종 중 무작위','합성 축복: 12% 확률로 두 등급 상승 (희귀 이하)','전설 2개 → 아직 없는 신화 영웅 중 무작위 (지금 '+fr+'명 남음, 각 '+(fr?pc(1/fr):'-')+')','초월 각성: 신화 + 전설 2개 + '+awkCost(S)+'G (각성할 때마다 +'+BAL.awkS+'G)','리롤: 10G × (등급+1), 다른 직업 6종 중 무작위']);
+ sec('강화 (지금 +'+S.upLv+')',['비용 '+upCost(S)+'G, 성공 '+pc(upChance(S)),'성공하면 10% 확률로 대성공 (+2)','실패 시 +4 이상이면 30% 확률로 1단계 하락','강화 1단계마다 모든 피해 +15%']);
+ sec('도박 (50G)',GAMBLE.map((g,i)=>'주사위 '+(i+1)+' (16.7%): '+g+'G 돌려받음').concat(['평균 '+Math.round(GAMBLE.reduce((a,c)=>a+c)/6*10)/10+'G']));
+ const iw=IRAR.reduce((a,c)=>a+c.w,0);
+ sec('적과 보상',['라운드는 60초, 적 30마리가 1초에 1마리씩 나와요','10라운드마다 보스: 남은 적은 사라지고 보스만 나와요. 보스가 끝까지 가면 생명 -'+BAL.bl+', 50라운드 마왕이 끝까지 가면 패배','3라운드부터 적의 45%가 특수형: 이속형(3라~, 체력 60%, 속도 1.6배), 재생형(5라~, 초당 4% 회복), 쉴드형(7라~, 체력 50% 보호막, 마법은 보호막에 1.5배), 철갑형(9라~, 방어력)','3라운드부터 일반 라운드에 30% 확률로 황금 적 등장','라운드가 끝나면 '+BAL.waveG+'G + 라운드×2G','라운드 특성 '+(MODS.length-1)+'종 중 무작위 (1~2라운드는 평범)']);
+ sec('장비',['일반 적 처치 시 '+pc(BAL.drop)+' 확률로 드랍','황금 적은 1개 확정 (마법 이상), 보스는 3개 확정 (희귀 이상)',...IRAR.map(r=>r.name+' 등급 '+pc(r.w/iw)),'전설 장비에만 메아리 옵션']);
+ sec('축복 (5라운드마다 11종 중 3개 제시)',BLESS.map(x=>x.name+': '+x.txt));
+ const ok=document.createElement('button');ok.className='b go';ok.textContent='닫기';ok.onclick=()=>m.remove();b.append(ok);m.append(b);document.body.append(m)}
 let resumeData=null;
-function dbgMyth(){S=newGame();S.gold=5000;S.wave=29;freeSlots(S).slice(0,18).forEach((p,i)=>{const tw=addTower(S,p.c,p.r,0,i%3?4:5);giveMyth(S,tw)});S.phase='break';S.breakT=1}
+function dbgMyth(){S=newGame();S.gold=5000;S.wave=31;freeSlots(S).slice(0,18).forEach((p,i)=>{const tw=addTower(S,p.c,p.r,0,i%3?4:5);giveMyth(S,tw)});S.phase='break';S.breakT=1}
 function startScreen(){
  card.innerHTML='<h1>운빨 디펜스</h1><h2 style="margin-top:-4px;color:#ff6b4a">마왕의 침공</h2><div class="ver">v'+VER+' · <a href="#" id="pnL">패치노트</a></div><p>지옥문이 열렸다. 모든 것이 랜덤인 40일의 공성전. 10판에 한 판 막으면 잘한 겁니다.</p>';
  card.append(previewRow());
