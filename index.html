@@ -46,7 +46,7 @@ button.b small{font-size:11px;color:var(--dim)}
 button.b:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 -2px 0 #00000066}
 button.b:disabled{opacity:.4;cursor:default}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
-#bSum{background:#b8432e}#bSum small{color:#ffe0c8}
+#bSum{background:#b8432e}#bSum.arm{background:#ff7a3d;box-shadow:0 0 0 3px #ffd23f,0 0 14px #ffb347}#bSum small{color:#ffe0c8}
 #bUp{background:#386b8a}#bUp small{color:#cfe9ff}
 #bGam{background:#7a5a1a}#bGam small{color:#ffeaa8}
 #bNext{background:#2f6b3f}
@@ -131,28 +131,28 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 
 <script>
 //#LOGIC_START
-const COLS=17,ROWS=17,CS=16,W=COLS*CS,H=ROWS*CS,MAXW=40;
+const COLS=13,ROWS=17,CS=16,W=COLS*CS,H=ROWS*CS,MAXW=40;
 const MAP=[
-"........#........",
-"........#........",
-"..#############..",
-"..#ooo#ooo#ooo#..",
-"..#ooo#ooo#ooo#..",
-"..#ooo#ooo#ooo#..",
-"..#############..",
-"...ooo#ooo#ooo...",
-"...ooo#ooo#ooo...",
-"...ooo#ooo#ooo...",
-"..#############..",
-"..#ooo#ooo#ooo#..",
-"..#ooo#ooo#ooo#..",
-"..#ooo#ooo#ooo#..",
-"..#############..",
-"........#........",
-"........#........"];
+"......#......",
+"......#......",
+"#############",
+"#ooo#ooo#ooo#",
+"#ooo#ooo#ooo#",
+"#ooo#ooo#ooo#",
+"#############",
+".ooo#ooo#ooo.",
+".ooo#ooo#ooo.",
+".ooo#ooo#ooo.",
+"#############",
+"#ooo#ooo#ooo#",
+"#ooo#ooo#ooo#",
+"#ooo#ooo#ooo#",
+"#############",
+"......#......",
+"......#......"];
 const SLOTS=[];
 MAP.forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='o')SLOTS.push({c,r})}));
-const WP=[[8,-1],[8,2],[14,2],[14,6],[2,6],[2,2],[8,2],[6,2],[6,14],[2,14],[2,10],[14,10],[14,14],[10,14],[10,2],[10,14],[6,14],[8,14],[8,17.6]].map(([c,r])=>({x:c*CS+8,y:r*CS+8}));
+const WP=[[6,-1],[6,2],[12,2],[12,6],[0,6],[0,2],[6,2],[4,2],[4,14],[0,14],[0,10],[12,10],[12,14],[8,14],[8,2],[8,14],[4,14],[6,14],[6,17.6]].map(([c,r])=>({x:c*CS+8,y:r*CS+8}));
 const SEG=[];let PATHLEN=0;
 for(let i=0;i<WP.length-1;i++){const a=WP[i],b=WP[i+1],len=Math.hypot(b.x-a.x,b.y-a.y);SEG.push({a,b,len,st:PATHLEN});PATHLEN+=len}
 function posAt(d){for(const s of SEG){if(d<=s.st+s.len){const t=Math.max(0,(d-s.st)/s.len);return{x:s.a.x+(s.b.x-s.a.x)*t,y:s.a.y+(s.b.y-s.a.y)*t}}}const l=WP[WP.length-1];return{x:l.x,y:l.y}}
@@ -254,8 +254,8 @@ function reCost(tw){return 10*(tw.rar+1)}
 function rollRar(s){const o=odds(s),tot=o.reduce((a,b)=>a+b);let x=rnd()*tot;for(let i=0;i<o.length;i++){x-=o[i];if(x<0)return i}return 0}
 function freeSlots(s){return SLOTS.filter(p=>!s.towers.some(t=>t.c===p.c&&t.r===p.r))}
 function addTower(s,c,r,t,rar){const tw={id:s.nid++,c,r,x:c*CS+8,y:r*CS+8,t,rar,cd:0.3,born:s.t};s.towers.push(tw);if(rar>s.best)s.best=rar;return tw}
-function summon(s,forceMin){
- const cost=forceMin!=null?0:sumCost(s);const fs=freeSlots(s);
+function summon(s,forceMin,at){
+ const cost=forceMin!=null?0:sumCost(s);let fs=freeSlots(s);if(at){fs=fs.filter(p=>p.c===at.c&&p.r===at.r)}
  if(!fs.length||s.gold<cost)return null;
  s.gold-=cost;if(forceMin==null)s.summons++;
  let rar=rollRar(s);if(forceMin!=null)rar=Math.max(forceMin,rar);rar=capRar(s,rar);
@@ -2344,7 +2344,7 @@ function update(s,dt){
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
-let S=newGame(),K=1,sel=null,speed=1,muted=false,AC=null,rec={plays:0,wins:0,best:0};
+let S=newGame(),K=1,sel=null,sumArm=false,speed=1,muted=false,AC=null,rec={plays:0,wins:0,best:0};
 try{rec=Object.assign(rec,JSON.parse(localStorage.getItem('unbbal-rec')||'{}'))}catch(e){}
 const saveRec=()=>{try{localStorage.setItem('unbbal-rec',JSON.stringify(rec))}catch(e){}};
 
@@ -2619,7 +2619,7 @@ function handleEvents(){
 
 function ui(){
  $('wv').textContent=S.wave+'/'+MAXW;$('lv').textContent=S.lives;$('gl').textContent=S.gold;
- const sc=sumCost(S),fs=freeSlots(S).length;$('sumC').textContent=fs?sc+'G':'자리 없음';$('bSum').disabled=S.gold<sc||!fs||S.phase==='over'||S.phase==='win';
+ const sc=sumCost(S),fs=freeSlots(S).length;$('sumC').textContent=fs?sc+'G':'자리 없음';$('bSum').disabled=S.gold<sc||!fs||S.phase==='over'||S.phase==='win';if($('bSum').disabled)sumArm=false;$('bSum').classList.toggle('arm',sumArm);
  $('bagN').textContent=S.inv.length;skillUI();
  $('upL').textContent='+'+S.upLv;$('upC').textContent=upCost(S)+'G · '+Math.round(upChance(S)*100)+'%';$('bUp').disabled=S.gold<upCost(S);
  $('bGam').disabled=S.gold<50;
@@ -2640,7 +2640,7 @@ function ui(){
    $('bRe').disabled=S.gold<reCost(sel)||sel.rar>=4;$('reC').textContent=reCost(sel)+'G';$('bSell').disabled=false;$('seC').textContent='+'+R.sell+'G'}
   info.append(tg,tx)}
  else{const sy=synOn(S),tl=TRAITS.filter(T=>S.tr[T.cls]?.lv).map(T=>T.cls+' '+S.tr[T.cls].n+'명: '+T.txt[S.tr[T.cls].lv-1]);const all=[...tl,...sy.map(x=>x.name+': '+x.txt)];
-  info.textContent=all.length?all.join(' · '):'타워를 누르면 정보가 보여요. 같은 직업을 모으면 특성 보너스, 똑같은 타워 두 개는 합성! 장비와 필살기는 자동이에요.';
+  info.textContent=sumArm?'빈 자리를 누르면 그 자리에 소환돼요. 소환 버튼을 다시 누르면 꺼져요.':(all.length?all.join(' · '):'타워를 누르면 정보가 보여요. 같은 직업을 모으면 특성 보너스, 똑같은 타워 두 개는 합성! 장비와 필살기는 자동이에요.');
   $('bMerge').disabled=true;$('bRe').disabled=true;$('bSell').disabled=true;$('reC').textContent='-';$('seC').textContent='-'}}
 
 /* ---------- render ---------- */
@@ -2707,16 +2707,18 @@ function fit(){const st=$('stage');const aw=st.clientWidth-4,ah=st.clientHeight-
 const fitObs=new ResizeObserver(fit);fitObs.observe($('stage'));
 
 /* ---------- input ---------- */
+
 cv.addEventListener('pointerdown',ev=>{
  const r=cv.getBoundingClientRect();const x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H;const c=Math.floor(x/CS),rr=Math.floor(y/CS);
  const tw=S.towers.find(t=>t.c===c&&t.r===rr);
  if(tw){if(sel===tw){sel=null}
-  else if(sel&&!sel.hero&&!tw.hero&&sel.t===tw.t&&sel.rar===tw.rar&&tw.rar<3){const n=merge(S,sel,tw);sel=n||tw}
+  else if(sel&&!sel.hero&&!tw.hero&&sel.t===tw.t&&sel.rar===tw.rar&&tw.rar<4){const n=merge(S,sel,tw);sel=n||tw}
   else{sel=tw;beep(700,0.03)}}
+ else if(sumArm&&MAP[rr]&&MAP[rr][c]==='o'){const n=summon(S,null,{c,r:rr});if(!n)beep(200,0.05);if(S.gold<sumCost(S)||!freeSlots(S).length)sumArm=false}
  else if(sel&&MAP[rr]&&MAP[rr][c]==='o'){if(moveTower(S,sel,c,rr))beep(500,0.04)}
  else sel=null;
  ui()});
-$('bSum').onclick=()=>{const tw=summon(S);if(tw)sel=null;ui()};
+$('bSum').onclick=()=>{sumArm=!sumArm;sel=null;beep(sumArm?820:420,0.04);ui()};
 $('bUp').onclick=()=>{upgrade(S);ui()};
 $('bGam').onclick=()=>{gamble(S);ui()};
 $('bMerge').onclick=()=>{if(!sel)return;if(sel.rar===4){awaken(S,sel);ui();return}const p=pairOf(S,sel);if(p)sel=merge(S,p,sel);ui()};
