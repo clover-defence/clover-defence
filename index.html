@@ -334,6 +334,8 @@ function towerElement(tw){
 }
 // 웨이브 속성: 9·0은 암. 나머지는 불4→풀4→물4 묶음(44라까지), 45~48라는 세 속성 혼합
 function waveElement(w){const v=(w-1)%50+1;if(v%10===0||v%10===9)return'암';if(v>=45&&v<=48)return'혼합';const k=(v-1)-2*Math.floor((v-1)/10);return['불','풀','물'][Math.floor(k/4)%3]}
+// 부대장: 4판 묶음의 마지막(4·8·14·18·24·28·34·38·44라), 48라는 불·풀·물 부대장 셋
+function captainWave(w){const v=(w-1)%50+1;return v%10===4||v%10===8}
 function enemyElement(w){const el=waveElement(w);return el==='혼합'?pick(['불','풀','물']):el}
 function elementRate(a,e){
  if(e.boss||e.element==='암')return a==='빛'?1.5:1;
@@ -593,7 +595,7 @@ function startWave(s){
  for(let i=0;i<n;i++){const o={...base,vt:'basic'};if(w>=3&&rnd()<0.45){const ok=VT.filter(v=>w>=v[1]);let x=rnd()*ok.reduce((a,v)=>a+v[2],0);for(const v of ok){x-=v[2];if(x<0){o.vt=v[0];break}}}
   if(o.vt==='fast'){o.spd*=1.6;o.hp*=0.6}else if(o.vt==='regen'){o.regen=Math.max(o.regen||0,o.hp*0.04)}else if(o.vt==='shield'){o.sh=o.hp*0.5}else if(o.vt==='armor'){o.armor=(o.armor||0)+2+w*0.6;o.hp*=0.9}
   q.push(o)}
- if(w%10===5)q.splice(15,0,{...base,captain:true,hp:base.hp*5,spd:base.spd*0.85,gold:base.gold+20,life:2,split:false});
+ if(captainWave(w)){const cap={...base,captain:true,hp:base.hp*5,spd:base.spd*0.85,gold:base.gold+20,life:2,split:false};if(waveElement(w)==='혼합')['불','풀','물'].forEach((el,i)=>q.splice(10+i*5,0,{...cap,element:el}));else q.splice(15,0,cap)}
  if(!boss&&w>=3&&rnd()<0.3)q.splice(ri(q.length),0,{hp:hp*1.2,spd:base.spd*1.7,gold:35+4*w,gold2:true,life:0,kind:'imp',pal:9});
  if(boss){s.enemies=[];s.shots=[];s.zones=[];dSt(s).alive=false}
  s.bossR=boss;s.roundT=BAL.rt;s.spawnQ=q.map(o=>({o,gap}));s.spawnT=0;s.phase='wave';
@@ -671,7 +673,7 @@ function update(s,dt){
  if(s.phase==='wave'){
   if(s.stopT>0)s.stopT-=dt;
   s.spawnT-=dt;
-  if(s.spawnQ.length&&s.spawnT<=0){const q=s.spawnQ.shift();s.enemies.push(makeEnemy(s,q.o));if(q.o.captain)s.ev.push({k:'captain',el:waveElement(s.wave)});s.spawnT=q.gap}
+  if(s.spawnQ.length&&s.spawnT<=0){const q=s.spawnQ.shift();s.enemies.push(makeEnemy(s,q.o));if(q.o.captain)s.ev.push({k:'captain',el:q.o.element||waveElement(s.wave)});s.spawnT=q.gap}
   for(const e of s.enemies){if(e.dead)continue;
    if(e.boss){if(e.shieldT>0)e.shieldT-=dt;e.abT-=dt;
     if(e.enrage&&!e.raged&&e.hp<e.maxhp*0.5){e.raged=true;e.spd*=1.6;s.texts.push({x:e.x,y:e.y-14,t:'광폭화!',c:'#ff4d6d',life:1});s.ev.push({k:'rage'})}
@@ -4741,7 +4743,7 @@ function handleEvents(){
   if(e.k==='upgrade'){banner(e.el+' 강화 +'+e.lv,EL_COLOR[e.el],true);tune([523,784])}
   if(e.k==='gamble'){const big=e.r===6;banner('주사위 '+e.r+' · '+(e.g?'+'+e.g+'G':'꽝'),big?'#ffd23f':e.r<=2?'#b9a7b4':'#f6ecd9');if(big){flash('#ffd23f');tune([784,988,1175,1568])}else if(e.r<=2)beep(150,0.25);else tune([523,659])}
   if(e.k==='captain'){banner(e.el+' 속성 부대장 출현!', '#ffcd63');tune([330,440,660])}
-  if(e.k==='wave'){if(S.endless&&e.w>rec.best){rec.best=e.w;saveRec()}checkpoint=snap();checkpoint.wave=S.wave-1;checkpoint.phase='break';toast('['+waveElement(e.w)+'] '+(e.boss?'웨이브 '+e.w+' · '+e.mod.name+' 출현! '+e.mod.txt:'웨이브 '+e.w+(e.w%10===5?' · 부대장 등장 예정':'')+' · '+e.mod.name+': '+e.mod.txt));if(e.boss)banner(e.mod.name,'#ff4d6d');if(e.boss){tune([196,185,175,165],0.15,'sawtooth',0.05);shake=0.4}else beep(330,0.12)}
+  if(e.k==='wave'){if(S.endless&&e.w>rec.best){rec.best=e.w;saveRec()}checkpoint=snap();checkpoint.wave=S.wave-1;checkpoint.phase='break';toast('['+waveElement(e.w)+'] '+(e.boss?'웨이브 '+e.w+' · '+e.mod.name+' 출현! '+e.mod.txt:'웨이브 '+e.w+(captainWave(e.w)?(waveElement(e.w)==='혼합'?' · 불·풀·물 부대장 셋 등장 예정':' · 부대장 등장 예정'):'')+' · '+e.mod.name+': '+e.mod.txt));if(e.boss)banner(e.mod.name,'#ff4d6d');if(e.boss){tune([196,185,175,165],0.15,'sawtooth',0.05);shake=0.4}else beep(330,0.12)}
   if(e.k==='leak'){beep(110,0.2,'sawtooth',0.05);shake=Math.max(shake,e.boss?0.5:0.15)}
   if(e.k==='dragon'){banner(DRG[e.el].name+' 출현!',DRG[e.el].col);tune([196,262,330,392],0.1,'sawtooth')}
   if(e.k==='dragonkill'){banner(DRG[e.el].name+' 처치!',DRG[e.el].col);toast(DRG[e.el].name+': '+DRG[e.el].buf+(S.drg&&S.drg.n===3&&e.el!=='elder'?' · 속성 고정! '+DRG[e.el].soul:''));tune([523,659,784,1047],0.08)}
@@ -5095,7 +5097,7 @@ const PATCH=[{v:'26.12.23',d:'2026.12.21',items:[
  '새 맵 "네 잎 클로버 정원"과 몬스터 122종, 태초 등급이 생겼어요. 헬을 깨면 무한 모드가 열려요.',
  '진화하면 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월은 종류별 1마리, 강화는 속성별(빛은 셋 다).',
  '30웨이브 보스면 태초 변신권! 태초·전설 줄마다 메즈·팀 버프·화상 광역 등 역할이 생겼어요.',
- '웨이브 속성은 4판씩 불→풀→물, 45~48라는 세 속성 혼합. 필살기는 사거리 안 보스부터.',
+ '속성은 4판씩 불→풀→물, 4판째마다 부대장. 45~48라는 혼합, 48라 부대장 셋. 필살기는 보스부터.',
  '용·도박 대신 보스 미션 3종(5분 쿨, 자동)과 수집 미션. "현황"에서 확인, "모두 소환" 추가.'
 ]},{v:'26.12.21',d:'2026.12.21',items:[
  '맵에 원근이 들어가 시안처럼 입체감이 생겼어요. 위쪽은 멀리, 아래쪽은 가까이 보여요.',
@@ -5254,7 +5256,7 @@ function dbgMyth(){S=newGame();S.gold=5000;S.wave=31;freeSlots(S).slice(0,18).fo
 function startScreen(){
  card.innerHTML='<h1>운빨 디펜스</h1><h2 style="margin-top:-4px;color:#ff6b4a">마왕의 침공</h2><div class="ver">v'+VER+' · <a href="#" id="pnL">패치노트</a> · <a href="#" id="dexLink">진화 도감</a></div><p>몬스터 122종 · 7단계 진화<br>헬 난이도 클리어 후 무한 모드에 도전하세요.</p>';
  $('dexLink').onclick=e=>{e.preventDefault();showBeasts()};card.append(previewRow());
- const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 30웨이브 보스를 잡으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>끝자리 5는 부대장, 9는 암속성 무리, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화를 모두 받음). <b>현황</b>에서 보스 미션과 수집 미션(같은 등급·속성 아군을 다 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
+ const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 30웨이브 보스를 잡으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>속성은 4판씩 불→풀→물로 바뀌고, 4판째마다 부대장이 나와요. 45~48라는 세 속성이 섞이고 48라에는 부대장 셋. 9는 암속성 무리, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화를 모두 받음). <b>현황</b>에서 보스 미션과 수집 미션(같은 등급·속성 아군을 다 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
  $('pnL').onclick=e=>{e.preventDefault();showPatch(true)};showPatch(false);
  card.querySelectorAll('.dif').forEach(b=>b.onclick=()=>{selDif=+b.dataset.d;$('go').click()});
  ov.classList.add('on');$('go').onclick=()=>{clearSave();resumeData=null;S=newGame(selDif);loadAuto();ov.classList.remove('on');beep(660,0.06);try{AC&&AC.resume()}catch(e){}ui()};
