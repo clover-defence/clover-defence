@@ -469,7 +469,7 @@ function summonDragon(s){if(!canDragon(s))return false;const d=dSt(s);const n=d.
 function dragonKill(s,e){const d=dSt(s);d.alive=false;d.n++;const el=e.dragon;if(el==='elder'){d.elderT=120}else d.k[el]++;s.ev.push({k:'dragonkill',el});for(let i=0;i<1;i++)gainItem(s,makeItem(s,rollItemRar(s,1)))}
 function dk(s,el){return s.drg?s.drg.k[el]:0}
 // 개인 미션(용 대신): 두 보스 사이 체력의 보스를 부름. 미션마다 쿨 5분, 놓쳐도 생명은 안 깎임
-const MISSIONS=[{n:'미션 1',a:10,b:20,g:150},{n:'미션 2',a:20,b:30,g:300},{n:'미션 3',a:30,b:40,g:500}];
+const MISSIONS=[{n:'미션 1',a:10,b:20,g:80},{n:'미션 2',a:20,b:30,g:160},{n:'미션 3',a:30,b:40,g:260}];
 function bossHp(s,w){return BAL.hp0*(s.hm||1)*waveGrowth(s,w)*BAL.bm*(BAL.bmE[Math.floor(w/10)-1]||1)}
 function mSt(s){if(!s.ms)s.ms={cd:[0,0,0]};return s.ms}
 // 미션 자동 도전(미션별 켜기). 설정이라 판이 바뀌어도 유지
@@ -489,7 +489,7 @@ function sumCost(s){return BAL.sc}
 const UP_EL=['물','불','풀'];
 function upLvOf(s,el){const u=s.upEl||{};return el==='빛'?(u.물||0)+(u.불||0)+(u.풀||0):(u[el]||0)}
 function upMul(s,el){return 1+0.15*upLvOf(s,el)}
-function upCost(s,el){return 40+30*((s.upEl||{})[el]||0)}
+function upCost(s,el){return 20+5*((s.upEl||{})[el]||0)}
 function reCost(tw){return 10*(tw.rar+1)}
 function rollRar(s){const o=odds(s),tot=o.reduce((a,b)=>a+b);let x=rnd()*tot;for(let i=0;i<o.length;i++){x-=o[i];if(x<0)return i}return 0}
 function freeSlots(s){return SLOTS.filter(p=>!s.towers.some(t=>t.c===p.c&&t.r===p.r))}
@@ -497,7 +497,7 @@ function freeSlots(s){return SLOTS.filter(p=>!s.towers.some(t=>t.c===p.c&&t.r===
 function centerSlot(s){const cx=(COLS-1)/2,cy=(ROWS-1)/2;let best=null,bd=1e9;for(const p of freeSlots(s)){const d=(p.c-cx)**2+(p.r-cy)**2;if(d<bd-1e-9){bd=d;best=p}}return best}
 function addTower(s,c,r,t,rar,family=drawFamily(rar)){const tw={id:s.nid++,c,r,x:c*CS+8,y:r*CS+8,t,rar,cd:0.3,born:s.t,mv:1};setFamily(tw,family);s.towers.push(tw);if(rar>s.best)s.best=rar;colMark(s,tw);return tw}
 // 수집 미션: 같은 등급·같은 속성 아군을 한 번씩이라도 모두 얻으면 보상(판마다 한 번)
-const COL_G=[80,150,300,500,1000,2000];
+const COL_G=[40,70,120,200,400,800];
 let COL_SETS=null;
 function colSets(){if(COL_SETS)return COL_SETS;COL_SETS=[];for(let r=0;r<6;r++)for(const el of ['물','불','풀','빛']){const fams=[];for(let f=r<3?0:21;f<(r<3?21:39);f++)if(BEASTS[f].el===el&&!RETIRED.has(f))fams.push(f);if(fams.length)COL_SETS.push({r,el,fams,key:r+el})}return COL_SETS}
 function colMark(s,tw){if(tw.hero||tw.rar>5)return;if(!s.col)s.col={};if(!s.colDone)s.colDone={};const k=tw.rar+'_'+tw.family;if(s.col[k])return;s.col[k]=1;
@@ -591,13 +591,13 @@ function startWave(s){
   case'ghost':base.evade=0.3;break;
   case'giant':base.hp*=1.8;base.spd*=0.85;base.life=2;break}
  const q=[];
- if(boss){q.push({...base,hp:hp*(w>=MAXW?BAL.bmf*(DIFF[s.dif].fm||1):BAL.bm*(BAL.bmE[Math.floor(w/10)-1]||1)),spd:22,boss:true,bw:w,life:(DIFF[s.dif]&&DIFF[s.dif].bl)||BAL.bl,gold:150,kind:'boss',pal:B.pal,big:B.big,enrage:B.enrage,summon:B.summon,shield:B.shield,abT:3,armor:w*0.3});n=0}
+ if(boss){q.push({...base,hp:hp*(w>=MAXW?BAL.bmf*(DIFF[s.dif].fm||1):BAL.bm*(BAL.bmE[Math.floor(w/10)-1]||1)),spd:22,boss:true,bw:w,life:(DIFF[s.dif]&&DIFF[s.dif].bl)||BAL.bl,gold:90,kind:'boss',pal:B.pal,big:B.big,enrage:B.enrage,summon:B.summon,shield:B.shield,abT:3,armor:w*0.3});n=0}
  const VT=[['fast',3,12],['regen',5,11],['shield',7,12],['armor',9,10]];
  for(let i=0;i<n;i++){const o={...base,vt:'basic'};if(w>=3&&rnd()<0.45){const ok=VT.filter(v=>w>=v[1]);let x=rnd()*ok.reduce((a,v)=>a+v[2],0);for(const v of ok){x-=v[2];if(x<0){o.vt=v[0];break}}}
   if(o.vt==='fast'){o.spd*=1.6;o.hp*=0.6}else if(o.vt==='regen'){o.regen=Math.max(o.regen||0,o.hp*0.04)}else if(o.vt==='shield'){o.sh=o.hp*0.5}else if(o.vt==='armor'){o.armor=(o.armor||0)+2+w*0.6;o.hp*=0.9}
   q.push(o)}
- if(captainWave(w)){const cap={...base,captain:true,hp:base.hp*5,spd:base.spd*0.85,gold:base.gold+20,life:2,split:false};if(waveElement(w)==='혼합')['불','풀','물'].forEach((el,i)=>q.splice(10+i*5,0,{...cap,element:el}));else q.splice(15,0,cap)}
- if(!boss&&w>=3&&rnd()<0.3)q.splice(ri(q.length),0,{hp:hp*1.2,spd:base.spd*1.7,gold:35+4*w,gold2:true,life:0,kind:'imp',pal:9});
+ if(captainWave(w)){const cap={...base,captain:true,hp:base.hp*5,spd:base.spd*0.85,gold:base.gold+10,life:2,split:false};if(waveElement(w)==='혼합')['불','풀','물'].forEach((el,i)=>q.splice(10+i*5,0,{...cap,element:el}));else q.splice(15,0,cap)}
+ if(!boss&&w>=3&&rnd()<0.3)q.splice(ri(q.length),0,{hp:hp*1.2,spd:base.spd*1.7,gold:20+2*w,gold2:true,life:0,kind:'imp',pal:9});
  if(boss){s.enemies=[];s.shots=[];s.zones=[];dSt(s).alive=false}
  s.bossR=boss;s.roundT=BAL.rt;s.spawnQ=q.map(o=>({o,gap}));s.spawnT=0;s.phase='wave';
  s.ev.push({k:'wave',w,mod,boss})}
@@ -5096,7 +5096,7 @@ function previewRow(){
 const VER='26.12.23';
 const PATCH=[{v:'26.12.23',d:'2026.12.21',items:[
  '새 맵 "네 잎 클로버 정원"과 몬스터 122종, 태초 등급이 생겼어요. 헬을 깨면 무한 모드가 열려요.',
- '진화하면 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월은 종류별 1마리, 강화는 속성별(빛은 셋 다).',
+ '진화하면 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월은 종류별 1마리, 강화는 속성별·값↓, 대신 수입도↓.',
  '30웨이브 보스면 태초 변신권! 태초·전설 줄마다 메즈·팀 버프·화상 광역 등 역할이 생겼어요.',
  '속성은 4판씩 불→풀→물, 4판째·9라마다 부대장. 45~48라는 혼합, 48라 부대장 셋. 필살기는 보스부터.',
  '용·도박 대신 보스 미션 3종(5분 쿨, 자동)과 수집 미션. "현황"에서 확인, "모두 소환" 추가.'
