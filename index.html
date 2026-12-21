@@ -679,7 +679,11 @@ function castUnique(s,tw){const T=TYPES[tw.t],k=USK[T.id],P=tStats(s,tw).dmg*(tw
 function autoGear(s){while(s.inv.length>=3){s.inv.sort((a,b)=>itemScore(a)-itemScore(b));forge(s,s.inv[0],s.inv[1])}
  const ts=s.towers.filter(t=>!t.hero).sort((a,b)=>b.rar-a.rar||b.id-a.id);
  for(const t of ts){if(!s.inv.length)break;s.inv.sort((a,b)=>itemScore(b)-itemScore(a));const best=s.inv[0];if(!t.item||itemScore(best)>itemScore(t.item))equip(s,t,best)}}
-function autoMerge(s){for(let r=0;r<TOP;r++){if(!s.auto[r])continue;for(const t of s.towers){if(t.rar!==r||t.hero)continue;const p=pairOf(s,t);if(p){merge(s,t,p);return true}}}return false}
+// 수집 미션을 아직 못 깬 종류는 자동합성이 1마리는 남김(현황판에서 미션을 눌러 끄면 제한 없음)
+function colKeep(s,r,f){if(r>5)return false;const set=colSets().find(x=>x.r===r&&x.el===BEASTS[f].el);return !!set&&!(s.colDone&&s.colDone[set.key])&&!(s.colOff&&s.colOff[set.key])}
+function autoMerge(s){for(let r=0;r<TOP;r++){if(!s.auto[r])continue;for(const t of s.towers){if(t.rar!==r||t.hero)continue;const p=pairOf(s,t);if(!p)continue;const pr=[t,p];
+ if(pr.some(x=>!x.hero&&colKeep(s,x.rar,x.family)&&s.towers.filter(o=>!o.hero&&o.rar===x.rar&&o.family===x.family).length-pr.filter(y=>!y.hero&&y.rar===x.rar&&y.family===x.family).length<1))continue;
+ merge(s,t,p);return true}}return false}
 function swapTower(s,a,c,r){const b=s.towers.find(t=>t.c===c&&t.r===r);if(!b||b===a||(a.mv??1)<=0)return false;b.c=a.c;b.r=a.r;b.x=b.c*CS+8;b.y=b.r*CS+8;a.c=c;a.r=r;a.x=c*CS+8;a.y=r*CS+8;a.mv=0;return true}
 function moveTower(s,tw,c,r){if(s.towers.some(t=>t.c===c&&t.r===r))return false;tw.c=c;tw.r=r;tw.x=c*CS+8;tw.y=r*CS+8;return true}
 function sell(s,tw){if(tw.hero)return;if(tw.item){if(s.inv.length<8)s.inv.push(tw.item);else s.gold+=IRAR[tw.item.r].sell}s.towers=s.towers.filter(t=>t!==tw);s.gold+=RAR[tw.rar].sell;s.ev.push({k:'sell',tw})}
@@ -5136,12 +5140,12 @@ function showMissions(){document.getElementById('pn')?.remove();const m=document
  const h3=t=>{const x=document.createElement('h3');x.textContent=t;b.append(x)};
  h3('보스 미션');const ul=document.createElement('ul');MISSIONS.forEach((M,i)=>{const li=document.createElement('li');li.textContent=M.n+' ('+M.a+'~'+M.b+'라 보스급, '+M.g+'G) · 클리어 '+clr[i]+'번 · '+(missionAlive(S,i)?'전투 중':ms.cd[i]>0?'쿨 '+fmt(ms.cd[i]):'도전 가능')+(S.msAuto[i]?' · 자동':'');ul.append(li)});b.append(ul);
  const cs=colSets(),dn=cs.filter(x=>S.colDone&&S.colDone[x.key]).length;
- h3('수집 미션 '+dn+'/'+cs.length+' · 같은 등급·속성을 한 번씩 다 얻으면 골드');
+ h3('수집 미션 '+dn+'/'+cs.length+' · 같은 등급·속성을 한 번씩 다 얻으면 골드');{const p=document.createElement('p');p.style.cssText='font-size:12px;margin:2px 0;color:#cdb99a';p.textContent='못 깬 미션은 자동합성이 종류별로 1마리를 남겨요. 줄을 누르면 끄고 켤 수 있어요.';b.append(p)}
  const EC={물:'#4fa3ff',불:'#ff6a3d',풀:'#7ee04a',빛:'#ffe27a'};
  for(let r=0;r<6;r++){const row=document.createElement('div');row.style.cssText='margin:4px 0;font-size:12px;line-height:1.5';
   const t=document.createElement('div');t.innerHTML='<b style="color:'+RAR[r].col+'">'+RAR[r].name+'</b> <span style="color:#cdb99a">'+COL_G[r]+'G씩</span>';row.append(t);
-  for(const set of cs.filter(x=>x.r===r)){const n=colCount(S,set),done=S.colDone&&S.colDone[set.key];const d=document.createElement('div');d.style.cssText='padding-left:8px;color:'+(done?'#9a9':'#e9dfcf');
-   d.innerHTML=(done?'✔ ':'')+'<b style="color:'+EC[set.el]+'">'+set.el+'</b> '+n+'/'+set.fams.length+' · '+set.fams.map(f=>S.col&&S.col[r+'_'+f]?BEASTS[f].names[r%3]:'<span style="color:#665">?</span>').join(' ');row.append(d)}
+  for(const set of cs.filter(x=>x.r===r)){const n=colCount(S,set),done=S.colDone&&S.colDone[set.key];const off=!done&&S.colOff&&S.colOff[set.key];const d=document.createElement('div');d.style.cssText='padding-left:8px;color:'+(done?'#9a9':off?'#998f80':'#e9dfcf')+(done?'':';cursor:pointer');if(!done)d.onclick=()=>{if(!S.colOff)S.colOff={};S.colOff[set.key]=!S.colOff[set.key];saveGame(true);showMissions()};
+   d.innerHTML=(done?'✔ ':'')+'<b style="color:'+EC[set.el]+'">'+set.el+'</b> '+n+'/'+set.fams.length+' · '+set.fams.map(f=>S.col&&S.col[r+'_'+f]?BEASTS[f].names[r%3]:'<span style="color:#665">?</span>').join(' ')+(done?'':off?' <small style="color:#c9a">· 자동합성 허용</small>':' <small style="color:#9c9">· 1마리 남김</small>');row.append(d)}
   b.append(row)}
  const ok=document.createElement('button');ok.className='b go';ok.textContent='닫기';ok.onclick=()=>m.remove();b.append(ok);m.append(b);document.body.append(m)}
 $('bMerge').onclick=()=>{if(!sel)return;if(sel.rar===TOP-1){const n=primalize(S,sel);if(n)sel=n;ui();return}const p=pairOf(S,sel);if(p)sel=merge(S,p,sel);ui()};
@@ -5435,7 +5439,7 @@ const PATCH=[{v:'26.12.24',d:'2026.12.21',items:[
  '고릴라·세이렌·풀용의 진화와 태초 가오리 그림을 추가했어요. 30웨이브 보스를 잡으면 태초 변신권을 받아요.',
  '신화는 100G로 속성 변경에 도전해요. 50% 확률로 현재 몬스터가 그대로 남아요.',
  '속성은 4판씩 바뀌고 45~48라는 혼합이에요. 개인 미션 보스를 놓치면 생명 −5, 부대장은 −3이에요.',
- '강화 값과 수입을 낮췄어요. 그림 용량을 반으로 줄여 휴대폰 렉을 덜었어요. 새 판은 자동이 꺼져요.'
+ '강화 값·수입을 낮추고 그림을 줄여 렉을 덜었어요. 자동합성은 못 깬 수집 미션 종류를 1마리 남겨요.'
 ]},{v:'26.12.21',d:'2026.12.21',items:[
  '맵에 원근이 들어가 시안처럼 입체감이 생겼어요. 위쪽은 멀리, 아래쪽은 가까이 보여요.',
  '캐릭터와 몹도 위쪽에 있으면 작게, 아래쪽에 있으면 크게 보여요.',
@@ -5651,8 +5655,8 @@ function endScreen(win){
  $('again').onclick=()=>{clearSave();S=newGame(S.dif);syncAutomation();sel=null;checkpoint=null;ov.classList.remove('on');ui()}}
 
 /* ---------- hot reload state ---------- */
-function snap(){return{auto:S.auto.slice(),msAuto:S.msAuto.slice(),endless:S.endless,autoSkip:S.autoSkip,offer:S.phase==='bless'&&S.blessOffer?S.blessOffer.map(b=>b.id):null,wave:S.phase==='wave'?S.wave-1:S.wave,gold:S.gold,lives:S.lives,upLv:S.upLv,upEl:S.upEl,ptTk:S.ptTk||0,ptGot:!!S.ptGot,msCd:mSt(S).cd,col:S.col||{},colDone:S.colDone||{},msClr:S.msClr||[0,0,0],summons:S.summons,bless:S.bless,best:S.best,kills:S.kills,towers:S.towers.filter(t=>!t.hero).map(t=>[t.c,t.r,t.t,t.rar,t.item||null,t.m||null,t.mv??1,t.family]),hero:S.hero?{c:S.hero.c,r:S.hero.r,hid:S.hero.hid,lvl:S.hero.lvl,xp:S.hero.xp,item:S.hero.item||null}:null,inv:S.inv,nid:S.nid,phase:S.phase,dif:S.dif,drg:S.drg?{...S.drg,alive:false}:null}}
-function restore(d){if(!d||!d.towers)return;S=newGame(d.dif??2);if(d.drg)S.drg={...d.drg,alive:false};Object.assign(S,{auto:restoreAutomation(d.auto,'unbbal-evo-auto',6),msAuto:restoreAutomation(d.msAuto,'unbbal-ms-auto',3),endless:!!d.endless,autoSkip:d.autoSkip,wave:d.wave,gold:d.gold,lives:d.lives,upLv:d.upLv,upEl:d.upEl||{물:0,불:0,풀:0},ptTk:d.ptTk||0,ptGot:!!d.ptGot,ms:{cd:(d.msCd||[0,0,0]).slice()},col:{...(d.col||{})},colDone:{...(d.colDone||{})},msClr:(d.msClr||[0,0,0]).slice(),dif:d.dif??2,gr:BAL.gr+DIFF[d.dif??2].dg,summons:d.summons,bless:d.bless||{},best:d.best||0,kills:d.kills||0});
+function snap(){return{auto:S.auto.slice(),msAuto:S.msAuto.slice(),endless:S.endless,autoSkip:S.autoSkip,offer:S.phase==='bless'&&S.blessOffer?S.blessOffer.map(b=>b.id):null,wave:S.phase==='wave'?S.wave-1:S.wave,gold:S.gold,lives:S.lives,upLv:S.upLv,upEl:S.upEl,ptTk:S.ptTk||0,ptGot:!!S.ptGot,msCd:mSt(S).cd,col:S.col||{},colDone:S.colDone||{},colOff:S.colOff||{},msClr:S.msClr||[0,0,0],summons:S.summons,bless:S.bless,best:S.best,kills:S.kills,towers:S.towers.filter(t=>!t.hero).map(t=>[t.c,t.r,t.t,t.rar,t.item||null,t.m||null,t.mv??1,t.family]),hero:S.hero?{c:S.hero.c,r:S.hero.r,hid:S.hero.hid,lvl:S.hero.lvl,xp:S.hero.xp,item:S.hero.item||null}:null,inv:S.inv,nid:S.nid,phase:S.phase,dif:S.dif,drg:S.drg?{...S.drg,alive:false}:null}}
+function restore(d){if(!d||!d.towers)return;S=newGame(d.dif??2);if(d.drg)S.drg={...d.drg,alive:false};Object.assign(S,{auto:restoreAutomation(d.auto,'unbbal-evo-auto',6),msAuto:restoreAutomation(d.msAuto,'unbbal-ms-auto',3),endless:!!d.endless,autoSkip:d.autoSkip,wave:d.wave,gold:d.gold,lives:d.lives,upLv:d.upLv,upEl:d.upEl||{물:0,불:0,풀:0},ptTk:d.ptTk||0,ptGot:!!d.ptGot,ms:{cd:(d.msCd||[0,0,0]).slice()},col:{...(d.col||{})},colDone:{...(d.colDone||{})},colOff:{...(d.colOff||{})},msClr:(d.msClr||[0,0,0]).slice(),dif:d.dif??2,gr:BAL.gr+DIFF[d.dif??2].dg,summons:d.summons,bless:d.bless||{},best:d.best||0,kills:d.kills||0});
  d.towers.filter(([c,r])=>MAP[r]&&MAP[r][c]==='o').forEach(([c,r,t,rar,it,m,mv,family])=>{const tw=addTower(S,c,r,t,rar,family);tw.mv=mv??1});S.inv=[];S.nid=Math.max(S.nid,d.nid||0);
  if(d.hero){const h=pickHero(S,d.hero.hid);moveTower(S,h,d.hero.c,d.hero.r);h.lvl=d.hero.lvl;h.xp=d.hero.xp;h.item=d.hero.item}S.phase=d.phase==='ready'?'ready':(d.phase==='over'||d.phase==='win')?d.phase:'break';S.breakT=BAL.brk;S.ev=[];
  if(d.offer&&d.offer.length===3){S.blessOffer=d.offer.map(id=>BLESS.find(b=>b.id===id)).filter(Boolean);if(S.blessOffer.length===3)S.phase='bless'}}
