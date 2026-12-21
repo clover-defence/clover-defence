@@ -252,14 +252,15 @@ families('물','아기빙룡/해룡/심해황제 먹물괴수/크라켄/심해�
 families('불','불비룡/화룡/홍련용제 불씨새/불사조/태양의화신 잿빛사냥개/지옥견/명계파수꾼 용암거인/화산거인/분화의거신 태양전갈/황금전갈/작열의군주',['ignis','ifra','rex','volk','ragna']);
 families('풀','숲의용/녹룡/삼림용제 어린정령/숲의수호신/세계수의지배자 고대사슴/천년사슴/숲의왕 자연골렘/이끼거인/대지파수꾼 꽃이빨/식인식물/독림의여왕',['silva','lulu','viper','gord','morgul']);
 families('빛','성룡/광휘룡/천상의용제 천마/은하천마/별의수호자 백사자/빛갈기사자/천공사자',['toral','eluna','kairen']);
-families('물','해일의군주 영겁의빙하신 심연의지배자',['seira','seria','volter']);
-families('불','화산의군주 불멸의태양조 종말의화룡',['ignis','ifra','toral']);
-families('풀','원시림의군주 생명의모신 태초의세계수',['ragna','silva','morgul']);
+families('물','해일의군주 영겁의빙하신 조류의지배자',['seira','seria','tidal']);
+families('불','화산의군주 불멸의태양조 종말의화룡',['ignis','solar','toral']);
+families('풀','원시림의군주 생명의모신 태초의세계수',['ragna','verdant','morgul']);
 families('빛','천상의수호신 창세의신룡',['kairen','eluna']);
 // 빠진 계열: 꽃이빨(풀 전설, 35)은 태초 계열과 안 맞아 더 이상 나오지 않음(옛 저장분은 그대로 동작)
-const RETIRED=new Set([21,35,41]); // 21 빙룡(설원의왕과 겹침), 35 꽃이빨, 41 심연의지배자(문어 태초)
+const RETIRED=new Set([21,35]); // 21 빙룡(설원의왕과 겹침), 35 꽃이빨
 // 태초 변신 확률(같은 속성 안에서)
-const PRIMAL_W={39:70,40:30,42:60,43:30,44:10,45:60,46:30,47:10,48:80,49:20};
+const PRIMAL_W={39:60,40:30,41:10,42:60,43:30,44:10,45:60,46:30,47:10,48:80,49:20};
+const PRIMAL_DMG={41:0.5,43:0.5,46:0.5}; // 메즈 특화 태초는 피해 절반, 대신 기절·감속이 강함
 function primalPick(el){const fs=[];for(let f=39;f<BEASTS.length;f++)if(BEASTS[f].el===el&&!RETIRED.has(f))fs.push(f);if(!fs.length)return null;let r=rnd()*fs.reduce((a,f)=>a+(PRIMAL_W[f]||1),0);for(const f of fs){r-=PRIMAL_W[f]||1;if(r<0)return f}return fs[fs.length-1]}
 function drawFamily(r){
  if(r<3)return ri(21);
@@ -314,7 +315,10 @@ const MYTH=[
  {id:'volk',name:'광전사 볼크',base:'stone',dmg:14,rate:1.0,range:1.6,phys:1,sk:'전투의 함성',cd:18,txt:'주변 아군 공격력 +25%'},
  {id:'silva',name:'폭풍궁수 실바',base:'arrow',dmg:8,rate:1.6,range:3.24,phys:1,sk:'폭풍의 가호',cd:18,txt:'주변 아군 공격속도 +25%'},
  {id:'morgul',name:'역병술사 모르굴',base:'wood',dmg:6,rate:0.9,range:2.34,sk:'역병 구름',cd:15,txt:'중독 + 방어력 70% 감소'},
- {id:'lulu',name:'저주인형 루루',base:'wood',dmg:6,rate:1.0,range:2.34,sk:'저주 확산',cd:14,txt:'받는 피해 +30%'}];
+ {id:'lulu',name:'저주인형 루루',base:'wood',dmg:6,rate:1.0,range:2.34,sk:'저주 확산',cd:14,txt:'받는 피해 +30%'},
+ {id:'verdant',name:'생명의모신',base:'wood',dmg:6,rate:0.9,range:2.7,sk:'숲의 자장가',cd:13,txt:'덩굴로 묶어 잠깐 멈춤, 4번째마다 잠재우기. 필살기로 범위 속박과 감속'},
+ {id:'solar',name:'불멸의태양조',base:'fire',dmg:6,rate:0.9,range:2.7,sk:'일식',cd:13,txt:'맞은 자리 주변에 화상, 3번째마다 눈부심(잠깐 멈춤). 필살기로 범위 기절과 받는 피해 증가'},
+ {id:'tidal',name:'조류의지배자',base:'water',dmg:6,rate:0.9,range:2.7,sk:'심해의 장막',cd:13,txt:'공격이 3마리까지 번지며 감속, 4번째마다 기절. 필살기로 넓은 범위 기절'}];
 const MY={};MYTH.forEach(m=>MY[m.id]=m);
 const ELEMENTS={arrow:'풀',fire:'불',water:'물',bolt:'불',wood:'풀',stone:'풀',dice:'물',
  kairen:'빛',eluna:'빛',paladin:'빛',archmage:'불',ranger:'풀',chrono:'물',rogue:'물'};
@@ -364,6 +368,9 @@ function mythHit(s,tw,e,dmg,sh){const M=MY[tw.m],mag=!M.phys,st=sh.it,live=()=>s
  case'ifra':hurt(s,e,dmg,st,mag);if(s.zones.filter(z=>z.tw===tw.id).length<3)s.zones.push({element:attackEl,tw:tw.id,x:e.x,y:e.y,r:CS*0.9,dps:dmg*0.6,t:3,c:'fire'});break;
  case'seria':hurt(s,e,dmg,st,mag);if(!e.dead){e.slowA=Math.max(e.slowT>0?e.slowA:0,e.boss?0.25:0.5);e.slowT=Math.max(e.slowT,2)}break;
  case'kronos':hurt(s,e,dmg,st,mag);break;
+ case'verdant':{tw.cnt=(tw.cnt||0)+1;const sleep=tw.cnt%4===0;hurt(s,e,dmg,st,mag);if(!e.dead){e.vineT=Math.max(e.vineT||0,1.5);e.stunT=Math.max(e.stunT,sleep?(e.boss?0.6:2.5):(e.boss?0.15:0.5));if(sleep)s.texts.push({x:e.x,y:e.y-8,t:'쿨쿨',c:'#b6ff8a',life:0.6})}}break;
+ case'solar':{tw.cnt=(tw.cnt||0)+1;const daze=tw.cnt%3===0;for(const o of live())if(inR(o,e.x,e.y,CS*1.1)){hurt(s,o,o===e?dmg:dmg*0.5,o===e?st:null,mag);if(!o.dead){o.burnT=Math.max(o.burnT||0,3);o.burnD=Math.max(o.burnD||0,dmg*0.4*elementRate(attackEl,o));if(daze)o.stunT=Math.max(o.stunT,o.boss?0.25:0.7)}}if(daze)s.texts.push({x:e.x,y:e.y-8,t:'눈부심',c:'#ffd23f',life:0.5})}break;
+ case'tidal':{const hit=[e,...live().filter(o=>o!==e&&inR(o,e.x,e.y,CS*1.3)).slice(0,2)];tw.cnt=(tw.cnt||0)+1;const stun=tw.cnt%4===0;for(const o of hit){hurt(s,o,o===e?dmg:dmg*0.5,o===e?st:null,mag);if(!o.dead){o.slowA=Math.max(o.slowT>0?o.slowA:0,o.boss?0.3:0.55);o.slowT=Math.max(o.slowT,2.2);if(stun)o.stunT=Math.max(o.stunT,o.boss?0.4:1)}}if(stun)s.texts.push({x:e.x,y:e.y-8,t:'휩쓸림',c:'#7ad7ff',life:0.5})}break;
  case'gord':hurt(s,e,dmg,st,mag);if(!e.dead&&rnd()<0.25){e.stunT=Math.max(e.stunT,e.boss?0.4:1);s.texts.push({x:e.x,y:e.y-8,t:'속박',c:'#c0b0a0',life:0.5})}break;
  case'seira':for(const o of live())if(inR(o,e.x,e.y,CS)){hurt(s,o,o===e?dmg:dmg*0.6,o===e?st:null,mag);if(!o.dead){o.slowA=Math.max(o.slowT>0?o.slowA:0,o.boss?0.15:0.3);o.slowT=Math.max(o.slowT,1.5)}}break;
  case'volk':for(const o of live())if(inR(o,e.x,e.y,CS*0.9))hurt(s,o,o===e?dmg:dmg*0.7,o===e?st:null,mag);break;
@@ -391,6 +398,9 @@ function castMyth(s,tw){const M=MY[tw.m],mag=!M.phys,st=tStats(s,tw),P=st.dmg*(t
  case'ifra':s.zones.push({element:attackEl,tw:-1,x:far.x,y:far.y,r:CS*2.2,dps:P*3,t:6,c:'fire'});s.fx.push({k:'flash',c:'#ff6a40',t:0});break;
  case'seria':if(!inr.length)return false;for(const e of inr){hurt(s,e,P*3,null,mag);if(!e.dead)e.stunT=Math.max(e.stunT,e.boss?0.6:2)}s.fx.push({k:'flash',c:'#bfefff',t:0});break;
  case'kronos':s.stopT=2.5;s.fx.push({k:'flash',c:'#c8a0ff',t:0});break;
+ case'verdant':{const big=live.filter(e=>inOval(e,attackOval(tw,R*1.5)));if(!big.length)return false;for(const e of big){hurt(s,e,P*2,null,mag);if(!e.dead){e.vineT=4;e.stunT=Math.max(e.stunT,e.boss?1:2.5);e.slowA=Math.max(e.slowA,e.boss?0.3:0.5);e.slowT=Math.max(e.slowT,5)}}s.fx.push({k:'boom',x:tw.x,y:tw.y,r:R*1.5,t:0,c:'#7ee04a'},{k:'flash',c:'#c8ff9a',t:0})}break;
+ case'solar':{const big=live.filter(e=>inOval(e,attackOval(tw,R*1.5)));if(!big.length)return false;for(const e of big){hurt(s,e,P*2,null,mag);if(!e.dead){e.stunT=Math.max(e.stunT,e.boss?0.8:2);e.burnT=5;e.burnD=Math.max(e.burnD||0,P*0.5*elementRate(attackEl,e));e.curseT=6;e.curseA=Math.max(e.curseA||0,0.25)}}s.fx.push({k:'boom',x:tw.x,y:tw.y,r:R*1.5,t:0,c:'#ffd23f'},{k:'flash',c:'#fff1a0',t:0})}break;
+ case'tidal':{const big=live.filter(e=>inOval(e,attackOval(tw,R*1.5)));if(!big.length)return false;for(const e of big){hurt(s,e,P*2,null,mag);if(!e.dead){e.stunT=Math.max(e.stunT,e.boss?1.2:3);e.slowA=Math.max(e.slowA,e.boss?0.4:0.65);e.slowT=Math.max(e.slowT,4.5)}}s.fx.push({k:'boom',x:tw.x,y:tw.y,r:R*1.5,t:0,c:'#7ad7ff'},{k:'flash',c:'#9fe8ff',t:0})}break;
  case'gord':{const e=grp.reduce((a,e)=>e.hp>a.hp?e:a);e.stunT=Math.max(e.stunT,e.boss?1.5:2);hurt(s,e,P*10,null,mag);s.texts.push({x:e.x,y:e.y-10,t:'심판!',c:'#ff6b4a',life:0.8})}break;
  case'seira':if(!inr.length)return false;for(const e of inr){hurt(s,e,P*6,null,mag);if(!e.dead){if(!e.boss)e.d=Math.max(0,e.d-30);e.slowA=Math.max(e.slowA,0.5);e.slowT=Math.max(e.slowT,2)}}s.fx.push({k:'flash',c:'#b0ffe0',t:0});break;
  case'volk':s.cryT=6;s.fx.push({k:'flash',c:'#ff8040',t:0});break;
@@ -539,7 +549,7 @@ function tStats(s,tw){
  const it=tw.item?tw.item.aff:{};
  let dmg,rate,range;
  if(tw.hero){const H=HEROES.find(x=>x.id===tw.hid);dmg=H.dmg*(1+0.4*(tw.lvl-1));rate=H.rate*(1+0.03*(tw.lvl-1));range=H.range*CS}
- else{const T=TYPES[tw.t],R=RAR[tw.rar],M=tw.m&&MY[tw.m],B=M||T;dmg=B.dmg*R.mul;if(tw.rar===TOP)dmg*=primalK(tw.family);
+ else{const T=TYPES[tw.t],R=RAR[tw.rar],M=tw.m&&MY[tw.m],B=M||T;dmg=B.dmg*R.mul;if(tw.rar===TOP)dmg*=primalK(tw.family)*(PRIMAL_DMG[tw.family]||1);
   rate=B.rate*(1+0.1*tw.rar);range=(B.range+0.25*tw.rar)*CS;
   const hid=s.hero&&s.hero.hid;
   if(hid==='paladin'&&Math.abs(s.hero.c-tw.c)<=1&&Math.abs(s.hero.r-tw.r)<=1)dmg*=1.15}
@@ -4982,7 +4992,8 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'음소거':'소
 /* ---------- overlays ---------- */
 const ov=$('ov'),card=$('card');
 const sheets=Array.from({length:8},()=>[]);
-function beastSprite(tw){return sheets[tw.rar]?.[tw.family-(tw.rar<3?0:tw.rar<6?21:39)]}
+function beastSprite(tw){if(tw.rar===6&&tw.family===41)return sheets[5]?.[4]; // 조류의지배자: 새 그림 전까지 창공해왕 그림 임시 사용
+ return sheets[tw.rar]?.[tw.family-(tw.rar<3?0:tw.rar<6?21:39)]}
 window.loadEvoSheet=(rank,url)=>{
  const im=new Image();
  im.onload=()=>{
@@ -5029,7 +5040,7 @@ function portrait(rar,family){
 function showBeasts(){
  const panel=document.createElement('div');panel.id='pn';
  const box=document.createElement('div');box.className='pnc';
- const head=document.createElement('h2');head.textContent='진화 도감 · 121종';box.append(head);
+ const head=document.createElement('h2');head.textContent='진화 도감 · 122종';box.append(head);
  const tabs=document.createElement('div');tabs.style.cssText='display:flex;gap:5px;margin:8px 0';
  const list=document.createElement('div');list.style.cssText='overflow:auto;max-height:48dvh';
  function show(el){
@@ -5068,9 +5079,9 @@ function previewRow(){
 }
 const VER='26.12.23';
 const PATCH=[{v:'26.12.23',d:'2026.12.21',items:[
- '새 맵 "네 잎 클로버 정원"과 몬스터 121종, 태초 등급이 생겼어요. 헬을 깨면 무한 모드가 열려요.',
+ '새 맵 "네 잎 클로버 정원"과 몬스터 122종, 태초 등급이 생겼어요. 헬을 깨면 무한 모드가 열려요.',
  '진화할수록 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월은 종류별 1마리만.',
- '30웨이브 보스를 잡으면 태초 변신권! 초월 1마리를 같은 속성 태초(1.2배)로.',
+ '30웨이브 보스를 잡으면 태초 변신권! 새 가오리 태초·태양조·생명의모신은 기절·속박 특화.',
  '강화는 실패 없이 속성별로(빛은 셋 다). 필살기는 사거리 안 적에게, 보스 → 미션 몹 우선.',
  '용·도박 대신 보스 미션 3종(5분 쿨, 자동)과 수집 미션. "현황"에서 확인, "모두 소환" 추가.'
 ]},{v:'26.12.21',d:'2026.12.21',items:[
@@ -5228,7 +5239,7 @@ function showOdds(){const m=document.createElement('div');m.id='pn';const b=docu
 let resumeData=null,selDif=2;
 function dbgMyth(){S=newGame();S.gold=5000;S.wave=31;freeSlots(S).slice(0,18).forEach((p,i)=>{const tw=addTower(S,p.c,p.r,0,i%3?4:5,21+i)});S.phase='break';S.breakT=1;dSt(S).cd=0}
 function startScreen(){
- card.innerHTML='<h1>운빨 디펜스</h1><h2 style="margin-top:-4px;color:#ff6b4a">마왕의 침공</h2><div class="ver">v'+VER+' · <a href="#" id="pnL">패치노트</a> · <a href="#" id="dexLink">진화 도감</a></div><p>몬스터 121종 · 7단계 진화<br>헬 난이도 클리어 후 무한 모드에 도전하세요.</p>';
+ card.innerHTML='<h1>운빨 디펜스</h1><h2 style="margin-top:-4px;color:#ff6b4a">마왕의 침공</h2><div class="ver">v'+VER+' · <a href="#" id="pnL">패치노트</a> · <a href="#" id="dexLink">진화 도감</a></div><p>몬스터 122종 · 7단계 진화<br>헬 난이도 클리어 후 무한 모드에 도전하세요.</p>';
  $('dexLink').onclick=e=>{e.preventDefault();showBeasts()};card.append(previewRow());
  const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 30웨이브 보스를 잡으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>끝자리 5는 부대장, 9는 암속성 무리, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화를 모두 받음). <b>현황</b>에서 보스 미션과 수집 미션(같은 등급·속성 아군을 다 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
  $('pnL').onclick=e=>{e.preventDefault();showPatch(true)};showPatch(false);
