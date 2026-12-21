@@ -313,7 +313,7 @@ const MYTH=[
  {id:'gord',name:'사슬집행자 고르드',base:'stone',dmg:12,rate:0.8,range:1.8,phys:1,sk:'심판의 사슬',cd:16,txt:'확률 속박, 보스도 묶음'},
  {id:'seira',name:'바람무희 세이라',base:'water',dmg:8,rate:1.0,range:2.34,sk:'회오리',cd:16,txt:'적을 뒤로 끌어당겨 모음'},
  {id:'volk',name:'광전사 볼크',base:'stone',dmg:14,rate:1.0,range:1.6,phys:1,sk:'전투의 함성',cd:18,txt:'주변 아군 공격력 +25%'},
- {id:'silva',name:'폭풍궁수 실바',base:'arrow',dmg:8,rate:1.6,range:3.24,phys:1,sk:'폭풍의 가호',cd:18,txt:'주변 아군 공격속도 +25%'},
+ {id:'silva',name:'폭풍궁수 실바',base:'arrow',dmg:8,rate:1.6,range:3.24,phys:1,sk:'숲의 가호',cd:16,txt:'두 칸 안 아군 공격속도 +25%(초월 40%). 필살기로 아군 전체 공격속도 +30% 6초'},
  {id:'morgul',name:'역병술사 모르굴',base:'wood',dmg:6,rate:0.9,range:2.34,sk:'역병 구름',cd:15,txt:'중독 + 방어력 70% 감소'},
  {id:'lulu',name:'저주인형 루루',base:'wood',dmg:6,rate:1.0,range:2.34,sk:'저주 확산',cd:14,txt:'받는 피해 +30%'},
  {id:'phoenix',name:'불사조',base:'fire',dmg:10,rate:1.0,range:2.34,sk:'불사의 화염폭풍',cd:15,txt:'맞은 자리 주변까지 불태우고 화상이 겹겹이 쌓임. 필살기로 넓은 범위 큰 화상'},
@@ -419,7 +419,7 @@ function castMyth(s,tw){const M=MY[tw.m],mag=!M.phys,st=tStats(s,tw),P=st.dmg*(t
  case'morgul':s.zones.push({element:attackEl,tw:-1,x:far.x,y:far.y,r:CS*2.2,dps:P*1.5,t:6,c:'poison'});break;
  case'lulu':if(!inr.length)return false;for(const e of inr){e.curseT=6;e.curseA=0.5}s.fx.push({k:'flash',c:'#ff8ad0',t:0});break}
  tw.skCd=M.cd*(tw.rar>=5?0.7:1)*(soulOn(s,'tech')?0.85:1);s.ev.push({k:'skill',name:M.sk,c:RAR[tw.rar].col,x:tw.x,y:tw.y});return true}
-function buffOf(s,tw){let d=1,r=1;for(const b of s.buffs||[]){if(b===tw)continue;if(Math.abs(b.c-tw.c)<=1&&Math.abs(b.r-tw.r)<=1){const k=b.rar>=5?0.4:0.25;if(b.m==='volk')d+=k;else if(b.m==='siren'){d+=k*0.6;r+=k*0.6}else r+=k}}
+function buffOf(s,tw){let d=1,r=1;for(const b of s.buffs||[]){if(b===tw)continue;const rr=b.m==='silva'?2:1;if(Math.abs(b.c-tw.c)<=rr&&Math.abs(b.r-tw.r)<=rr){const k=b.rar>=5?0.4:0.25;if(b.m==='volk')d+=k;else if(b.m==='siren'){d+=k*0.6;r+=k*0.6}else r+=k}}
  if(s.cryT>0)d+=0.3;if(s.galeT>0)r+=0.3;if(s.aegis){d+=0.2;r+=0.15}if(s.aegisT>0){d+=0.35;r+=0.25}return{d,r}} // 천상의수호신: 아군 전체 버프
 const MODS=[
  {id:'none',name:'평범',txt:'특별한 것 없음'},
