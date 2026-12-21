@@ -37,6 +37,7 @@ canvas{display:block;border:2px solid var(--edge);touch-action:none}
 #msPop{position:absolute;left:6px;right:6px;bottom:6px;z-index:5;background:#120b14ee;border:3px solid #8a5cc0;padding:6px;display:grid;gap:5px}#msPop[hidden]{display:none}
 #msPop .upT{font-size:13px;text-align:center;color:#ffe9b0}#msPop .upT small{display:block;color:#cdb99a;font-size:11px}
 #msPop .upR{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#msPop .msb{min-height:58px;font-size:14px;line-height:1.25;background:#4e2e66}#msPop .msb small{display:block;font-size:11px}
+#msPop .msa{font:inherit;font-size:12px;min-height:30px;color:#cdb99a;background:#24182a;border:2px solid #5a3e74;cursor:pointer}#msPop .msa[aria-pressed=true]{color:#1a0f16;background:#c87aff;font-weight:700}
 #upPop .upT{font-size:13px;text-align:center;color:#ffe9b0}#upPop .upT small{color:#cdb99a;font-size:11px;margin-left:4px}
 #upPop .upR{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#upPop .upb{min-height:52px;font-size:15px;line-height:1.25}#upPop .upb small{display:block;font-size:11px}
 #upPop .upb[data-el="물"]{background:#1f5f86}#upPop .upb[data-el="불"]{background:#8a3a22}#upPop .upb[data-el="풀"]{background:#3f6e26}
@@ -146,7 +147,7 @@ canvas{border:2px solid #0a0806;box-shadow:0 0 0 2px #4a3a26,0 0 24px #000}
     <div id="banner"><span id="bannerT"></span></div>
     <button id="mvOk" hidden>확정</button>
     <div id="upPop" hidden><div class="upT">속성 강화 <small>빛은 세 강화를 모두 받아요</small></div><div class="upR"><button class="b upb" data-el="물"></button><button class="b upb" data-el="불"></button><button class="b upb" data-el="풀"></button></div></div>
-<div id="msPop" hidden><div class="upT">개인 미션 <small>보스를 잡으면 골드 · 미션마다 쿨 5분 · 놓쳐도 생명은 그대로</small></div><div class="upR"><button class="b msb" data-i="0"></button><button class="b msb" data-i="1"></button><button class="b msb" data-i="2"></button></div></div>
+<div id="msPop" hidden><div class="upT">개인 미션 <small>보스를 잡으면 골드 · 미션마다 쿨 5분 · 놓쳐도 생명은 그대로</small></div><div class="upR"><button class="b msb" data-i="0"></button><button class="b msb" data-i="1"></button><button class="b msb" data-i="2"></button></div><div class="upR"><button class="msa" data-i="0">자동 끔</button><button class="msa" data-i="1">자동 끔</button><button class="msa" data-i="2">자동 끔</button></div></div>
     <button id="skill" hidden style="display:none"><canvas id="skIco" width="28" height="28"></canvas><span id="skN">스킬</span><i id="skCd"></i></button>
     <button id="bag" hidden style="display:none">가방 <b id="bagN">0</b></button>
   </div>
@@ -438,6 +439,9 @@ function dk(s,el){return s.drg?s.drg.k[el]:0}
 const MISSIONS=[{n:'미션 1',a:10,b:20,g:150},{n:'미션 2',a:20,b:30,g:300},{n:'미션 3',a:30,b:40,g:500}];
 function bossHp(s,w){return BAL.hp0*(s.hm||1)*waveGrowth(s,w)*BAL.bm*(BAL.bmE[Math.floor(w/10)-1]||1)}
 function mSt(s){if(!s.ms)s.ms={cd:[0,0,0]};return s.ms}
+// 미션 자동 도전(미션별 켜기). 설정이라 판이 바뀌어도 유지
+var msAuto=[false,false,false];try{const v=JSON.parse(localStorage.getItem('unbbal-ms-auto')||'null');if(Array.isArray(v))msAuto=[0,1,2].map(i=>!!v[i])}catch(e){}
+function autoMission(s){for(let i=0;i<3;i++)if(msAuto[i]&&canMission(s,i))startMission(s,i)}
 function missionAlive(s,i){return s.enemies.some(e=>e.mission===i+1&&!e.dead)}
 function canMission(s,i){return mSt(s).cd[i]<=0&&s.phase==='wave'&&!missionAlive(s,i)}
 function startMission(s,i){if(!canMission(s,i))return false;const M=MISSIONS[i],B=BOSSES[M.a]||{},w=(M.a+M.b)/2;
@@ -623,7 +627,7 @@ function shotHit(s,sh){
  s.ev.push({k:'hit',ty:T.id,crit:!!sh.txt});
  s.fx.push({k:'spark',x:sh.x,y:sh.y,t:0,c:T.id})}
 function update(s,dt){
- s.t+=dt;if(s.phase==='wave'){const m=mSt(s);for(let i=0;i<3;i++)if(m.cd[i]>0)m.cd[i]-=dt}if(!s.zones)s.zones=[];s.buffs=s.towers.filter(t=>t.m==='volk'||t.m==='silva');s.kr=s.towers.filter(t=>t.m==='kronos');if(s.cryT>0)s.cryT-=dt;if(s.galeT>0)s.galeT-=dt;if(s.hero&&s.hero.skCd>0&&s.phase==='wave')s.hero.skCd-=dt;if(s.lootT>0)s.lootT-=dt;
+ s.t+=dt;if(s.phase==='wave'){const m=mSt(s);for(let i=0;i<3;i++)if(m.cd[i]>0)m.cd[i]-=dt;autoMission(s)}if(!s.zones)s.zones=[];s.buffs=s.towers.filter(t=>t.m==='volk'||t.m==='silva');s.kr=s.towers.filter(t=>t.m==='kronos');if(s.cryT>0)s.cryT-=dt;if(s.galeT>0)s.galeT-=dt;if(s.hero&&s.hero.skCd>0&&s.phase==='wave')s.hero.skCd-=dt;if(s.lootT>0)s.lootT-=dt;
  if(s.phase==='break'){s.breakT-=dt;if(s.breakT<=0)startWave(s)}
  if(s.phase==='wave'){
   if(s.stopT>0)s.stopT-=dt;
@@ -4923,6 +4927,8 @@ $('bSell').onclick=()=>{if(pendMove||moveArm){pendMove=null;moveArm=false;ui();r
 $('odb').onclick=()=>showOdds();
 $('bDrg').onclick=()=>{$('upPop').hidden=true;$('msPop').hidden=!$('msPop').hidden;ui()};
 document.querySelectorAll('#msPop .msb').forEach(b=>b.onclick=ev=>{ev.stopPropagation();if(startMission(S,+b.dataset.i))$('msPop').hidden=true;ui()});
+function syncMsAuto(){document.querySelectorAll('#msPop .msa').forEach(b=>{const on=msAuto[+b.dataset.i];b.setAttribute('aria-pressed',String(on));b.textContent=on?'자동 켬':'자동 끔'})}syncMsAuto();
+document.querySelectorAll('#msPop .msa').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const i=+b.dataset.i;msAuto[i]=!msAuto[i];try{localStorage.setItem('unbbal-ms-auto',JSON.stringify(msAuto))}catch(e){}syncMsAuto();beep(msAuto[i]?880:440,0.05);ui()});
 $('bNext').onclick=()=>{if(S.phase==='ready'||S.phase==='break')startWave(S);else if(S.phase==='wave'){S.autoSkip=!S.autoSkip;beep(S.autoSkip?760:420,0.04)}ui()};
 document.querySelectorAll('#auto button[data-r]').forEach(bt=>{const r=+bt.dataset.r;bt.style.setProperty('--c',RAR[r].col);bt.setAttribute('aria-pressed','false');bt.onclick=()=>{S.auto[r]=!S.auto[r];try{localStorage.setItem('unbbal-evo-auto',JSON.stringify(S.auto))}catch(e){}syncAuto();beep(S.auto[r]?880:440,0.05)}});
 function syncAuto(){document.querySelectorAll('#auto button[data-r]').forEach(bt=>bt.setAttribute('aria-pressed',String(!!S.auto[+bt.dataset.r])))}
@@ -5023,7 +5029,7 @@ const PATCH=[{v:'26.12.23',d:'2026.12.21',items:[
  '진화할수록 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월은 종류별 1마리만.',
  '30웨이브 보스를 잡으면 태초 변신권! 초월 1마리를 같은 속성 태초(1.2배)로.',
  '강화는 실패 없이 물·불·풀 속성별로 올려요. 빛 속성은 세 강화를 모두 받아요.',
- '용 대신 개인 미션 3종(미션마다 5분 쿨). "모두 소환"을 켜면 돈을 다 쓸 때까지 소환해요.'
+ '용 대신 개인 미션 3종(5분 쿨, 자동 도전 가능). "모두 소환"은 돈을 다 쓸 때까지 소환.'
 ]},{v:'26.12.21',d:'2026.12.21',items:[
  '맵에 원근이 들어가 시안처럼 입체감이 생겼어요. 위쪽은 멀리, 아래쪽은 가까이 보여요.',
  '캐릭터와 몹도 위쪽에 있으면 작게, 아래쪽에 있으면 크게 보여요.',
