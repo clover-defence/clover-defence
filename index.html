@@ -4824,12 +4824,23 @@ function draw(){
   const born=S.t-tw.born;const f=Math.floor(t*2+tw.id*0.37)%2;const since=S.t-(tw.shot??-9);const atk=S.phase==='wave'&&since<0.18;
   let kick=0,lx=0,ly=0,sy=1;if(atk){const k=Math.sin(Math.min(1,since/0.18)*Math.PI);const d=Math.hypot(tw.ax||0,tw.ay||0)||1;lx=(tw.ax/d)*1.6*k;ly=(tw.ay/d)*1.2*k;sy=1-0.08*k;kick=-0.5*k}
   ctx.fillStyle='#00000055';ctx.beginPath();ctx.ellipse(px+8+lx*0.5,py+12.2,5,1.6,0,0,7);ctx.fill();
+  // 신화 이상 아우라(왕관 대신): 몸 뒤 빛 + 피어오르는 빛 알갱이. 신화 붉은빛, 초월 무지개, 태초 분홍·금빛
+  if(!tw.hero&&tw.rar>=4){const z=allyScale(tw),h=15*z,cx=px+8+lx,cy=py+13-h*0.45+kick+ly,pul=0.5+0.5*Math.sin(t*3+tw.id);
+   const hue=tw.rar===4?350:tw.rar===5?(t*90+tw.id*40)%360:315;
+   ctx.save();
+   const g=ctx.createRadialGradient(cx,cy,0,cx,cy,h*0.95);g.addColorStop(0,'hsla('+hue+',100%,55%,'+(0.7+0.25*pul)+')');g.addColorStop(0.55,'hsla('+hue+',100%,52%,'+(0.4+0.2*pul)+')');g.addColorStop(1,'hsla('+hue+',100%,50%,0)');
+   ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(cx,cy,h*0.8,h*0.95,0,0,7);ctx.fill();ctx.globalCompositeOperation='lighter';
+   // 발밑 빛 고리
+   ctx.globalAlpha=0.55+0.35*pul;ctx.strokeStyle='hsl('+hue+',100%,70%)';ctx.lineWidth=0.9;ctx.beginPath();ctx.ellipse(px+8,py+13,7+pul*0.8,2.8+pul*0.3,0,0,7);ctx.stroke();ctx.restore()}
+  const auraFront=()=>{if(tw.hero||tw.rar<4)return;const z=allyScale(tw),h=15*z,cx=px+8+lx,hue=tw.rar===4?350:tw.rar===5?(t*90+tw.id*40)%360:315;
+   ctx.save();ctx.globalCompositeOperation='lighter';const n=tw.rar===4?6:tw.rar===5?9:12;for(let i=0;i<n;i++){const ph=(t*0.55+i/n+tw.id*0.13)%1,ang=i*2.4+tw.id,x=cx+Math.cos(ang)*h*0.5*(1-ph*0.35),y=py+13-ph*h*1.2;
+    ctx.globalAlpha=Math.sin(ph*Math.PI);ctx.fillStyle=tw.rar===6&&i%2?'#ffe27a':'hsl('+((hue+(tw.rar===5?i*45:0))%360)+',100%,72%)';const sz=1.1+0.9*(1-ph);ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=3;ctx.beginPath();ctx.arc(x,y,sz/2,0,7);ctx.fill()}ctx.restore()}
   const dv=DIR8[tw.dir??1];let spr=tw.hero?HSPR[tw.hid][atk?1:f]:(tw.m&&MSPR[tw.m]?MSPR[tw.m]:TSPR[TYPES[tw.t].id])[dv[0]][atk?1:f];if(born<0.25)spr=wht(spr);
   const fc=dv[1];const tid=tw.m?'my_'+tw.m:TYPES[tw.t].id;const beast=!tw.hero&&beastSprite(tw),ns=!tw.hero&&(beast||NSP[tid]);if(ns){const sdx=QCO*(tw.ax||1)-QSI*(tw.ay||0);const sh=S.t-(tw.shot??-9);let im=beast||(sh>=0&&sh<0.15&&NSP[tid+'_a2'])||(sh>=0.15&&sh<0.28&&NSP[tid+'_a1'])||ns;if(born<0.25)im=wht(ns);ctx.save();ctx.translate(px+8+lx,py+13+ly+kick);ctx.scale(sdx<0?-1:1,sy);{const z=allyScale(tw);ctx.scale(z,z)}ctx.drawImage(im,-im.dw/2,-im.dh,im.dw,im.dh);ctx.restore()}else{ctx.save();ctx.translate(px+8+lx,py+12.5+ly+kick);ctx.scale(tw.hero?((tw.ax||1)<0?-1:1):fc,sy);{const z=allyScale(tw);ctx.scale(z,z)}ctx.drawImage(spr,-8,-15.5,16,16);ctx.restore()}
+  auraFront();
   if(tw.hero){ctx.font='5px Galmuri11, monospace';ctx.textAlign='center';ctx.fillStyle=OL;ctx.fillRect(px+3,py+12.4,10,3);ctx.fillStyle='#ffd23f';ctx.fillText('Lv'+tw.lvl,px+8,py+15)}
   if(false){ctx.fillStyle=OL;ctx.fillRect(px+0.5,py+9.5,3,3);ctx.fillStyle=IRAR[tw.item.r].col;ctx.fillRect(px+1,py+10,2,2)}
-  if(!tw.hero&&tw.rar>=3){const nsT=ns;const cx=px+8+lx,cy=(nsT?py+13-nsT.dh*allyScale(tw)-1.8:py-3.2-15.5*(allyScale(tw)-1))+kick+ly;ctx.beginPath();ctx.moveTo(cx-2.6,cy+1.8);ctx.lineTo(cx-2.6,cy-0.8);ctx.lineTo(cx-1.3,cy+0.4);ctx.lineTo(cx,cy-1.4);ctx.lineTo(cx+1.3,cy+0.4);ctx.lineTo(cx+2.6,cy-0.8);ctx.lineTo(cx+2.6,cy+1.8);ctx.closePath();ctx.fillStyle=tw.rar>=5?'hsl('+((t*120)%360)+',90%,60%)':tw.rar===4?'#ff4d6d':'#ffd23f';ctx.fill();ctx.lineWidth=0.4;ctx.strokeStyle=OL;ctx.stroke()}
-  if(!tw.hero&&tw.rar>=3){for(let i=0;i<(tw.rar>=4?4:2);i++){const ang=t*2+i*(6.28/(tw.rar>=4?4:2))+tw.id;ctx.fillStyle=tw.rar>=4?['#ff4d6d','#ffd23f','#4fa3ff','#7ee04a'][i]:'#fff6b0';ctx.fillRect(px+8+Math.cos(ang)*7.5,py+6+Math.sin(ang)*6,0.75,0.75)}}
+  if(!tw.hero&&tw.rar===3){for(let i=0;i<2;i++){const ang=t*2+i*3.14+tw.id;ctx.fillStyle='#fff6b0';ctx.fillRect(px+8+Math.cos(ang)*7.5,py+6+Math.sin(ang)*6,0.75,0.75)}}
   if(pairs.has(tw)&&Math.floor(t*3)%2){ctx.fillStyle=OL;ctx.fillRect(px+11.5,py-0.5,4,4.5);ctx.fillStyle='#ffd23f';ctx.fillRect(px+13,py,1,3.5);ctx.fillRect(px+12,py+1,3,1);ctx.fillRect(px+12.5,py+0.5,2,0.5)}};
  const drawEn=e=>{const f=Math.floor(t*4+e.d*0.05)%2;const spr=e.dragon&&DSPR[e.dragon]?DSPR[e.dragon][f]:espr(e.kind,e.pal,f);const ek=ekey(e);const mob=!e.dragon&&!e.gold2&&sheets[7][['물','불','풀','암'].indexOf(e.element)+(e.captain||e.boss?4:0)];const ns=mob||NSP[ek];const bs=e.captain?1.65:e.boss?(e.big?2.5:2):1;
   const baseW=ns?ns.dw*bs:e.boss?(e.big?24:20):e.dragon?17:11;
