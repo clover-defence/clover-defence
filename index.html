@@ -248,7 +248,7 @@ function families(el,names,skills){
 families('물','아기수달/파도수달/해루 꼬마펭귄/빙판펭귄/서리황제 꼬마상어/파도상어/청해포식자 물방울해파리/전류해파리/해파리여왕 꼬북돌/산호거북/암초수호자 먹물문어/소용돌이문어/팔손술사 꼬마고래/물보라고래/하늘고래',[2,0,5,3,4,6,1]);
 families('불','아기산양/불꽃산양/화르칸 불씨여우/홍염여우/화령여우 온돌도마뱀/붉은비늘/불길도마뱀 숯멧돼지/용암멧돼지/돌진대왕 불깃새/홍련독수리/태양매 불꼬리전갈/독화전갈/작열전갈 줄무늬호랑이/폭염호랑이/화염호왕',[1,2,3,5,0,4,6]);
 families('풀','새싹벌레/잎사귀기사/녹갑 풀토끼/꽃토끼/달맞이토끼 어린사슴/꽃뿔사슴/녹림사슴 송이/포자버섯/버섯대장 잎도마뱀/은신도마뱀/환영카멜레온 풀사마귀/칼잎사마귀/쌍검사마귀 새싹판다/대나무판다/죽림권사',[4,3,2,1,6,0,5]);
-families('물','아기빙룡/해룡/심해황제 먹물괴수/크라켄/심해군주 눈늑대/빙하늑대/설원의왕 바다뱀/파도뱀/해일의뱀 구름가오리/폭풍가오리/창공해왕',['seria','volter','nocturn','kronos','seira']);
+families('물','아기빙룡/해룡/심해황제 먹물괴수/크라켄/심해군주 눈늑대/빙하늑대/설원의왕 바다뱀/파도뱀/해일의용제 구름가오리/폭풍가오리/창공해왕',['seria','volter','nocturn','kronos','seira']);
 families('불','불비룡/화룡/홍련용제 불씨새/불사조/태양의화신 잿빛사냥개/지옥견/명계파수꾼 용암거인/화산거인/분화의거신 태양전갈/황금전갈/작열의군주',['ignis','ifra','rex','volk','ragna']);
 families('풀','숲의용/녹룡/삼림용제 어린정령/숲의수호신/세계수의지배자 고대사슴/천년사슴/숲의왕 자연골렘/이끼거인/대지파수꾼 꽃이빨/식인식물/독림의여왕',['silva','lulu','viper','gord','morgul']);
 families('빛','성룡/광휘룡/천상의용제 천마/은하천마/별의수호자 백사자/빛갈기사자/천공사자',['toral','eluna','kairen']);
@@ -257,12 +257,14 @@ families('불','화산의군주 불멸의태양조 종말의화룡',['ignis','if
 families('풀','원시림의군주 생명의모신 태초의세계수',['ragna','silva','morgul']);
 families('빛','천상의수호신 창세의신룡',['kairen','eluna']);
 // 빠진 계열: 꽃이빨(풀 전설, 35)은 태초 계열과 안 맞아 더 이상 나오지 않음(옛 저장분은 그대로 동작)
-const RETIRED=new Set([35]);
+const RETIRED=new Set([21,35,41]); // 21 빙룡(설원의왕과 겹침), 35 꽃이빨, 41 심연의지배자(문어 태초)
+// 태초 변신 확률(같은 속성 안에서)
+const PRIMAL_W={39:70,40:30,42:60,43:30,44:10,45:60,46:30,47:10,48:80,49:20};
+function primalPick(el){const fs=[];for(let f=39;f<BEASTS.length;f++)if(BEASTS[f].el===el&&!RETIRED.has(f))fs.push(f);if(!fs.length)return null;let r=rnd()*fs.reduce((a,f)=>a+(PRIMAL_W[f]||1),0);for(const f of fs){r-=PRIMAL_W[f]||1;if(r<0)return f}return fs[fs.length-1]}
 function drawFamily(r){
  if(r<3)return ri(21);
  if(r<6){let f;do{f=21+ri(18)}while(RETIRED.has(f));return f}
- const group=Math.floor(rnd()*10/3),roll=rnd();
- return group===3?48+(roll<0.8?0:1):39+group*3+(roll<0.6?0:roll<0.9?1:2);
+ return primalPick(['물','불','풀','빛'][Math.floor(rnd()*10/3)]);
 }
 function setFamily(tw,id){
  const f=BEASTS[id];tw.family=id;tw.m=typeof f.skill==='string'?f.skill:null;
@@ -282,10 +284,9 @@ function primalK(f){if(PRIMAL_K[f]!=null)return PRIMAL_K[f];const el=BEASTS[f].e
 function canPrimal(s,tw){return !!tw&&!tw.hero&&tw.rar===TOP-1&&(s.ptTk||0)>0&&!hasRar(s,TOP)}
 function primalize(s,tw){
  if(!canPrimal(s,tw))return null;const el=BEASTS[tw.family].el;
- const fams=[];for(let f=39;f<BEASTS.length;f++)if(BEASTS[f].el===el)fams.push(f);
- if(!fams.length)return null;
+ const pf=primalPick(el);if(pf==null)return null;
  s.towers=s.towers.filter(t=>t!==tw);s.ptTk--;
- const nt=addTower(s,tw.c,tw.r,0,TOP,pick(fams));nt.item=tw.item;nt.mv=tw.mv;
+ const nt=addTower(s,tw.c,tw.r,0,TOP,pf);nt.item=tw.item;nt.mv=tw.mv;
  s.ev.push({k:'merge',rar:TOP,tw:nt,jump:false});return nt}
 // 초월은 종류별로 한 마리만: 같은 종류 초월이 있으면 그 신화끼리 진화를 막음
 function hasTrans(s,fam){return s.towers.some(t=>!t.hero&&t.rar===TOP-1&&t.family===fam)}
@@ -5028,7 +5029,7 @@ function portrait(rar,family){
 function showBeasts(){
  const panel=document.createElement('div');panel.id='pn';
  const box=document.createElement('div');box.className='pnc';
- const head=document.createElement('h2');head.textContent='진화 도감 · 125종';box.append(head);
+ const head=document.createElement('h2');head.textContent='진화 도감 · 121종';box.append(head);
  const tabs=document.createElement('div');tabs.style.cssText='display:flex;gap:5px;margin:8px 0';
  const list=document.createElement('div');list.style.cssText='overflow:auto;max-height:48dvh';
  function show(el){
@@ -5045,7 +5046,7 @@ function showBeasts(){
      const tile=document.createElement('div');tile.style.cssText='background:#181422;border-radius:8px;text-align:center;padding:4px 0;font-size:12px;color:'+RAR[start+j].col;
      const pic=portrait(start+j,id);pic.style.cssText='display:block;margin:auto;width:100%;max-width:86px';
      tile.append(pic,name);
-     if(start===6)tile.append(' '+(el==='빛'?[80,20][id-48]:[60,30,10][(id-39)%3])+'%');
+     if(start===6)tile.append(' '+(PRIMAL_W[id]||0)+'%');
      grid.append(tile);
     })
    });
@@ -5060,14 +5061,14 @@ function showBeasts(){
 function oddsHTML(){const o=odds(S),tot=o.reduce((a,b)=>a+b);return'<div class="odds">'+o.map((v,i)=>'<span style="color:'+RAR[i].col+'">'+RAR[i].name+' '+((v/tot*100)<0.1?(v/tot*100).toFixed(2):Math.round(v/tot*1000)/10)+'%</span>').join('')+'</div>'}
 function previewRow(){
  const d=document.createElement('div');d.id='sprite-preview';
- [0,7,14,21,26,31,49].forEach((id,i)=>{
+ [0,7,14,24,26,31,49].forEach((id,i)=>{
   const c=portrait(i,id);c.dataset.silhouette='1';paintEvo(c);d.append(c);
  });
  return d;
 }
 const VER='26.12.23';
 const PATCH=[{v:'26.12.23',d:'2026.12.21',items:[
- '새 맵 "네 잎 클로버 정원"과 몬스터 125종, 태초 등급이 생겼어요. 헬을 깨면 무한 모드가 열려요.',
+ '새 맵 "네 잎 클로버 정원"과 몬스터 121종, 태초 등급이 생겼어요. 헬을 깨면 무한 모드가 열려요.',
  '진화할수록 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월은 종류별 1마리만.',
  '30웨이브 보스를 잡으면 태초 변신권! 초월 1마리를 같은 속성 태초(1.2배)로.',
  '강화는 실패 없이 속성별로(빛은 셋 다). 필살기는 사거리 안 적에게, 보스 → 미션 몹 우선.',
@@ -5217,7 +5218,7 @@ function showOdds(){const m=document.createElement('div');m.id='pn';const b=docu
  sec('소환 등급 (지금 기준)',RAR.map((r,i)=>r.name+' '+pc((o[i]||0)/tot)).concat(['일반~영웅은 각 21종, 전설~초월은 각 18종 중 균등 추첨','비용: '+BAL.sc+'G 고정']));
  sec('진화와 합성',['일반 → 희귀 → 영웅, 전설 → 신화 → 초월은 같은 종류와 등급 2마리로 진화해요.','영웅 2마리는 종류와 무관하게 전설 18종 중 하나로 합성돼요. 초월은 종류별로 한 마리만 가질 수 있어요.','태초는 합성으로 못 만들어요. 30웨이브 보스를 잡으면 태초 변신권 1장을 받고, 초월 1마리를 같은 속성 태초로 바꿔요. 태초는 초월보다 약 1.2배 강하고 한 마리만 가질 수 있어요.','물·불·풀은 도감 순서로 60% / 30% / 10%, 빛은 80% / 20%예요.']);
  sec('속성 강화 (물 +'+upLvOf(S,'물')+' · 불 +'+upLvOf(S,'불')+' · 풀 +'+upLvOf(S,'풀')+')',['물·불·풀을 따로 강화해요. 실패 없이 누를 때마다 1단계씩 올라요','비용: 물 '+upCost(S,'물')+'G · 불 '+upCost(S,'불')+'G · 풀 '+upCost(S,'풀')+'G (단계마다 +30G)','1단계마다 그 속성 아군 피해 +15%','빛 속성은 세 강화를 모두 더해서 받아요 (지금 +'+upLvOf(S,'빛')+')']);
- sec('수집 미션 (판마다 한 번씩)',['같은 등급·같은 속성 아군을 한 번씩이라도 모두 얻으면 골드. 지금 없어도 얻은 적이 있으면 인정','보상: '+RAR.slice(0,6).map((r,i)=>r.name+' '+COL_G[i]+'G').join(' · '),'일반~영웅은 물·불·풀 각 7종, 전설~초월은 물·불 각 5종, 풀 4종, 빛 3종']);
+ sec('수집 미션 (판마다 한 번씩)',['같은 등급·같은 속성 아군을 한 번씩이라도 모두 얻으면 골드. 지금 없어도 얻은 적이 있으면 인정','보상: '+RAR.slice(0,6).map((r,i)=>r.name+' '+COL_G[i]+'G').join(' · '),'일반~영웅은 물·불·풀 각 7종, 전설~초월은 불 5종, 물·풀 각 4종, 빛 3종']);
  const iw=IRAR.reduce((a,c)=>a+c.w,0);
  sec('적과 보상',['끝자리 5는 중간에 부대장 1마리 추가 (체력 5배, 통과 시 생명 -2), 9는 암속성 무리예요','10라운드마다 보스: 남은 적은 사라지고 보스만 나와요. 보스가 끝까지 가면 생명 -'+BAL.bl+', 50라운드 마왕이 끝까지 가면 패배','3라운드부터 적의 45%가 특수형: 이속형(3라~, 체력 60%, 속도 1.6배), 재생형(5라~, 초당 4% 회복), 쉴드형(7라~, 체력 50% 보호막, 관통 공격은 보호막에 1.5배), 철갑형(9라~, 방어력)','3라운드부터 일반 라운드에 30% 확률로 황금 적 등장','라운드가 끝나면 '+BAL.waveG+'G + 라운드×2G','라운드 특성 '+(MODS.length-1)+'종 중 무작위 (1~2라운드는 평범)']);
  //장비 삭제
@@ -5227,7 +5228,7 @@ function showOdds(){const m=document.createElement('div');m.id='pn';const b=docu
 let resumeData=null,selDif=2;
 function dbgMyth(){S=newGame();S.gold=5000;S.wave=31;freeSlots(S).slice(0,18).forEach((p,i)=>{const tw=addTower(S,p.c,p.r,0,i%3?4:5,21+i)});S.phase='break';S.breakT=1;dSt(S).cd=0}
 function startScreen(){
- card.innerHTML='<h1>운빨 디펜스</h1><h2 style="margin-top:-4px;color:#ff6b4a">마왕의 침공</h2><div class="ver">v'+VER+' · <a href="#" id="pnL">패치노트</a> · <a href="#" id="dexLink">진화 도감</a></div><p>몬스터 125종 · 7단계 진화<br>헬 난이도 클리어 후 무한 모드에 도전하세요.</p>';
+ card.innerHTML='<h1>운빨 디펜스</h1><h2 style="margin-top:-4px;color:#ff6b4a">마왕의 침공</h2><div class="ver">v'+VER+' · <a href="#" id="pnL">패치노트</a> · <a href="#" id="dexLink">진화 도감</a></div><p>몬스터 121종 · 7단계 진화<br>헬 난이도 클리어 후 무한 모드에 도전하세요.</p>';
  $('dexLink').onclick=e=>{e.preventDefault();showBeasts()};card.append(previewRow());
  const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 30웨이브 보스를 잡으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>끝자리 5는 부대장, 9는 암속성 무리, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화를 모두 받음). <b>현황</b>에서 보스 미션과 수집 미션(같은 등급·속성 아군을 다 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
  $('pnL').onclick=e=>{e.preventDefault();showPatch(true)};showPatch(false);
