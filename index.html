@@ -643,7 +643,7 @@ function freeSlots(s){return SLOTS.filter(p=>!s.towers.some(t=>t.c===p.c&&t.r===
 function centerSlot(s){const cx=(COLS-1)/2,cy=(ROWS-1)/2;let best=null,bd=1e9;for(const p of freeSlots(s)){const d=(p.c-cx)**2+(p.r-cy)**2;if(d<bd-1e-9){bd=d;best=p}}return best}
 function addTower(s,c,r,t,rar,family=drawFamily(rar)){const tw={id:s.nid++,c,r,x:c*CS+8,y:r*CS+8,t,rar,cd:0.3,born:s.t,mv:1};setFamily(tw,family);s.towers.push(tw);if(rar>s.best)s.best=rar;colMark(s,tw);return tw}
 // 수집 미션: 같은 등급·같은 속성 아군을 한 번씩이라도 모두 얻으면 보상(판마다 한 번)
-const COL_G=[120,210,600,600,1200,2400];
+const COL_G=[120,210,360,600,1200,2400];
 let COL_SETS=null;
 // 수집 미션(등급마다): 일반~영웅은 물·불·풀 각 3종 또는 한 속성 전부, 전설~초월은 물·불·풀 각 2종 또는 한 속성 전부 또는 빛 2종
 function colSets(){if(COL_SETS)return COL_SETS;COL_SETS=[];for(let r=0;r<6;r++){const by={};for(const el of ['물','불','풀','빛']){by[el]=[];for(let f=r<3?0:21;f<(r<3?21:39);f++)if(BEASTS[f].el===el&&!RETIRED.has(f))by[el].push(f)}
