@@ -643,13 +643,19 @@ function freeSlots(s){return SLOTS.filter(p=>!s.towers.some(t=>t.c===p.c&&t.r===
 function centerSlot(s){const cx=(COLS-1)/2,cy=(ROWS-1)/2;let best=null,bd=1e9;for(const p of freeSlots(s)){const d=(p.c-cx)**2+(p.r-cy)**2;if(d<bd-1e-9){bd=d;best=p}}return best}
 function addTower(s,c,r,t,rar,family=drawFamily(rar)){const tw={id:s.nid++,c,r,x:c*CS+8,y:r*CS+8,t,rar,cd:0.3,born:s.t,mv:1};setFamily(tw,family);s.towers.push(tw);if(rar>s.best)s.best=rar;colMark(s,tw);return tw}
 // 수집 미션: 같은 등급·같은 속성 아군을 한 번씩이라도 모두 얻으면 보상(판마다 한 번)
-const COL_G=[40,70,120,200,400,800];
+const COL_G=[120,210,600,600,1200,2400];
 let COL_SETS=null;
-function colSets(){if(COL_SETS)return COL_SETS;COL_SETS=[];for(let r=0;r<6;r++)for(const el of ['물','불','풀','빛']){const fams=[];for(let f=r<3?0:21;f<(r<3?21:39);f++)if(BEASTS[f].el===el&&!RETIRED.has(f))fams.push(f);if(fams.length)COL_SETS.push({r,el,fams,key:r+el})}return COL_SETS}
+// 수집 미션(등급마다): 일반~영웅은 물·불·풀 각 3종 또는 한 속성 전부, 전설~초월은 물·불·풀 각 2종 또는 한 속성 전부 또는 빛 2종
+function colSets(){if(COL_SETS)return COL_SETS;COL_SETS=[];for(let r=0;r<6;r++){const by={};for(const el of ['물','불','풀','빛']){by[el]=[];for(let f=r<3?0:21;f<(r<3?21:39);f++)if(BEASTS[f].el===el&&!RETIRED.has(f))by[el].push(f)}
+ const k=r<3?3:2;COL_SETS.push({r,kind:'mix',k,els:['물','불','풀'],fams:[...by['물'],...by['불'],...by['풀']],by,key:r+'mix'});
+ for(const el of ['물','불','풀'])if(by[el].length)COL_SETS.push({r,kind:'all',el,fams:by[el],key:r+el});
+ if(r>=3&&by['빛'].length)COL_SETS.push({r,kind:'light',el:'빛',k:2,fams:by['빛'],key:r+'빛2'})}return COL_SETS}
+function colElN(s,r,fams){return fams.filter(f=>s.col&&s.col[r+'_'+f]).length}
+function colCount(s,set){if(set.kind==='mix')return set.els.reduce((a,el)=>a+Math.min(set.k,colElN(s,set.r,set.by[el])),0);const n=colElN(s,set.r,set.fams);return set.kind==='light'?Math.min(set.k,n):n}
+function colTotal(set){return set.kind==='mix'?set.k*3:set.kind==='light'?set.k:set.fams.length}
 function colMark(s,tw){if(tw.hero||tw.rar>5)return;if(!s.col)s.col={};if(!s.colDone)s.colDone={};const k=tw.rar+'_'+tw.family;if(s.col[k])return;s.col[k]=1;
- const el=BEASTS[tw.family].el,set=colSets().find(x=>x.r===tw.rar&&x.el===el);
- if(set&&!s.colDone[set.key]&&set.fams.every(f=>s.col[set.r+'_'+f])){s.colDone[set.key]=1;s.gold+=COL_G[set.r];s.ev.push({k:'collect',r:set.r,el,g:COL_G[set.r]})}}
-function colCount(s,set){return set.fams.filter(f=>s.col&&s.col[set.r+'_'+f]).length}
+ for(const set of colSets())if(set.r===tw.rar&&!s.colDone[set.key]&&colCount(s,set)>=colTotal(set)){s.colDone[set.key]=1;s.gold+=COL_G[set.r];s.ev.push({k:'collect',r:set.r,el:set.kind==='mix'?'삼속성':set.el,g:COL_G[set.r]})}
+ if(tw.rar===5&&!s.ptGot&&Object.keys(s.col).filter(x=>x.startsWith('5_')).length>=3){s.ptGot=true;s.ptTk=(s.ptTk||0)+1;s.ev.push({k:'primalTk'})}} // 초월 3종 모으면 태초 변신권
 function summon(s,forceMin,at){
  const cost=forceMin!=null?0:sumCost(s);let fs=freeSlots(s);if(at){fs=fs.filter(p=>p.c===at.c&&p.r===at.r)}
  if(!fs.length||s.gold<cost)return null;
@@ -682,7 +688,7 @@ function autoGear(s){while(s.inv.length>=3){s.inv.sort((a,b)=>itemScore(a)-itemS
  const ts=s.towers.filter(t=>!t.hero).sort((a,b)=>b.rar-a.rar||b.id-a.id);
  for(const t of ts){if(!s.inv.length)break;s.inv.sort((a,b)=>itemScore(b)-itemScore(a));const best=s.inv[0];if(!t.item||itemScore(best)>itemScore(t.item))equip(s,t,best)}}
 // 수집 미션을 아직 못 깬 종류는 자동합성이 1마리는 남김(현황판에서 미션을 눌러 끄면 제한 없음)
-function colKeep(s,r,f){if(r>5)return false;const set=colSets().find(x=>x.r===r&&x.el===BEASTS[f].el);return !!set&&!(s.colDone&&s.colDone[set.key])&&!(s.colOff&&s.colOff[set.key])}
+function colKeep(s,r,f){if(r>5)return false;return colSets().some(set=>set.r===r&&set.fams.includes(f)&&!(s.colDone&&s.colDone[set.key])&&!(s.colOff&&s.colOff[set.key]))}
 function autoMerge(s){for(let r=0;r<TOP;r++){if(!s.auto[r])continue;for(const t of s.towers){if(t.rar!==r||t.hero)continue;const p=pairOf(s,t);if(!p)continue;const pr=[t,p];
  if(pr.some(x=>!x.hero&&colKeep(s,x.rar,x.family)&&s.towers.filter(o=>!o.hero&&o.rar===x.rar&&o.family===x.family).length-pr.filter(y=>!y.hero&&y.rar===x.rar&&y.family===x.family).length<1))continue;
  merge(s,t,p);return true}}return false}
@@ -780,7 +786,7 @@ function hurt(s,e,dmg,it,mag,rate=1){
  if(e.hp<=0)kill(s,e)}
 function kill(s,e){e.dead=true;if(e.dragon)dragonKill(s,e);const g=(e.gold+(e.bonusG||0))*(s.lootT>0?3:1);s.gold+=g;s.kills++;heroXp(s,e.boss?25:e.gold2?5:1);
  if(false){const hb=s.hero&&s.hero.hid==='rogue'?1.5:1;let n=0,min=0;if(e.boss){n=3;min=2}else if(e.gold2){n=1;min=1}else if(rnd()<BAL.drop*hb)n=1;for(let i=0;i<n;i++)gainItem(s,makeItem(s,rollItemRar(s,min)))}
- if(e.boss&&e.bw===30&&!s.ptGot){s.ptGot=true;s.ptTk=(s.ptTk||0)+1;s.ev.push({k:'primalTk'})} // 30웨이브 보스: 태초 변신권
+ // 태초 변신권은 초월 3종 수집 때 받음(colMark)
  s.fx.push({k:'poof',x:e.x,y:e.y,t:0,c:e.gold2?'#ffd23f':'#fff'});
  if(e.gold2||e.boss){s.texts.push({x:e.x,y:e.y-8,t:'+'+g+'G',c:'#ffd23f',life:1.2});if(e.mission){if(!s.msClr)s.msClr=[0,0,0];s.msClr[e.mission-1]++}s.ev.push(e.mission?{k:'missionclear',i:e.mission-1,g}:{k:e.boss?'bosskill':'goldkill'})}
  if(e.split&&!e.child)for(const dd of[-5,5]){const c=makeEnemy(s,{hp:e.maxhp*0.45,spd:e.spd*1.1,gold:1,kind:e.kind,pal:e.pal,armor:e.armor,regen:e.regen*0.45,child:true,element:e.element,d:Math.max(0,e.d+dd)});const p=posAt(c.d);c.x=p.x;c.y=p.y;s.enemies.push(c)}}
@@ -4965,7 +4971,7 @@ function ui(){
    else tx.textContent=towerName(sel)+' · 피해 '+Math.round(st.dmg)+' · '+(sel.rar>=3?'필살기 '+USK[T.id].name+' '+Math.max(0,Math.ceil(sel.skCd??3))+'초':T.txt)+itx;
    const random=sel.rar===2;
    $('bMerge').textContent=sel.rar===TOP?'최종':sel.rar===TOP-1?'태초 변신':random?'합성':'진화';$('bMerge').disabled=sel.rar===TOP-1?!canPrimal(S,sel):!pr;
-   if(sel.rar===TOP-1)tx.textContent+=' · 태초 변신권 '+(S.ptTk||0)+'장'+(hasRar(S,TOP)?' (태초는 한 마리만)':(S.ptTk||0)>0?' → 같은 속성 태초로':' (30웨이브 보스 처치 때 받아요)');
+   if(sel.rar===TOP-1)tx.textContent+=' · 태초 변신권 '+(S.ptTk||0)+'장'+(hasRar(S,TOP)?' (태초는 한 마리만)':(S.ptTk||0)>0?' → 같은 속성 태초로':' (초월 3종을 모으면 받아요)');
    else if(transLock(sel,S))tx.textContent+=' · 이 종류 초월은 이미 있어요';
    else if(sel.rar<TOP)tx.textContent+=(pr?' · '+towerName(pr)+'와':' · '+(random?'같은 등급과':'같은 종류와'))+(random?' 합성 → 랜덤 '+RAR[sel.rar+1].name:' 진화 → '+BEASTS[sel.family].names[sel.rar%3+1]);
    {const mv=(sel.mv??1)>0;$('bMove').disabled=!pendMove;$('bMove').firstChild.textContent=pendMove?'확정 ':'이동 ';$('mvC').textContent=pendMove?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'교체':'이동'):mv?'1회':'완료';$('bMove').classList.toggle('arm',moveArm&&mv)}
@@ -5142,12 +5148,13 @@ function showMissions(){document.getElementById('pn')?.remove();const m=document
  const h3=t=>{const x=document.createElement('h3');x.textContent=t;b.append(x)};
  h3('보스 미션');const ul=document.createElement('ul');MISSIONS.forEach((M,i)=>{const li=document.createElement('li');li.textContent=M.n+' ('+M.a+'~'+M.b+'라 보스급, '+M.g+'G) · 클리어 '+clr[i]+'번 · '+(missionAlive(S,i)?'전투 중':ms.cd[i]>0?'쿨 '+fmt(ms.cd[i]):'도전 가능')+(S.msAuto[i]?' · 자동':'');ul.append(li)});b.append(ul);
  const cs=colSets(),dn=cs.filter(x=>S.colDone&&S.colDone[x.key]).length;
- h3('수집 미션 '+dn+'/'+cs.length+' · 같은 등급·속성을 한 번씩 다 얻으면 골드');{const p=document.createElement('p');p.style.cssText='font-size:12px;margin:2px 0;color:#cdb99a';p.textContent='못 깬 미션은 자동합성이 종류별로 1마리를 남겨요. 줄을 누르면 끄고 켤 수 있어요.';b.append(p)}
- const EC={물:'#4fa3ff',불:'#ff6a3d',풀:'#7ee04a',빛:'#ffe27a'};
+ h3('수집 미션 '+dn+'/'+cs.length+' · 등급마다 조건을 채우면 골드');{const p=document.createElement('p');p.style.cssText='font-size:12px;margin:2px 0;color:#8a6a4a';p.textContent='못 깬 미션은 자동합성이 종류별로 1마리를 남겨요. 줄을 누르면 끄고 켤 수 있어요.';b.append(p)}
+ const EC={물:'#2f7fd8',불:'#e0502a',풀:'#3f9a1f',빛:'#c49a10'};
  for(let r=0;r<6;r++){const row=document.createElement('div');row.style.cssText='margin:4px 0;font-size:12px;line-height:1.5';
-  const t=document.createElement('div');t.innerHTML='<b style="color:'+RAR[r].col+'">'+RAR[r].name+'</b> <span style="color:#cdb99a">'+COL_G[r]+'G씩</span>';row.append(t);
-  for(const set of cs.filter(x=>x.r===r)){const n=colCount(S,set),done=S.colDone&&S.colDone[set.key];const off=!done&&S.colOff&&S.colOff[set.key];const d=document.createElement('div');d.style.cssText='padding-left:8px;color:'+(done?'#9a9':off?'#998f80':'#e9dfcf')+(done?'':';cursor:pointer');if(!done)d.onclick=()=>{if(!S.colOff)S.colOff={};S.colOff[set.key]=!S.colOff[set.key];saveGame(true);showMissions()};
-   d.innerHTML=(done?'✔ ':'')+'<b style="color:'+EC[set.el]+'">'+set.el+'</b> '+n+'/'+set.fams.length+' · '+set.fams.map(f=>S.col&&S.col[r+'_'+f]?BEASTS[f].names[r%3]:'<span style="color:#665">?</span>').join(' ')+(done?'':off?' <small style="color:#c9a">· 자동합성 허용</small>':' <small style="color:#9c9">· 1마리 남김</small>');row.append(d)}
+  const t=document.createElement('div');t.innerHTML='<b style="color:'+RAR[r].col+'">'+RAR[r].name+'</b> <span style="color:#8a6a4a">'+COL_G[r]+'G씩</span>';row.append(t);
+  for(const set of cs.filter(x=>x.r===r)){const n=colCount(S,set),done=S.colDone&&S.colDone[set.key];const off=!done&&S.colOff&&S.colOff[set.key];const d=document.createElement('div');d.style.cssText='padding-left:8px;color:'+(done?'#5a8a5a':off?'#9a8f80':'#4a3a2a')+(done?'':';cursor:pointer');if(!done)d.onclick=()=>{if(!S.colOff)S.colOff={};S.colOff[set.key]=!S.colOff[set.key];saveGame(true);showMissions()};
+   const nm=f=>S.col&&S.col[r+'_'+f]?BEASTS[f].names[r%3]:'<span style="color:#b0a090">?</span>';
+   d.innerHTML=(done?'✔ ':'')+(set.kind==='mix'?'<b>물·불·풀 각 '+set.k+'종</b> '+n+'/'+colTotal(set)+' · '+set.els.map(el=>'<b style="color:'+EC[el]+'">'+el+'</b> '+Math.min(set.k,colElN(S,r,set.by[el]))+'/'+set.k).join(' '):'<b style="color:'+EC[set.el]+'">'+set.el+(set.kind==='light'?' 2종':' 전부')+'</b> '+n+'/'+colTotal(set)+' · '+set.fams.map(nm).join(' '))+(done?'':off?' <small style="color:#a0607a">· 자동합성 허용</small>':' <small style="color:#3f8a3f">· 1마리 남김</small>');row.append(d)}
   b.append(row)}
  const ok=document.createElement('button');ok.className='b go';ok.textContent='닫기';ok.onclick=()=>m.remove();b.append(ok);m.append(b);document.body.append(m)}
 $('bMerge').onclick=()=>{if(!sel)return;if(sel.rar===TOP-1){const n=primalize(S,sel);if(n)sel=n;ui();return}const p=pairOf(S,sel);if(p)sel=merge(S,p,sel);ui()};
@@ -5439,7 +5446,7 @@ const VER='26.12.24';
 const PATCH=[{v:'26.12.24',d:'2026.12.21',items:[
  '클로버 정원에 맞춰 메뉴와 전투 버튼을 꾸몄어요. 양쪽 도감에서 몬스터를 누르면 특성을 볼 수 있어요.',
  '고릴라·세이렌·풀용·태초 가오리 그림 추가. 아군 공격 방식과 사거리를 캐릭터 컨셉에 맞췄어요.',
- '신화는 100G로 속성 변경에 도전해요. 50% 확률로 현재 몬스터가 그대로 남아요.',
+ '수집 미션 개편(속성별 3종·2종, 보상↑), 태초 변신권은 초월 3종 모으면. 신화는 100G로 속성 변경 도전.',
  '속성은 4판씩 바뀌고 45~48라는 혼합이에요. 개인 미션 보스를 놓치면 생명 −5, 부대장은 −3이에요.',
  '수입↑·10라 보스↓·고수/헬 후반↑. 몹이 남으면 다음 라운드 대기, 자동합성은 못 깬 수집 종류 1마리 남겨요.'
 ]},{v:'26.12.21',d:'2026.12.21',items:[
@@ -5585,10 +5592,10 @@ function showOdds(){const m=document.createElement('div');m.id='pn';const b=docu
  sec('속성 상성',['불 → 풀 → 물 → 불 순으로 공격하면 150%, 반대는 75%, 같은 속성은 100%예요.','암속성 적에게 불·풀·물은 100%, 빛은 150%예요.','빛은 물·불·풀에게 100%예요. 용은 모든 속성에 100%예요.']);
  const o=odds(S),tot=o.reduce((a,c)=>a+c);
  sec('소환 등급 (지금 기준)',RAR.map((r,i)=>r.name+' '+pc((o[i]||0)/tot)).concat(['일반~영웅은 각 21종, 전설~초월은 각 18종 중 균등 추첨','비용: '+BAL.sc+'G 고정']));
- sec('진화와 합성',['일반 → 희귀 → 영웅, 전설 → 신화 → 초월은 같은 종류와 등급 2마리로 진화해요.','영웅 2마리는 종류와 무관하게 전설 18종 중 하나로 합성돼요. 초월은 종류별로 한 마리만 가질 수 있어요.','태초는 합성으로 못 만들어요. 30웨이브 보스를 잡으면 태초 변신권 1장을 받고, 초월 1마리를 같은 속성 태초로 바꿔요. 태초는 초월보다 약 1.2배 강하고 한 마리만 가질 수 있어요.','물·불·풀은 도감 순서로 60% / 30% / 10%, 빛은 80% / 20%예요.']);
+ sec('진화와 합성',['일반 → 희귀 → 영웅, 전설 → 신화 → 초월은 같은 종류와 등급 2마리로 진화해요.','영웅 2마리는 종류와 무관하게 전설 18종 중 하나로 합성돼요. 초월은 종류별로 한 마리만 가질 수 있어요.','태초는 합성으로 못 만들어요. 초월을 3종 모으면 태초 변신권 1장을 받고, 초월 1마리를 같은 속성 태초로 바꿔요. 태초는 초월보다 약 1.2배 강하고 한 마리만 가질 수 있어요.','물·불·풀은 도감 순서로 60% / 30% / 10%, 빛은 80% / 20%예요.']);
  sec('신화 속성 변경',['1회 '+MYTH_ELEMENT_COST+'G. 현재 속성 50%는 몬스터를 그대로 유지해요.','불·풀·물 신화는 다른 기본 속성 각각 20%, 빛 10%.','빛 신화는 불·풀·물 각각 약 16.67%. 다른 속성이 나오면 그 속성의 무작위 신화로 바뀌어요.']);
  sec('속성 강화 (물 +'+upLvOf(S,'물')+' · 불 +'+upLvOf(S,'불')+' · 풀 +'+upLvOf(S,'풀')+')',['물·불·풀을 따로 강화해요. 실패 없이 누를 때마다 1단계씩 올라요','비용: 물 '+upCost(S,'물')+'G · 불 '+upCost(S,'불')+'G · 풀 '+upCost(S,'풀')+'G (단계마다 +30G)','1단계마다 그 속성 아군 피해 +15%','빛 속성은 세 강화를 모두 더해서 받아요 (지금 +'+upLvOf(S,'빛')+')']);
- sec('수집 미션 (판마다 한 번씩)',['같은 등급·같은 속성 아군을 한 번씩이라도 모두 얻으면 골드. 지금 없어도 얻은 적이 있으면 인정','보상: '+RAR.slice(0,6).map((r,i)=>r.name+' '+COL_G[i]+'G').join(' · '),'일반~영웅은 물·불·풀 각 7종, 전설~초월은 불 5종, 물·풀 각 4종, 빛 3종']);
+ sec('수집 미션 (판마다 한 번씩)',['일반~영웅: 물·불·풀 각 3종, 또는 한 속성 전부. 전설~초월: 물·불·풀 각 2종, 한 속성 전부, 또는 빛 2종. 조건마다 따로 골드. 얻은 적만 있어도 인정','보상: '+RAR.slice(0,6).map((r,i)=>r.name+' '+COL_G[i]+'G').join(' · '),'초월 3종을 모으면 태초 변신권 1장']);
  const iw=IRAR.reduce((a,c)=>a+c.w,0);
  sec('적과 보상',['끝자리 4·8·9에는 부대장이 나와요. 부대장이 지나가면 생명 −'+CAPTAIN_LEAK_LIVES+'예요.','10라운드마다 보스: 남은 적은 사라지고 보스만 나와요. 보스가 끝까지 가면 생명 -'+BAL.bl+', 50라운드 마왕이 끝까지 가면 패배','3라운드부터 적의 45%가 특수형: 이속형(3라~, 체력 60%, 속도 1.6배), 재생형(5라~, 초당 4% 회복), 쉴드형(7라~, 체력 50% 보호막, 관통 공격은 보호막에 1.5배), 철갑형(9라~, 방어력)','3라운드부터 일반 라운드에 30% 확률로 황금 적 등장','라운드가 끝나면 '+BAL.waveG+'G + 라운드×2G','라운드 특성 '+(MODS.length-1)+'종 중 무작위 (1~2라운드는 평범)']);
  //장비 삭제
@@ -5602,7 +5609,7 @@ function startScreen(){
  $('dexLink').onclick=e=>{e.preventDefault();showBeasts()};
  $('enemyDexLink').onclick=e=>{e.preventDefault();showEnemyDex()};
  card.append(previewRow());
- const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 30웨이브 보스를 잡으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>속성은 4판씩 불→풀→물로 바뀌고, 4판째마다 부대장이 나와요. 45~48라는 세 속성이 섞이고 48라에는 부대장 셋. 9는 암속성 무리와 암 부대장, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화를 모두 받음). <b>현황</b>에서 보스 미션과 수집 미션(같은 등급·속성 아군을 다 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
+ const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 초월 3종을 모으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>속성은 4판씩 불→풀→물로 바뀌고, 4판째마다 부대장이 나와요. 45~48라는 세 속성이 섞이고 48라에는 부대장 셋. 9는 암속성 무리와 암 부대장, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화를 모두 받음). <b>현황</b>에서 보스 미션과 수집 미션(같은 등급·속성 아군을 다 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
  $('pnL').onclick=e=>{e.preventDefault();showPatch(true)};showPatch(false);
  card.querySelectorAll('.dif').forEach(b=>b.onclick=()=>{selDif=+b.dataset.d;$('go').click()});
  ov.classList.add('on');$('go').onclick=()=>{clearSave();resumeData=null;S=newGame(selDif);syncAutomation();ov.classList.remove('on');beep(660,0.06);try{AC&&AC.resume()}catch(e){}ui()};
