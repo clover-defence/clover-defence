@@ -30,6 +30,9 @@ canvas{display:block;border:2px solid var(--edge);touch-action:none}
 #banner{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0}
 #banner span{font:700 34px/1 Galmuri11,monospace;padding:10px 18px;background:#120b14d9;border:3px solid currentColor;text-shadow:3px 3px 0 #000}
 #banner.on{animation:pop 1.3s ease-out}
+#banner.top{place-items:start center;padding-top:46px}#banner.top span{font-size:22px;padding:6px 12px}
+#mvOk{position:absolute;z-index:4;transform:translate(-50%,-100%);min-width:56px;min-height:34px;padding:2px 10px;font:700 14px/1 Galmuri11,monospace;color:#1a140e;background:#ffd23f;border:3px solid #120b14;box-shadow:0 0 0 2px #ffd23f88,0 3px 0 #000;cursor:pointer}
+#mvOk[hidden]{display:none}
 @keyframes pop{0%{opacity:0;transform:scale(.4)}12%{opacity:1;transform:scale(1.15)}22%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 #flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:#fff}
 #flash.on{animation:fl .5s ease-out}
@@ -133,6 +136,7 @@ canvas{border:2px solid #0a0806;box-shadow:0 0 0 2px #4a3a26,0 0 24px #000}
     <div id="toast"></div>
     <div id="flash"></div>
     <div id="banner"><span id="bannerT"></span></div>
+    <button id="mvOk" hidden>확정</button>
     <button id="skill" hidden style="display:none"><canvas id="skIco" width="28" height="28"></canvas><span id="skN">스킬</span><i id="skCd"></i></button>
     <button id="bag" hidden style="display:none">가방 <b id="bagN">0</b></button>
   </div>
@@ -4594,14 +4598,14 @@ function tension(dt){if(S.phase!=='wave'||muted||ov.classList.contains('on'))ret
 
 /* ---------- UI helpers ---------- */
 let toastT=0;function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),2200)}
-function banner(t,col){const b=$('banner');$('bannerT').textContent=t;$('bannerT').style.color=col;b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
+function banner(t,col,top){const b=$('banner');$('bannerT').textContent=t;$('bannerT').style.color=col;b.classList.remove('on');b.classList.toggle('top',!!top);void b.offsetWidth;b.classList.add('on')}
 function flash(col){const f=$('flash');f.style.background=col;f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
 let shake=0;
 const RTXT=['','희귀','영웅 등장!','전설!!','신화!!!','초월!!!!'];
 function handleEvents(){
  for(const e of S.ev){
   if(e.k==='summon'||e.k==='merge'){const r=e.rar;
-   if(r>=2){banner((e.jump?'두 단계 상승! ':'')+RTXT[r],RAR[r].col);flash(RAR[r].col);shake=r*0.12;tune(r===2?[523,659,784,1047]:r===3?[523,659,784,1047,1319,1568]:[392,523,659,784,1047,1319,1568,2093],r===4?0.06:0.07)}
+   if(r>=2){banner((e.jump?'두 단계 상승! ':'')+RTXT[r],RAR[r].col,true);if(r>=4)flash(RAR[r].col);shake=r*0.12;tune(r===2?[523,659,784,1047]:r===3?[523,659,784,1047,1319,1568]:[392,523,659,784,1047,1319,1568,2093],r===4?0.06:0.07)}
    else if(r===1){tune([660,880]);}else beep(e.k==='merge'?520:440,0.06)
    if(e.k==='merge'&&r<2)beep(300,0.12,'square',0.04,900)}
   if(e.k==='upgrade'){const m={ok:['강화 성공!','#4fa3ff'],great:['대성공! +2','#ffd23f'],fail:['강화 실패…','#b9a7b4'],down:['파괴! 단계 하락','#ff4d6d']}[e.res];
@@ -4791,6 +4795,12 @@ $('bMerge').onclick=()=>{if(!sel)return;if(sel.rar===4){awaken(S,sel);ui();retur
 $('bRe').onclick=()=>{if(sel)reroll(S,sel);ui()};
 function doMove(){if(!sel||!pendMove)return;const {c,r}=pendMove;const ok=S.towers.some(t=>t.c===c&&t.r===r)?swapTower(S,sel,c,r):((sel.mv??1)>0&&moveTower(S,sel,c,r)&&(sel.mv=0,true));beep(ok?560:200,0.05);moveArm=false;pendMove=null}
 $('bMove').onclick=()=>{if(sel&&pendMove)doMove();ui()};
+$('mvOk').onclick=ev=>{ev.stopPropagation();if(sel&&pendMove)doMove();ui()};
+// 옮길 자리 바로 위에 확정 버튼을 띄움
+function placeMvOk(){const b=$('mvOk');if(!(sel&&pendMove)){if(!b.hidden)b.hidden=true;return}
+ const swap=S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r);const lab=swap?'교체':'확정';if(b.textContent!==lab)b.textContent=lab;
+ const p=PJ(pendMove.c*CS+8,pendMove.r*CS+8,22);const x=(p[0]-VX0-CAM.x)*CAM.z*CAM.sc,y=(p[1]-VY0-CAM.y)*CAM.z*CAM.sc;
+ const st=$('stage');b.style.left=Math.max(30,Math.min(st.clientWidth-30,x))+'px';b.style.top=Math.max(40,Math.min(st.clientHeight-4,y-4))+'px';b.hidden=false}
 $('bSell').onclick=()=>{if(pendMove||moveArm){pendMove=null;moveArm=false;ui();return}if(sel){sell(S,sel);sel=null}ui()};
 $('odb').onclick=()=>showOdds();
 $('bDrg').onclick=()=>{summonDragon(S);ui()};
@@ -4807,10 +4817,9 @@ function oddsHTML(){const o=odds(S),tot=o.reduce((a,b)=>a+b);return'<div class="
 function previewRow(){const d=document.createElement('div');d.id='sprite-preview';TYPES.forEach(T=>{const sp=TSPR[T.id].SE[0],c=document.createElement('canvas');c.width=sp.width;c.height=sp.height;c.getContext('2d').drawImage(sp,0,0);c.title=T.name;d.append(c)});return d}
 const VER='26.12.22';
 const PATCH=[{v:'26.12.22',d:'2026.12.21',items:[
- '맵 배경을 올려주신 시안 원본 그대로 사용해요. 리사이즈나 보정 없이 원본 픽셀을 그대로 그려 질감이 살아 있어요.',
- '맵을 확대해도 흐릿하게 뭉개지지 않고 픽셀이 선명하게 보여요.',
- '캐릭터와 몹 그림도 두 배 해상도로 넣어 확대했을 때 덜 뭉개져요.',
- '포탈 위치와 성문 위치를 새 맵에 맞췄어요.'
+ '맵 배경을 시안 원본 그대로 써서 확대해도 선명해요. 캐릭터·몹 그림도 두 배 해상도예요.',
+ '타워를 옮길 때 옮길 자리 바로 위에 확정 버튼이 떠요.',
+ '합성·소환 성공 문구가 화면 위쪽에 작게 떠서 맵을 덜 가려요.'
 ]},{v:'26.12.21',d:'2026.12.21',items:[
  '맵에 원근이 들어가 시안처럼 입체감이 생겼어요. 위쪽은 멀리, 아래쪽은 가까이 보여요.',
  '캐릭터와 몹도 위쪽에 있으면 작게, 아래쪽에 있으면 크게 보여요.',
@@ -5015,7 +5024,7 @@ addEventListener('pagehide',saveGame);
 let last=performance.now(),autoT=0;
 function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
  if(!ov.classList.contains('on')&&!paused){for(let i=0;i<speed;i++)update(S,dt);autoT-=dt*speed;if(autoT<=0&&S.phase!=='over'&&S.phase!=='win'){autoT=0.25;if(autoMerge(S))ui()}}
- saveT-=dt;if(saveT<=0){saveT=2;saveGame()}if(shake>0)shake-=dt;handleEvents();tension(dt);draw();if(Math.floor(now/200)!==Math.floor((now-dt*1000)/200))ui();requestAnimationFrame(loop)}
+ saveT-=dt;if(saveT<=0){saveT=2;saveGame()}if(shake>0)shake-=dt;handleEvents();tension(dt);draw();placeMvOk();if(Math.floor(now/200)!==Math.floor((now-dt*1000)/200))ui();requestAnimationFrame(loop)}
 function start(d){if(!d||!d.towers){const sv=loadSave();if(sv&&sv.towers)resumeData=sv}restore(d);loadAuto();fit();ui();if(S.phase==='ready'&&!S.towers.length)startScreen();else if(S.phase==='over'||S.phase==='win'){S=newGame();startScreen()}requestAnimationFrame(t=>{last=t;loop(t)})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
