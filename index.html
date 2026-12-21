@@ -249,7 +249,7 @@ families('물','아기수달/파도수달/해루 꼬마펭귄/빙판펭귄/서�
 families('불','아기산양/불꽃산양/화르칸 불씨여우/홍염여우/화령여우 온돌도마뱀/붉은비늘/불길도마뱀 숯멧돼지/용암멧돼지/돌진대왕 불깃새/홍련독수리/태양매 불꼬리전갈/독화전갈/작열전갈 줄무늬호랑이/폭염호랑이/화염호왕',[1,2,3,5,0,4,6]);
 families('풀','새싹벌레/잎사귀기사/녹갑 풀토끼/꽃토끼/달맞이토끼 어린사슴/꽃뿔사슴/녹림사슴 송이/포자버섯/버섯대장 잎도마뱀/은신도마뱀/환영카멜레온 풀사마귀/칼잎사마귀/쌍검사마귀 새싹판다/대나무판다/죽림권사',[4,3,2,1,6,0,5]);
 families('물','물방울세이렌/노래하는세이렌/심해의가희 먹물괴수/크라켄/심해군주 눈늑대/빙하늑대/설원의왕 바다뱀/파도뱀/해일의용제 구름가오리/폭풍가오리/창공해왕',['siren','volter','nocturn','kronos','seira']);
-families('불','불비룡/화룡/홍련용제 불씨새/불사조/태양의화신 잿빛사냥개/지옥견/명계파수꾼 용암거인/화산거인/분화의거신 태양전갈/황금전갈/작열의군주',['ignis','ifra','rex','volk','ragna']);
+families('불','불비룡/화룡/홍련용제 불씨새/불사조/태양의화신 잿빛사냥개/지옥견/명계파수꾼 용암거인/화산거인/분화의거신 태양전갈/황금전갈/작열의군주',['ignis','phoenix','rex','volk','scorp']);
 families('풀','숲의용/녹룡/삼림용제 어린정령/숲의수호신/세계수의지배자 고대사슴/천년사슴/숲의왕 자연골렘/이끼거인/대지파수꾼 꽃이빨/식인식물/독림의여왕',['silva','lulu','viper','gord','morgul']);
 families('빛','성룡/광휘룡/천상의용제 천마/은하천마/별의수호자 백사자/빛갈기사자/천공사자',['toral','eluna','kairen']);
 families('물','해일의군주 영겁의빙하신 조류의지배자',['seira','seria','tidal']);
@@ -316,6 +316,8 @@ const MYTH=[
  {id:'silva',name:'폭풍궁수 실바',base:'arrow',dmg:8,rate:1.6,range:3.24,phys:1,sk:'폭풍의 가호',cd:18,txt:'주변 아군 공격속도 +25%'},
  {id:'morgul',name:'역병술사 모르굴',base:'wood',dmg:6,rate:0.9,range:2.34,sk:'역병 구름',cd:15,txt:'중독 + 방어력 70% 감소'},
  {id:'lulu',name:'저주인형 루루',base:'wood',dmg:6,rate:1.0,range:2.34,sk:'저주 확산',cd:14,txt:'받는 피해 +30%'},
+ {id:'phoenix',name:'불사조',base:'fire',dmg:10,rate:1.0,range:2.34,sk:'불사의 화염폭풍',cd:15,txt:'맞은 자리 주변까지 불태우고 화상이 겹겹이 쌓임. 필살기로 넓은 범위 큰 화상'},
+ {id:'scorp',name:'전갈',base:'fire',dmg:11,rate:0.85,range:2.0,sk:'마비 독침',cd:14,txt:'독침으로 감속, 3번째마다 마비와 방어력 감소. 필살기로 범위 마비'},
  {id:'siren',name:'심해의가희',base:'water',dmg:6,rate:1.0,range:2.34,sk:'세이렌의 노래',cd:18,txt:'주변 아군 공격력·공격속도 함께 상승. 필살기로 아군 전체 필살기 대기 3초 단축'},
  {id:'aegis',name:'천상의수호신',base:'bolt',dmg:6,rate:0.9,range:2.7,sk:'천상의 축복',cd:16,txt:'있기만 해도 아군 전체 공격력 +20%, 공격속도 +15%. 필살기로 8초간 공격력 +35%, 공격속도 +25% 더'},
  {id:'verdant',name:'생명의모신',base:'wood',dmg:6,rate:0.9,range:2.7,sk:'숲의 자장가',cd:13,txt:'덩굴로 묶어 잠깐 멈춤, 4번째마다 잠재우기. 필살기로 범위 속박과 감속'},
@@ -371,6 +373,8 @@ function mythHit(s,tw,e,dmg,sh){const M=MY[tw.m],mag=!M.phys,st=sh.it,live=()=>s
  case'seria':hurt(s,e,dmg,st,mag);if(!e.dead){e.slowA=Math.max(e.slowT>0?e.slowA:0,e.boss?0.25:0.5);e.slowT=Math.max(e.slowT,2)}break;
  case'kronos':hurt(s,e,dmg,st,mag);break;
  case'aegis':case'siren':hurt(s,e,dmg,st,mag);break;
+ case'phoenix':for(const o of live())if(inR(o,e.x,e.y,CS*1.1)){hurt(s,o,o===e?dmg:dmg*0.5,o===e?st:null,mag);if(!o.dead){o.burnT=Math.max(o.burnT||0,3);o.burnD=Math.min((o.burnD||0)+dmg*0.25*elementRate(attackEl,o),dmg*1.5)}}break;
+ case'scorp':{tw.cnt=(tw.cnt||0)+1;const para=tw.cnt%3===0;hurt(s,e,dmg,st,mag);if(!e.dead){e.slowA=Math.max(e.slowT>0?e.slowA:0,e.boss?0.2:0.35);e.slowT=Math.max(e.slowT,1.5);if(para){e.stunT=Math.max(e.stunT,e.boss?0.3:1.2);e.shredT=3;s.texts.push({x:e.x,y:e.y-8,t:'마비',c:'#ffb020',life:0.5})}}}break;
  case'verdant':{tw.cnt=(tw.cnt||0)+1;const sleep=tw.cnt%4===0;hurt(s,e,dmg,st,mag);if(!e.dead){e.vineT=Math.max(e.vineT||0,1.5);e.stunT=Math.max(e.stunT,sleep?(e.boss?0.6:2.5):(e.boss?0.15:0.5));if(sleep)s.texts.push({x:e.x,y:e.y-8,t:'쿨쿨',c:'#b6ff8a',life:0.6})}}break;
  case'solar':{tw.cnt=(tw.cnt||0)+1;const daze=tw.cnt%3===0;for(const o of live())if(inR(o,e.x,e.y,CS*1.1)){hurt(s,o,o===e?dmg:dmg*0.5,o===e?st:null,mag);if(!o.dead){o.burnT=Math.max(o.burnT||0,3);o.burnD=Math.max(o.burnD||0,dmg*0.4*elementRate(attackEl,o));if(daze)o.stunT=Math.max(o.stunT,o.boss?0.25:0.7)}}if(daze)s.texts.push({x:e.x,y:e.y-8,t:'눈부심',c:'#ffd23f',life:0.5})}break;
  case'tidal':{const hit=[e,...live().filter(o=>o!==e&&inR(o,e.x,e.y,CS*1.3)).slice(0,2)];tw.cnt=(tw.cnt||0)+1;const stun=tw.cnt%4===0;for(const o of hit){hurt(s,o,o===e?dmg:dmg*0.5,o===e?st:null,mag);if(!o.dead){o.slowA=Math.max(o.slowT>0?o.slowA:0,o.boss?0.3:0.55);o.slowT=Math.max(o.slowT,2.2);if(stun)o.stunT=Math.max(o.stunT,o.boss?0.4:1)}}if(stun)s.texts.push({x:e.x,y:e.y-8,t:'휩쓸림',c:'#7ad7ff',life:0.5})}break;
@@ -401,6 +405,8 @@ function castMyth(s,tw){const M=MY[tw.m],mag=!M.phys,st=tStats(s,tw),P=st.dmg*(t
  case'ifra':s.zones.push({element:attackEl,tw:-1,x:far.x,y:far.y,r:CS*2.2,dps:P*3,t:6,c:'fire'});s.fx.push({k:'flash',c:'#ff6a40',t:0});break;
  case'seria':if(!inr.length)return false;for(const e of inr){hurt(s,e,P*3,null,mag);if(!e.dead)e.stunT=Math.max(e.stunT,e.boss?0.6:2)}s.fx.push({k:'flash',c:'#bfefff',t:0});break;
  case'kronos':s.stopT=2.5;s.fx.push({k:'flash',c:'#c8a0ff',t:0});break;
+ case'phoenix':{const big=live.filter(e=>inOval(e,attackOval(tw,R*1.5)));if(!big.length)return false;for(const e of big){hurt(s,e,P*6,null,mag);if(!e.dead){e.burnT=5;e.burnD=Math.max(e.burnD||0,P*1.2*elementRate(attackEl,e))}}s.fx.push({k:'boom',x:tw.x,y:tw.y,r:R*1.5,t:0},{k:'flash',c:'#ff8a20',t:0})}break;
+ case'scorp':{const big=live.filter(e=>inOval(e,attackOval(tw,R*1.3)));if(!big.length)return false;for(const e of big){hurt(s,e,P*3,null,mag);if(!e.dead){e.stunT=Math.max(e.stunT,e.boss?0.8:2.2);e.shredT=5}}s.fx.push({k:'flash',c:'#ffd080',t:0})}break;
  case'siren':for(const o of s.towers)if(o!==tw&&o.skCd>0)o.skCd=Math.max(0,o.skCd-3);s.fx.push({k:'flash',c:'#9fe8ff',t:0});break;
  case'aegis':s.aegisT=8;s.fx.push({k:'flash',c:'#fff6c8',t:0});break;
  case'verdant':{const big=live.filter(e=>inOval(e,attackOval(tw,R*1.5)));if(!big.length)return false;for(const e of big){hurt(s,e,P*2,null,mag);if(!e.dead){e.vineT=4;e.stunT=Math.max(e.stunT,e.boss?1:2.5);e.slowA=Math.max(e.slowA,e.boss?0.3:0.5);e.slowT=Math.max(e.slowT,5)}}s.fx.push({k:'boom',x:tw.x,y:tw.y,r:R*1.5,t:0,c:'#7ee04a'},{k:'flash',c:'#c8ff9a',t:0})}break;
@@ -5086,7 +5092,7 @@ const VER='26.12.23';
 const PATCH=[{v:'26.12.23',d:'2026.12.21',items:[
  '새 맵 "네 잎 클로버 정원"과 몬스터 122종, 태초 등급이 생겼어요. 헬을 깨면 무한 모드가 열려요.',
  '진화할수록 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월은 종류별 1마리만.',
- '30웨이브 보스면 태초 변신권! 가오리·태양조·모신은 메즈, 천상의수호신은 아군 전체 버프.',
+ '30웨이브 보스면 태초 변신권! 태초·전설 줄마다 메즈·팀 버프·화상 광역 등 역할이 생겼어요.',
  '강화는 실패 없이 속성별로(빛은 셋 다). 필살기는 사거리 안 적에게, 보스 → 미션 몹 우선.',
  '용·도박 대신 보스 미션 3종(5분 쿨, 자동)과 수집 미션. "현황"에서 확인, "모두 소환" 추가.'
 ]},{v:'26.12.21',d:'2026.12.21',items:[
