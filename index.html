@@ -413,6 +413,8 @@ function upChance(s){return Math.min(0.95,Math.max(0.25,0.9-0.08*s.upLv)+0.07*(s
 function reCost(tw){return 10*(tw.rar+1)}
 function rollRar(s){const o=odds(s),tot=o.reduce((a,b)=>a+b);let x=rnd()*tot;for(let i=0;i<o.length;i++){x-=o[i];if(x<0)return i}return 0}
 function freeSlots(s){return SLOTS.filter(p=>!s.towers.some(t=>t.c===p.c&&t.r===p.r))}
+// 맵 가운데에서 가장 가까운 빈 칸 (거리가 같으면 위·왼쪽 먼저)
+function centerSlot(s){const cx=(COLS-1)/2,cy=(ROWS-1)/2;let best=null,bd=1e9;for(const p of freeSlots(s)){const d=(p.c-cx)**2+(p.r-cy)**2;if(d<bd-1e-9){bd=d;best=p}}return best}
 function addTower(s,c,r,t,rar,family=drawFamily(rar)){const tw={id:s.nid++,c,r,x:c*CS+8,y:r*CS+8,t,rar,cd:0.3,born:s.t,mv:1};setFamily(tw,family);s.towers.push(tw);if(rar>s.best)s.best=rar;return tw}
 function summon(s,forceMin,at){
  const cost=forceMin!=null?0:sumCost(s);let fs=freeSlots(s);if(at){fs=fs.filter(p=>p.c===at.c&&p.r===at.r)}
@@ -4707,7 +4709,7 @@ function ui(){
    if(pendMove||moveArm){$('bSell').firstChild.textContent='취소 ';$('seC').textContent='';$('bSell').disabled=false}else $('bSell').firstChild.textContent='판매 ';
   info.append(tg,tx)}
  else{const dd=S.drg?DEL.filter(k=>S.drg.k[k]).map(k=>DRG[k].name+' x'+S.drg.k[k]+(soulOn(S,k)?' (속성 고정: '+DRG[k].soul+')':'')):[];if(S.drg&&S.drg.elderT>0)dd.push('장로용 처형 '+Math.ceil(S.drg.elderT)+'초');const all=dd;
-  info.textContent=pendMove&&sel?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'확정을 누르면 자리를 바꿔요. 그 타워를 한 번 더 누르면 대신 선택해요.':'확정을 누르면 이 자리로 옮겨요. 다른 자리를 눌러 바꿀 수 있어요.'):moveArm&&sel?'옮길 자리를 누르세요. 타워가 있으면 서로 자리를 바꿔요. (타워마다 한 번)':sumArm?'빈 자리를 누르면 그 자리에 소환돼요. 소환 버튼을 한 번 더 누르면 랜덤 자리에 소환돼요.':(all.length?all.join(' · '):'같은 몬스터 2마리로 진화해요. 영웅끼리, 초월끼리는 종류가 달라도 합성할 수 있어요.');
+  info.textContent=pendMove&&sel?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'확정을 누르면 자리를 바꿔요. 그 타워를 한 번 더 누르면 대신 선택해요.':'확정을 누르면 이 자리로 옮겨요. 다른 자리를 눌러 바꿀 수 있어요.'):moveArm&&sel?'옮길 자리를 누르세요. 타워가 있으면 서로 자리를 바꿔요. (타워마다 한 번)':sumArm?'빈 자리를 누르면 그 자리에 소환돼요. 소환 버튼을 한 번 더 누르면 맵 가운데에서 가장 가까운 빈 자리에 소환돼요.':(all.length?all.join(' · '):'같은 몬스터 2마리로 진화해요. 영웅끼리, 초월끼리는 종류가 달라도 합성할 수 있어요.');
   $('bMerge').disabled=true;$('bRe').disabled=true;$('bSell').disabled=true;$('reC').textContent='-';$('seC').textContent='-'}}
 
 /* ---------- quarter view ---------- */
@@ -4843,7 +4845,7 @@ function tapAt(x,y){const c=Math.floor(x/CS),rr=Math.floor(y/CS);
  else if(sumArm){sumArm=false;beep(420,0.04)}
  else sel=null;
  ui()}
-$('bSum').onclick=()=>{sel=null;moveArm=false;if(sumArm){const n=summon(S);beep(n?820:200,0.04);if(S.gold<sumCost(S)||!freeSlots(S).length)sumArm=false}else{sumArm=true;beep(820,0.04)}ui()};
+$('bSum').onclick=()=>{sel=null;moveArm=false;if(sumArm){const cs=centerSlot(S);const n=cs?summon(S,null,cs):null;beep(n?820:200,0.04);if(S.gold<sumCost(S)||!freeSlots(S).length)sumArm=false}else{sumArm=true;beep(820,0.04)}ui()};
 $('bUp').onclick=()=>{upgrade(S);ui()};
 $('bGam').onclick=()=>{gamble(S);ui()};
 $('bMerge').onclick=()=>{if(!sel)return;const p=pairOf(S,sel);if(p)sel=merge(S,p,sel);ui()};
@@ -4958,7 +4960,7 @@ const PATCH=[{v:'26.12.23',d:'2026.12.21',items:[
  '새 맵 "네 잎 클로버 정원"과 물·불·풀·빛 몬스터 128종, 태초 등급이 생겼어요.',
  '진화할수록 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월 둘은 랜덤 태초가 돼요.',
  '끝자리 5는 부대장, 9는 암속성 무리, 0은 암속성 보스예요.',
- '타워 옮길 자리 위에 확정 버튼이 뜨고, 합성 문구는 화면 위쪽에 작게 떠요.',
+ '소환을 두 번 누르면 맵 가운데 빈 자리부터 채워요. 옮길 자리 위에는 확정 버튼이 떠요.',
  '헬 난이도를 클리어하면 51웨이브부터 무한 모드에 도전할 수 있어요.'
 ]},{v:'26.12.21',d:'2026.12.21',items:[
  '맵에 원근이 들어가 시안처럼 입체감이 생겼어요. 위쪽은 멀리, 아래쪽은 가까이 보여요.',
