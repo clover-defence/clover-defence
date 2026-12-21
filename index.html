@@ -498,7 +498,7 @@ function mythHit(s,tw,e,dmg,sh){const M=MY[tw.m],mag=!M.phys,st=sh.it,live=()=>s
  case'silva':{hurt(s,e,dmg,st,mag);const area=attackOval(tw,tStats(s,tw).range),o=live().find(q=>q!==e&&inOval(q,area));if(o)hurt(s,o,dmg,null,mag)}break;
  case'morgul':hurt(s,e,dmg,st,mag);if(!e.dead){e.dotD=Math.max(e.dotT>0?e.dotD:0,dmg*0.6*elementRate(attackEl,e));e.dotT=3;e.shredT=3}break;
  case'lulu':hurt(s,e,dmg,st,mag);if(!e.dead){e.curseT=4;e.curseA=Math.max(e.curseT>0&&e.curseA||0,0.3)}break}
- s.ev.push({k:'hit',ty:M.base});s.fx.push({k:'spark',x:e.x,y:e.y,t:0,c:M.base})}
+ s.ev.push({k:'hit',ty:M.base});s.fx.push(FXS[tw.family]&&s.fx.length<150?{k:'imp',x:e.x,y:e.y,t:0,f:tw.family,r:tw.rar,life:0.35}:{k:'spark',x:e.x,y:e.y,t:0,c:M.base})}
 // 필살기 대상: 공격 사거리 안에 적이 있을 때만. 보스 → 개인 미션 몹 → 일반 몹 순으로 노림
 function skillTargets(s,tw){const area=attackOval(tw,tStats(s,tw).range),inr=s.enemies.filter(e=>!e.dead&&inOval(e,area));if(!inr.length)return null;
  const boss=inr.filter(e=>e.boss&&!e.mission),mis=inr.filter(e=>e.mission);return{inr,grp:boss.length?boss:mis.length?mis:inr}}
@@ -532,6 +532,7 @@ function castMyth(s,tw){const M=MY[tw.m],mag=!M.phys,st=tStats(s,tw),P=st.dmg*(t
  case'silva':s.galeT=6;s.fx.push({k:'flash',c:'#a0ffd0',t:0});break;
  case'morgul':s.zones.push({element:attackEl,tw:-1,x:far.x,y:far.y,r:CS*2.2,dps:P*1.5,t:6,c:'poison'});break;
  case'lulu':if(!inr.length)return false;for(const e of inr){e.curseT=6;e.curseA=0.5}s.fx.push({k:'flash',c:'#ff8ad0',t:0});break}
+ if(FXU[tw.m]){const en=s.enemies.filter(e=>!e.dead&&Math.hypot(e.x-tw.x,e.y-tw.y)<R*1.3).slice(0,10).map(e=>({x:e.x,y:e.y}));s.fx.push({k:'ult',id:tw.m,x:tw.x,y:tw.y,t:0,life:1.2,en,tx:en[0]&&en[0].x,ty:en[0]&&en[0].y})} // 필살기 연출
  tw.skCd=M.cd*(tw.rar>=5?0.7:1)*(soulOn(s,'tech')?0.85:1);s.ev.push({k:'skill',name:M.sk,c:RAR[tw.rar].col,x:tw.x,y:tw.y});return true}
 function buffOf(s,tw){let d=1,r=1;for(const b of s.buffs||[]){if(b===tw)continue;const rr=b.m==='silva'?2:1;if(Math.abs(b.c-tw.c)<=rr&&Math.abs(b.r-tw.r)<=rr){const k=b.rar>=5?0.4:0.25;if(b.m==='volk')d+=k;else if(b.m==='siren'){d+=k*0.6;r+=k*0.6}else r+=k}}
  if(s.cryT>0)d+=0.3;if(s.galeT>0)r+=0.3;if(s.aegis){d+=0.2;r+=0.15}if(s.aegisT>0){d+=0.35;r+=0.25}return{d,r}} // 천상의수호신: 아군 전체 버프
@@ -802,7 +803,7 @@ function towerFire(s,tw,st,tgt){
   s.ev.push({k:'hit',ty:'bolt'});return}
  let mult=1,txt=null;
  if(T.id==='dice'){const r=ri(6)+1;mult=r===6?12:r;if(r===6)txt='x12!'}
- s.shots.push({x:tw.x,y:tw.y-4,tgt,tx:tgt.x,ty:tgt.y,element:towerElement(tw),ty_:T.id,rar:tw.rar,dmg:st.dmg*mult,txt,it:st.it,sp:T.id==='arrow'?200:T.id==='stone'?120:150})}
+ s.shots.push({x:tw.x,y:tw.y-4,tgt,tx:tgt.x,ty:tgt.y,tw,element:towerElement(tw),ty_:T.id,rar:tw.rar,dmg:st.dmg*mult,txt,it:st.it,sp:T.id==='arrow'?200:T.id==='stone'?120:150})}
 function dotOf(s,base,rar,el){return base*RAR[rar].mul*upMul(s,el)*(1+0.12*(s.bless.rage||0))}
 function shotHit(s,sh){
  const attackEl=sh.element||ELEMENTS[sh.ty_],hurt=elementalHit(attackEl);
@@ -824,7 +825,83 @@ function shotHit(s,sh){
   if(T.id==='wood'&&sh.rar>=2){const dd=dotOf(s,T.dot,sh.rar,attackEl);e.dotD=Math.max(dd*elementRate(attackEl,e),e.dotT>0?e.dotD:0);e.dotT=3;e.vineT=3}
   if(T.id==='stone'&&sh.rar>=2&&rnd()<T.stun+0.05*sh.rar){e.stunT=Math.max(e.stunT,e.boss?0.2+0.05*sh.rar:0.6+0.15*sh.rar);s.texts.push({x:e.x,y:e.y-8,t:'기절',c:'#e8e0d0',life:0.5})}}
  s.ev.push({k:'hit',ty:T.id,crit:!!sh.txt});
- s.fx.push({k:'spark',x:sh.x,y:sh.y,t:0,c:T.id})}
+ s.fx.push(sh.tw&&FXS[sh.tw.family]&&s.fx.length<150?{k:'imp',x:sh.x,y:sh.y,t:0,f:sh.tw.family,r:sh.rar,life:0.35}:{k:'spark',x:sh.x,y:sh.y,t:0,c:T.id})}
+// ===== 캐릭터별 공격·필살기 이펙트 (제미나이 시안, 2026-12-22) =====
+const FXS={"0":{"proj":"arrow","impact":"splash","c1":"#38bdf8","c2":"#e0f2fe","size":0.9,"trail":true,"glow":false,"why":"물살 화살 직격"},"1":{"proj":"shard","impact":"frost","c1":"#67e8f9","c2":"#ffffff","size":1.2,"trail":false,"glow":false,"why":"얼음 파편 서리 폭발"},"2":{"proj":"none","impact":"bite","c1":"#0284c7","c2":"#bae6fd","size":1.2,"trail":false,"glow":false,"why":"거친 상어 이빨 물기"},"3":{"proj":"bolt","impact":"lightning","c1":"#22d3ee","c2":"#fef08a","size":1.0,"trail":true,"glow":true,"why":"해파리 전류 연쇄 감전"},"4":{"proj":"bubble","impact":"ring","c1":"#0ea5e9","c2":"#5eead4","size":1.1,"trail":false,"glow":false,"why":"물방울 파문 둔화"},"5":{"proj":"ink","impact":"vine","c1":"#312e81","c2":"#a855f7","size":1.0,"trail":true,"glow":false,"why":"먹물 촉수 휘감기"},"6":{"proj":"orb","impact":"splash","c1":"#60a5fa","c2":"#f0f9ff","size":1.1,"trail":true,"glow":false,"why":"물보라 구슬 일격"},"7":{"proj":"orb","impact":"sparks","c1":"#f97316","c2":"#fde047","size":0.9,"trail":true,"glow":true,"why":"작은 불씨 화상 점화"},"8":{"proj":"orb","impact":"smoke","c1":"#ef4444","c2":"#fb923c","size":1.0,"trail":true,"glow":true,"why":"여우불 연기로 둔화"},"9":{"proj":"orb","impact":"burst","c1":"#dc2626","c2":"#facc15","size":1.2,"trail":false,"glow":true,"why":"뜨거운 화염 범위 폭발"},"10":{"proj":"none","impact":"sparks","c1":"#b91c1c","c2":"#fb923c","size":1.1,"trail":false,"glow":true,"why":"용암 돌진 불똥 화상"},"11":{"proj":"feather","impact":"sparks","c1":"#f97316","c2":"#fef08a","size":0.9,"trail":true,"glow":true,"why":"불꽃 깃털 빠른 저격"},"12":{"proj":"bolt","impact":"lightning","c1":"#ea580c","c2":"#fde047","size":1.0,"trail":true,"glow":true,"why":"작열 전갈 연쇄 전격"},"13":{"proj":"none","impact":"claw","c1":"#f59e0b","c2":"#dc2626","size":1.2,"trail":false,"glow":true,"why":"화염 호랑이 삼중 발톱"},"14":{"proj":"leaf","impact":"vine","c1":"#4ade80","c2":"#16a34a","size":0.9,"trail":true,"glow":false,"why":"잎사귀 덩굴 지속 독"},"15":{"proj":"petal","impact":"petals","c1":"#f472b6","c2":"#86efac","size":1.1,"trail":true,"glow":false,"why":"꽃잎 만개 범위 타격"},"16":{"proj":"leaf","impact":"ring","c1":"#22c55e","c2":"#bbf7d0","size":1.0,"trail":false,"glow":false,"why":"숲의 파문으로 감속"},"17":{"proj":"none","impact":"smoke","c1":"#a855f7","c2":"#bef264","size":1.1,"trail":false,"glow":false,"why":"근접 포자 구름 기절"},"18":{"proj":"leaf","impact":"slash","c1":"#10b981","c2":"#a7f3d0","size":1.0,"trail":true,"glow":false,"why":"기습 나뭇잎 일격"},"19":{"proj":"leaf","impact":"slash","c1":"#16a34a","c2":"#d9f99d","size":0.9,"trail":true,"glow":false,"why":"칼잎 쌍검 빠른 연타"},"20":{"proj":"fist","impact":"shockwave","c1":"#22c55e","c2":"#f8fafc","size":1.1,"trail":true,"glow":false,"why":"대나무 권법 연쇄 충격"},"21":{"proj":"note","impact":"ring","c1":"#38bdf8","c2":"#f472b6","size":1.3,"trail":true,"glow":false,"why":"심해의 음표 파동 강화"},"22":{"proj":"ink","impact":"splash","c1":"#1e1b4b","c2":"#6366f1","size":1.5,"trail":true,"glow":false,"why":"거대 심해 먹물 강타"},"23":{"proj":"fang","impact":"frost","c1":"#7dd3fc","c2":"#ffffff","size":1.4,"trail":true,"glow":false,"why":"빙하 송곳니 처형 일격"},"24":{"proj":"bubble","impact":"ring","c1":"#0284c7","c2":"#67e8f9","size":1.5,"trail":true,"glow":false,"why":"해일 소용돌이 범위 감속"},"25":{"proj":"orb","impact":"shockwave","c1":"#0ea5e9","c2":"#e2e8f0","size":1.4,"trail":true,"glow":false,"why":"폭풍 회오리 끌어당김"},"26":{"proj":"rock","impact":"burst","c1":"#dc2626","c2":"#fbbf24","size":1.6,"trail":true,"glow":true,"why":"화룡 운석 낙하 대폭발"},"27":{"proj":"feather","impact":"sparks","c1":"#f97316","c2":"#fef08a","size":1.5,"trail":true,"glow":true,"why":"불사조 화염 깃털 폭풍"},"28":{"proj":"fang","impact":"bite","c1":"#991b1b","c2":"#f87171","size":1.2,"trail":true,"glow":true,"why":"지옥 송곳니 초고속 연사"},"29":{"proj":"none","impact":"shockwave","c1":"#ea580c","c2":"#451a03","size":1.6,"trail":false,"glow":true,"why":"용암 주먹 분화 충격파"},"30":{"proj":"arrow","impact":"sparks","c1":"#eab308","c2":"#f97316","size":1.3,"trail":true,"glow":true,"why":"황금 작열 마비 독침"},"31":{"proj":"leaf","impact":"ring","c1":"#10b981","c2":"#fef08a","size":1.4,"trail":true,"glow":false,"why":"삼림 가호 잎사귀 파동"},"32":{"proj":"spore","impact":"smoke","c1":"#84cc16","c2":"#7e22ce","size":1.3,"trail":true,"glow":false,"why":"정령 저주 포자 확산"},"33":{"proj":"arrow","impact":"petals","c1":"#059669","c2":"#a7f3d0","size":1.4,"trail":true,"glow":false,"why":"천년 숲의 뿔 화살 저격"},"34":{"proj":"rock","impact":"vine","c1":"#65a30d","c2":"#78716c","size":1.5,"trail":false,"glow":false,"why":"이끼 바위와 덩굴 속박"},"35":{"proj":"none","impact":"shockwave","c1":"#15803d","c2":"#a3e635","size":1.6,"trail":false,"glow":false,"why":"거대 나무 주먹 충격파"},"36":{"proj":"bolt","impact":"lightning","c1":"#fef08a","c2":"#ffffff","size":1.6,"trail":true,"glow":true,"why":"황금빛 천벌 연쇄 번개"},"37":{"proj":"star","impact":"starfall","c1":"#fde047","c2":"#c084fc","size":1.5,"trail":true,"glow":true,"why":"은하수 별빛 유성우"},"38":{"proj":"none","impact":"slash","c1":"#f8fafc","c2":"#facc15","size":1.5,"trail":false,"glow":true,"why":"천상의 빛 검격 베기"},"39":{"proj":"orb","impact":"splash","c1":"#0ea5e9","c2":"#e0f2fe","size":1.9,"trail":true,"glow":false,"why":"태초의 해일 회오리"},"40":{"proj":"shard","impact":"frost","c1":"#a5f3fc","c2":"#ffffff","size":1.9,"trail":true,"glow":false,"why":"절대영도 거대 빙결"},"41":{"proj":"beam","impact":"ring","c1":"#1d4ed8","c2":"#38bdf8","size":1.8,"trail":true,"glow":false,"why":"심해 조류의 거대 장막"},"42":{"proj":"rock","impact":"burst","c1":"#b91c1c","c2":"#facc15","size":2.0,"trail":true,"glow":true,"why":"종말의 화산 운석 폭발"},"43":{"proj":"beam","impact":"ring","c1":"#f59e0b","c2":"#1c1917","size":1.9,"trail":true,"glow":true,"why":"불멸의 태양 일식 빛"},"44":{"proj":"bolt","impact":"lightning","c1":"#ef4444","c2":"#fef08a","size":1.9,"trail":true,"glow":true,"why":"종말의 붉은 천벌 번개"},"45":{"proj":"arrow","impact":"shockwave","c1":"#15803d","c2":"#bef264","size":1.8,"trail":true,"glow":false,"why":"원시림 거대 돌격창"},"46":{"proj":"petal","impact":"vine","c1":"#22c55e","c2":"#f9a8d4","size":1.8,"trail":true,"glow":false,"why":"생명의 꽃과 덩굴 속박"},"47":{"proj":"spore","impact":"smoke","c1":"#4d7c0f","c2":"#9333ea","size":1.9,"trail":true,"glow":false,"why":"태초 세계수 역병 구름"},"48":{"proj":"beam","impact":"ring","c1":"#fde047","c2":"#ffffff","size":1.9,"trail":true,"glow":true,"why":"천상의 황금빛 축복 고리"},"49":{"proj":"star","impact":"starfall","c1":"#60a5fa","c2":"#fef08a","size":2.0,"trail":true,"glow":true,"why":"창세 신룡의 성운 유성우"}},FXT=[{"sizeMul":0.8,"count":1,"trail":false,"glow":false,"extra":"none","particles":4,"c3":"none"},{"sizeMul":0.95,"count":1,"trail":false,"glow":false,"extra":"sparkle","particles":6,"c3":"none"},{"sizeMul":1.1,"count":1,"trail":true,"glow":false,"extra":"ring","particles":8,"c3":"none"},{"sizeMul":1.3,"count":2,"trail":true,"glow":true,"extra":"aura","particles":10,"c3":"none"},{"sizeMul":1.55,"count":2,"trail":true,"glow":true,"extra":"afterimage","particles":12,"c3":"none"},{"sizeMul":1.85,"count":3,"trail":true,"glow":true,"extra":"crown","particles":14,"c3":"gold"},{"sizeMul":2.2,"count":3,"trail":true,"glow":true,"extra":"crown","particles":16,"c3":"rainbow"}],FXU={"viper":{"kind":"beam","c1":"#2ecc71","c2":"#a3e635","size":1.0,"why":"숲빛 뿔화살 관통 저격"},"nocturn":{"kind":"slashes","c1":"#38bdf8","c2":"#e0f2fe","size":1.0,"why":"서리 송곳니 단숨에 처형"},"kairen":{"kind":"slashes","c1":"#f59e0b","c2":"#fef3c7","size":1.2,"why":"연속 참격 후 4배 일섬"},"ragna":{"kind":"beam","c1":"#ef4444","c2":"#fca5a5","size":1.1,"why":"붉은 창기둥 일직선 관통"},"rex":{"kind":"rain","c1":"#f97316","c2":"#fde047","size":1.1,"why":"빗발치는 탄환 고속 난사"},"ignis":{"kind":"meteor","c1":"#ea580c","c2":"#fef08a","size":1.3,"why":"거대 운석과 화염 폭발"},"toral":{"kind":"storm","c1":"#60a5fa","c2":"#fef08a","size":1.2,"why":"하늘의 7갈래 연쇄 낙뢰"},"volter":{"kind":"nova","c1":"#312e81","c2":"#6366f1","size":1.15,"why":"심해 먹물 파동 일제 폭발"},"eluna":{"kind":"rain","c1":"#818cf8","c2":"#f472b6","size":1.25,"why":"밤하늘 별빛 무수히 낙하"},"seria":{"kind":"freeze","c1":"#06b6d4","c2":"#cffafe","size":1.3,"why":"얼음 결정 덮어 범위 빙결"},"kronos":{"kind":"vortex","c1":"#0284c7","c2":"#7dd3fc","size":1.4,"why":"거대 물 소용돌이로 감속"},"gord":{"kind":"chains","c1":"#d97706","c2":"#fde68a","size":1.15,"why":"황금 사슬 감아 적을 속박"},"seira":{"kind":"vortex","c1":"#34d399","c2":"#d1fae5","size":1.25,"why":"바람 회오리로 적을 흡인"},"volk":{"kind":"quake","c1":"#dc2626","c2":"#fb923c","size":1.2,"why":"대지 울리는 전투의 함성"},"silva":{"kind":"bloom","c1":"#22c55e","c2":"#bbf7d0","size":1.2,"why":"생기 꽃덩굴로 아군 가속"},"morgul":{"kind":"field","c1":"#65a30d","c2":"#a855f7","size":1.3,"why":"독구름 장판으로 중독·약화"},"lulu":{"kind":"nova","c1":"#9333ea","c2":"#f0abfc","size":1.25,"why":"보라 저주 파동 전역 확산"},"phoenix":{"kind":"vortex","c1":"#dc2626","c2":"#facc15","size":1.4,"why":"불사 화염 소용돌이 화상"},"scorp":{"kind":"rain","c1":"#84cc16","c2":"#d9f99d","size":1.2,"why":"마비 독침 비처럼 쏟아짐"},"siren":{"kind":"song","c1":"#ec4899","c2":"#67e8f9","size":1.3,"why":"음표 물결로 아군 쿨단축"},"aegis":{"kind":"blessing","c1":"#fbbf24","c2":"#ffffff","size":1.4,"why":"황금 빛기둥 아군 전체강화"},"verdant":{"kind":"bloom","c1":"#16a34a","c2":"#86efac","size":1.3,"why":"꽃과 덩굴 피어 범위 속박"},"solar":{"kind":"nova","c1":"#1e1b4b","c2":"#fbbf24","size":1.35,"why":"일식 섬광 파동 범위 기절"},"tidal":{"kind":"field","c1":"#0369a1","c2":"#38bdf8","size":1.4,"why":"심해 장막 펼쳐 광역 기절"}};
+const FXC3={gold:'#ffd23f',white:'#ffffff'};let FXCTX=null;function fxCtx(){return FXCTX||(FXCTX=document.getElementById('cv').getContext('2d'))}
+function fxTier(r){return FXT[Math.max(0,Math.min(6,r|0))]||FXT[0]}
+function fxShape(p,X,Y,ang,s,c1,c2){const ctx=fxCtx();ctx.save();ctx.translate(X,Y);ctx.rotate(ang);ctx.fillStyle=c1;ctx.strokeStyle=c1;ctx.lineWidth=2*s;
+ switch(p){
+ case'arrow':ctx.beginPath();ctx.moveTo(8*s,0);ctx.lineTo(-8*s,0);ctx.stroke();ctx.beginPath();ctx.moveTo(10*s,0);ctx.lineTo(4*s,-3*s);ctx.lineTo(4*s,3*s);ctx.fill();ctx.fillStyle=c2;ctx.fillRect(-9*s,-2*s,3*s,4*s);break;
+ case'orb':ctx.beginPath();ctx.arc(0,0,5*s,0,7);ctx.fill();ctx.fillStyle=c2;ctx.beginPath();ctx.arc(-1.5*s,-1.5*s,2*s,0,7);ctx.fill();break;
+ case'shard':ctx.beginPath();ctx.moveTo(9*s,0);ctx.lineTo(0,-3*s);ctx.lineTo(-6*s,0);ctx.lineTo(0,3*s);ctx.closePath();ctx.fill();ctx.strokeStyle=c2;ctx.lineWidth=s*0.6;ctx.stroke();break;
+ case'bubble':ctx.beginPath();ctx.arc(0,0,5*s,0,7);ctx.stroke();ctx.fillStyle=c2;ctx.beginPath();ctx.arc(-2*s,-2*s,1.4*s,0,7);ctx.fill();break;
+ case'leaf':ctx.beginPath();ctx.ellipse(0,0,7*s,3*s,0,0,7);ctx.fill();ctx.strokeStyle=c2;ctx.lineWidth=s*0.6;ctx.beginPath();ctx.moveTo(-7*s,0);ctx.lineTo(7*s,0);ctx.stroke();break;
+ case'petal':for(let i=0;i<5;i++){ctx.rotate(1.2566);ctx.beginPath();ctx.ellipse(3*s,0,3*s,1.6*s,0,0,7);ctx.fill()}ctx.fillStyle=c2;ctx.beginPath();ctx.arc(0,0,1.6*s,0,7);ctx.fill();break;
+ case'fang':ctx.beginPath();ctx.moveTo(-6*s,-3*s);ctx.quadraticCurveTo(8*s,-3*s,9*s,2*s);ctx.lineTo(-6*s,3*s);ctx.closePath();ctx.fill();ctx.fillStyle=c2;ctx.fillRect(-6*s,-3*s,3*s,6*s);break;
+ case'feather':ctx.beginPath();ctx.ellipse(0,0,8*s,2.6*s,0,0,7);ctx.fill();ctx.strokeStyle=c2;ctx.lineWidth=s*0.6;ctx.beginPath();for(let i=-6;i<7;i+=3){ctx.moveTo(i*s,0);ctx.lineTo((i-2)*s,-2.4*s)}ctx.stroke();break;
+ case'bolt':ctx.beginPath();ctx.moveTo(-8*s,0);ctx.lineTo(-3*s,-3*s);ctx.lineTo(0,2*s);ctx.lineTo(4*s,-2*s);ctx.lineTo(8*s,0);ctx.stroke();ctx.strokeStyle=c2;ctx.lineWidth=s*0.6;ctx.stroke();break;
+ case'star':ctx.beginPath();for(let i=0;i<10;i++){const r=(i%2?2.4:6)*s,a=i*Math.PI/5;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.fill();ctx.fillStyle=c2;ctx.beginPath();ctx.arc(0,0,1.5*s,0,7);ctx.fill();break;
+ case'ink':ctx.beginPath();ctx.arc(0,0,4.5*s,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(-3*s,-3*s);ctx.lineTo(-9*s,0);ctx.lineTo(-3*s,3*s);ctx.fill();ctx.fillStyle=c2;ctx.beginPath();ctx.arc(s,-1.5*s,1.2*s,0,7);ctx.fill();break;
+ case'note':ctx.rotate(-ang);ctx.beginPath();ctx.ellipse(-2*s,4*s,3*s,2.2*s,-0.4,0,7);ctx.fill();ctx.fillRect(0.6*s,-6*s,1.4*s,10*s);ctx.fillStyle=c2;ctx.fillRect(0.6*s,-6*s,5*s,2*s);break;
+ case'spore':for(let i=0;i<4;i++){ctx.fillStyle=i%2?c2:c1;ctx.beginPath();ctx.arc(Math.cos(i*1.6)*3*s,Math.sin(i*1.6)*3*s,2*s,0,7);ctx.fill()}break;
+ case'rock':ctx.beginPath();ctx.moveTo(5*s,-s);ctx.lineTo(2*s,-5*s);ctx.lineTo(-4*s,-4*s);ctx.lineTo(-6*s,s);ctx.lineTo(-s,5*s);ctx.lineTo(4*s,4*s);ctx.closePath();ctx.fill();ctx.fillStyle=c2;ctx.fillRect(-2*s,-2*s,3*s,2*s);break;
+ case'fist':ctx.fillRect(-5*s,-5*s,10*s,10*s);ctx.strokeStyle=c2;ctx.lineWidth=s*0.6;ctx.beginPath();for(let i=-2;i<3;i+=2){ctx.moveTo(3*s,i*1.6*s);ctx.lineTo(5*s,i*1.6*s)}ctx.stroke();break;
+ }ctx.restore()}
+function fxImpact(k,X,Y,t,s,c1,c2,n){const ctx=fxCtx();const a=1-t;ctx.save();ctx.globalAlpha=Math.max(0,a);ctx.strokeStyle=c1;ctx.fillStyle=c1;ctx.lineWidth=2*s;const R=(6+18*t)*s;
+ switch(k){
+ case'burst':ctx.beginPath();ctx.arc(X,Y,R*0.8,0,7);ctx.fill();ctx.fillStyle=c2;ctx.beginPath();ctx.arc(X,Y,R*0.45,0,7);ctx.fill();break;
+ case'ring':ctx.beginPath();ctx.arc(X,Y,R,0,7);ctx.stroke();ctx.strokeStyle=c2;ctx.beginPath();ctx.arc(X,Y,R*0.6,0,7);ctx.stroke();break;
+ case'splash':for(let i=0;i<n;i++){const an=-Math.PI+i*Math.PI/(n-1);ctx.fillStyle=i%2?c1:c2;ctx.beginPath();ctx.arc(X+Math.cos(an)*R,Y+Math.sin(an)*R*0.8-6*t*s,2.2*s*a+0.2,0,7);ctx.fill()}break;
+ case'slash':ctx.lineWidth=3*s*a+0.3;ctx.beginPath();ctx.moveTo(X-12*s,Y-10*s);ctx.quadraticCurveTo(X,Y-2*s,X+12*s,Y+10*s);ctx.stroke();break;
+ case'claw':ctx.beginPath();for(let i=-1;i<2;i++){ctx.moveTo(X-8*s+i*5*s,Y-10*s);ctx.lineTo(X+4*s+i*5*s,Y+10*s)}ctx.stroke();break;
+ case'vine':ctx.beginPath();for(let q=0;q<=14;q++){const an=q/14*Math.PI*2*(0.4+t*0.6);ctx.lineTo(X+Math.cos(an)*8*s,Y+Math.sin(an)*4*s+(q-7)*1.3*s)}ctx.stroke();ctx.fillStyle=c2;ctx.beginPath();ctx.ellipse(X+7*s,Y-8*s,3*s,1.5*s,0.5,0,7);ctx.fill();break;
+ case'smoke':for(let i=0;i<5;i++){ctx.fillStyle=i%2?c1:c2;ctx.beginPath();ctx.arc(X+(i-2)*5*s,Y-t*14*s-(i%2)*4*s,(4+6*t)*s,0,7);ctx.fill()}break;
+ case'sparks':for(let i=0;i<n;i++){const an=i*6.283/n;ctx.fillStyle=i%2?c1:c2;ctx.fillRect(X+Math.cos(an)*R,Y+Math.sin(an)*R+t*t*10*s,2.4*s,2.4*s)}break;
+ case'frost':ctx.beginPath();for(let i=0;i<6;i++){const an=i*Math.PI/3;ctx.moveTo(X,Y);ctx.lineTo(X+Math.cos(an)*R*0.8,Y+Math.sin(an)*R*0.8)}ctx.stroke();ctx.fillStyle=c2;ctx.beginPath();ctx.arc(X,Y,3*s,0,7);ctx.fill();break;
+ case'petals':for(let i=0;i<n;i++){const an=i*6.283/n+t*2;ctx.fillStyle=i%2?c1:c2;ctx.beginPath();ctx.ellipse(X+Math.cos(an)*R,Y+Math.sin(an)*R*0.7+t*8*s,2.6*s,1.4*s,an,0,7);ctx.fill()}break;
+ case'lightning':for(let i=0;i<2;i++){ctx.strokeStyle=i?c2:c1;ctx.beginPath();let x=X,y=Y-22*s;ctx.moveTo(x,y);for(let q=0;q<4;q++){x+=(Math.random()-0.5)*12*s;y+=6*s;ctx.lineTo(x,y)}ctx.stroke()}break;
+ case'starfall':for(let i=0;i<3;i++)fxShape('star',X+(i-1)*9*s,Y-24*s*(1-t)+i*2*s,0,s*0.8,i%2?c2:c1,c2);break;
+ case'shockwave':ctx.beginPath();ctx.ellipse(X,Y+6*s,R*1.3,R*0.45,0,0,7);ctx.stroke();ctx.fillStyle=c2;for(let i=0;i<5;i++)ctx.fillRect(X+(i-2)*7*s,Y+4*s-t*10*s-(i%2)*3*s,2.5*s,2.5*s);break;
+ case'bite':{const o=(1-Math.min(1,t*3))*8*s;for(const d of[-1,1]){ctx.beginPath();for(let i=0;i<4;i++){ctx.moveTo(X-9*s+i*6*s,Y+d*o);ctx.lineTo(X-6*s+i*6*s,Y+d*(o-6*s));ctx.lineTo(X-3*s+i*6*s,Y+d*o)}ctx.fillStyle=d<0?c1:c2;ctx.fill()}break}
+ }ctx.restore()}
+// 투사체: 등급이 오를수록 크기·개수·꼬리·빛이 늘어남
+function fxShot(sh){const ctx=fxCtx();const sp=FXS[sh.tw.family],T=fxTier(sh.rar);if(!sp||sp.proj==='none')return true;
+ const s=(sp.size||1)*(T.sizeMul||1)*0.3,c1=sp.c1,c2=FXC3[T.c3]||sp.c2,ang=Math.atan2(sh.ty-sh.y,sh.tx-sh.x),cx=Math.cos(ang),cy=Math.sin(ang);
+ if(sp.proj==='beam'){ctx.save();ctx.globalAlpha=0.75;ctx.strokeStyle=c1;ctx.lineWidth=3*s;ctx.beginPath();ctx.moveTo(sh.tw.x,sh.tw.y-4);ctx.lineTo(sh.x,sh.y);ctx.stroke();ctx.strokeStyle=c2;ctx.lineWidth=s;ctx.stroke();ctx.restore();return true}
+ const n=Math.max(1,Math.min(3,T.count|0||1));
+ for(let q=0;q<n;q++){const o=(q-(n-1)/2)*1.6,X=sh.x-cy*o-cx*q*1.2,Y=sh.y+cx*o-cy*q*1.2;
+  if((sp.glow||T.glow)&&!LOWFX){ctx.globalAlpha=0.28;ctx.fillStyle=c1;ctx.beginPath();ctx.arc(X,Y,7*s,0,7);ctx.fill();ctx.globalAlpha=1}
+  if((sp.trail||T.trail)&&q===0)for(let i=1;i<=(LOWFX?1:3);i++){ctx.globalAlpha=0.45-i*0.12;fxShape(sp.proj,X-cx*i*2.2,Y-cy*i*2.2,ang,s*(1-i*0.12),c1,c2)}
+  ctx.globalAlpha=1;fxShape(sp.proj,X,Y,ang,s,c1,c2)}
+ return true}
+// 맞은 자리
+function fxHit(f){const ctx=fxCtx();const sp=FXS[f.f],T=fxTier(f.r);if(!sp)return;const k=f.t/f.life,s=(sp.size||1)*(T.sizeMul||1)*0.3,c2=FXC3[T.c3]||sp.c2,n=Math.min(LOWFX?8:16,Math.max(4,T.particles|0||6));
+ fxImpact(sp.impact,f.x,f.y,k,s,sp.c1,c2,n);
+ ctx.save();ctx.globalAlpha=Math.max(0,1-k);
+ if(T.extra==='ring'){ctx.strokeStyle=c2;ctx.lineWidth=0.5;ctx.beginPath();ctx.arc(f.x,f.y,(3+8*k)*s*3,0,7);ctx.stroke()}
+ if(T.extra==='sparkle'||T.extra==='crown'||T.extra==='afterimage'){for(let i=0;i<n;i++){const an=i/n*6.283+k*2,R=(3+9*k)*s*2.4;ctx.fillStyle=i%2?c2:'#fff';ctx.fillRect(f.x+Math.cos(an)*R-0.3,f.y+Math.sin(an)*R-0.3,0.6,0.6)}}
+ if(T.extra==='crown')for(let i=0;i<3;i++)fxShape('star',f.x-2.5+i*2.5,f.y-6-(i%2)*1.2-k*2,0,0.2,FXC3[T.c3]||'#ffd23f','#fff');
+ ctx.restore()}
+// 필살기 연출(약 1.2초): 시전자 주변 3칸, 그 안의 적 위치에 그림
+function fxUlt(f){const ctx=fxCtx();const u=FXU[f.id];if(!u)return;const t=f.t/f.life,a=t<0.75?1:(1-t)/0.25,k=Math.min(1,t/0.55),c1=u.c1,c2=u.c2,s=Math.max(0.7,Math.min(1.6,u.size||1)),X=f.x,Y=f.y,RR=CS*3*s;
+ const en=(f.en||[]).slice(0,LOWFX?6:10);ctx.save();ctx.globalAlpha=Math.max(0,a);ctx.strokeStyle=c1;ctx.fillStyle=c1;ctx.lineWidth=1;
+ switch(u.kind){
+ case'meteor':{const tx=f.tx??X,ty=f.ty??Y,yy=ty-60+60*k;ctx.beginPath();ctx.arc(tx+20*(1-k),yy,5*s,0,7);ctx.fill();ctx.fillStyle=c2;ctx.beginPath();ctx.arc(tx+20*(1-k),yy,2.5*s,0,7);ctx.fill();if(k>=1){ctx.globalAlpha=a*0.55;ctx.fillStyle=c1;ctx.beginPath();ctx.arc(tx,ty,(t-0.55)*2.2*RR,0,7);ctx.fill()}break}
+ case'nova':ctx.lineWidth=2*s;ctx.beginPath();ctx.arc(X,Y,k*RR,0,7);ctx.stroke();ctx.strokeStyle=c2;ctx.beginPath();ctx.arc(X,Y,k*RR*0.7,0,7);ctx.stroke();break;
+ case'storm':ctx.lineWidth=0.9;for(const e of en){if(Math.random()<0.45)continue;ctx.strokeStyle=Math.random()<0.5?c1:c2;ctx.beginPath();let x=e.x,y=e.y-40;ctx.moveTo(x,y);while(y<e.y){x+=(Math.random()-0.5)*6;y+=8;ctx.lineTo(x,y)}ctx.stroke()}break;
+ case'beam':{const e=en[0];if(!e)break;ctx.lineWidth=4*s*(0.6+0.4*Math.sin(t*40));ctx.beginPath();ctx.moveTo(X,Y-4);ctx.lineTo(X+(e.x-X)*k*1.4,Y-4+(e.y-Y+4)*k*1.4);ctx.stroke();ctx.strokeStyle=c2;ctx.lineWidth=1.2;ctx.stroke();break}
+ case'rain':for(let i=0;i<(LOWFX?8:14);i++){const ang=i*2.4,r=(i*13%30)/30*RR,x=X+Math.cos(ang)*r,y=Y+Math.sin(ang)*r-30+((t*120+i*17)%30);ctx.fillStyle=i%2?c1:c2;ctx.beginPath();ctx.arc(x,y,1*s,0,7);ctx.fill()}break;
+ case'vortex':ctx.lineWidth=0.8;for(let r=0;r<3;r++){ctx.strokeStyle=r%2?c1:c2;ctx.beginPath();for(let q=0;q<30;q++){const an=q*0.3+t*12+r*2,R=q/30*RR;ctx.lineTo(X+Math.cos(an)*R,Y+Math.sin(an)*R*0.6)}ctx.stroke()}break;
+ case'chains':ctx.lineWidth=0.7;for(const e of en)for(let q=0;q<4;q++){ctx.strokeStyle=q%2?c1:c2;ctx.beginPath();ctx.ellipse(e.x,e.y-q*2,3*k+1,1.6,q,0,7);ctx.stroke()}break;
+ case'field':ctx.globalAlpha=a*0.35;ctx.beginPath();ctx.ellipse(X,Y+3,RR*k,RR*0.5*k,0,0,7);ctx.fill();ctx.globalAlpha=a;ctx.fillStyle=c2;for(let i=0;i<8;i++)ctx.fillRect(X+Math.cos(i*0.8)*RR*0.6*k,Y+Math.sin(i*0.8)*RR*0.3*k-((t*30+i*5)%10),0.8,0.8);break;
+ case'slashes':ctx.lineWidth=1.4*s;for(let i=0;i<en.length;i++){if(t*8<i)break;const e=en[i];ctx.strokeStyle=i%2?c1:c2;ctx.beginPath();ctx.moveTo(e.x-6,e.y-8);ctx.lineTo(e.x+6,e.y+4);ctx.stroke()}break;
+ case'quake':ctx.lineWidth=0.8;ctx.beginPath();ctx.ellipse(X,Y+3,RR*k,RR*0.4*k,0,0,7);ctx.stroke();ctx.strokeStyle=c2;ctx.beginPath();for(let i=0;i<6;i++){const an=i*1.05;ctx.moveTo(X,Y+3);ctx.lineTo(X+Math.cos(an)*RR*k*0.8,Y+3+Math.sin(an)*RR*0.35*k)}ctx.stroke();break;
+ case'freeze':for(const e of en){ctx.fillStyle=c1;ctx.beginPath();ctx.moveTo(e.x,e.y-8*k);ctx.lineTo(e.x+4*k,e.y);ctx.lineTo(e.x,e.y+3);ctx.lineTo(e.x-4*k,e.y);ctx.closePath();ctx.fill();ctx.strokeStyle=c2;ctx.lineWidth=0.5;ctx.stroke()}break;
+ case'bloom':for(const e of en)for(let i=0;i<5;i++){const an=i*1.2566+t*3;ctx.fillStyle=i%2?c1:c2;ctx.beginPath();ctx.ellipse(e.x+Math.cos(an)*3*k,e.y+Math.sin(an)*3*k,2*k,1*k,an,0,7);ctx.fill()}break;
+ case'song':for(let i=0;i<6;i++){const an=i*1.05+t*4,R=RR*0.3+RR*0.6*k;const x=X+Math.cos(an)*R,y=Y+Math.sin(an)*R*0.5-6;ctx.fillStyle=i%2?c1:c2;ctx.beginPath();ctx.ellipse(x,y,1.6,1.1,-0.4,0,7);ctx.fill();ctx.fillRect(x+1,y-4,0.5,4)}break;
+ case'blessing':ctx.globalAlpha=a*0.35;ctx.fillRect(X-6*s,Y-80,12*s,84);ctx.globalAlpha=a;ctx.fillStyle=c2;for(let i=0;i<8;i++)ctx.fillRect(X-5*s+(i*7%10)*s,Y-((t*120+i*11)%80),0.6,2);break;
+ }ctx.restore()}
 function update(s,dt){
  s.t+=dt;if(s.phase==='wave'){const m=mSt(s);for(let i=0;i<3;i++)if(m.cd[i]>0)m.cd[i]-=dt;autoMission(s)}if(!s.zones)s.zones=[];s.buffs=s.towers.filter(t=>t.m==='volk'||t.m==='silva'||t.m==='siren');s.kr=s.towers.filter(t=>t.m==='kronos');s.aegis=s.towers.some(t=>t.m==='aegis');if(s.aegisT>0)s.aegisT-=dt;if(s.cryT>0)s.cryT-=dt;if(s.galeT>0)s.galeT-=dt;if(s.hero&&s.hero.skCd>0&&s.phase==='wave')s.hero.skCd-=dt;if(s.lootT>0)s.lootT-=dt;
  if(s.phase==='break'){s.breakT-=dt;if(s.breakT<=0)startWave(s)}
@@ -873,7 +950,7 @@ function update(s,dt){
   s.roundT-=dt;
   if(s.bossR){if(!s.spawnQ.length&&!s.enemies.some(e=>e.boss&&!e.mission)){if(s.bossLeak&&s.wave===MAXW){s.lives=0;s.phase='over';s.ev.push({k:'over'});return}s.bossLeak=false;s.enemies=[];endWave(s)}}
   else if((s.roundT<=0&&!s.spawnQ.length&&!s.enemies.some(e=>!e.mission))||(!s.spawnQ.length&&!s.enemies.length&&s.autoSkip)){endWave(s)}} // 필드에 몹(미션 보스 제외)이 남아 있으면 1분이 지나도 다음 라운드로 안 넘어감
- for(const f of s.fx)f.t+=dt;s.fx=s.fx.filter(f=>f.t<0.4);
+ for(const f of s.fx)f.t+=dt;s.fx=s.fx.filter(f=>f.t<(f.life||0.4));
  for(const t of s.texts)t.life-=dt;s.texts=s.texts.filter(t=>t.life>0)}
 //#LOGIC_END
 </script>
@@ -5074,7 +5151,7 @@ function draw(){
  GT(8);
  if(sel&&pendMove){const gx=pendMove.c*CS+8,gy=pendMove.r*CS+8;ctx.save();ctx.setLineDash([2,1.5]);ctx.strokeStyle='#9cc4ff';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(sel.x,sel.y);ctx.lineTo(gx,gy);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ffd23f';ctx.strokeRect(gx-7.5,gy-7.5,15,15);const sp=beastSprite(sel)||(sel.m&&MSPR[sel.m]?MSPR[sel.m]:TSPR[TYPES[sel.t].id]).SE[0];ctx.globalAlpha=0.55+0.2*Math.sin(t*8);ctx.translate(gx,gy+5);ctx.scale(ALLY_SCALE,ALLY_SCALE);const sw=sp.dw||16,sh=sp.dh||16;ctx.drawImage(sp,-sw/2,-sh,sw,sh);ctx.restore()}
  const SC={arrow:'#f4e0b0',fire:'#ff8a20',water:'#7ad7ff',wood:'#7ee04a',stone:'#b8ada4',dice:'#ffffff',hero:'#ffe14a'};
- for(const s of S.shots){GTa(s.x,s.y);const c=SC[s.ty_]||'#fff';
+ for(const s of S.shots){GTa(s.x,s.y);if(s.tw&&!s.tw.hero&&FXS[s.tw.family]&&fxShot(s))continue;const c=SC[s.ty_]||'#fff';
   if(s.ty_==='arrow'){const a=Math.atan2(s.ty-s.y,s.tx-s.x);ctx.fillStyle='#c8b088';for(let i=0;i<4;i++)ctx.fillRect(s.x-Math.cos(a)*i*0.75-0.25,s.y-Math.sin(a)*i*0.75-0.25,0.5,0.5);ctx.fillStyle='#fff';ctx.fillRect(s.x-0.4,s.y-0.4,0.8,0.8)}
   else if(s.ty_==='fire'){ctx.fillStyle='#ff6a20';ctx.fillRect(s.x-1.5,s.y-1.5,3,3);ctx.fillStyle='#ffe060';ctx.fillRect(s.x-0.75,s.y-0.75,1.5,1.5)}
   else if(s.ty_==='stone'){ctx.fillStyle=OL;ctx.fillRect(s.x-1.6,s.y-1.6,3.2,3.2);ctx.fillStyle=c;ctx.fillRect(s.x-1.25,s.y-1.25,2.5,2.5)}
@@ -5082,7 +5159,7 @@ function draw(){
   else if(s.ty_==='myth'){ctx.fillStyle=OL;ctx.beginPath();ctx.arc(s.x,s.y,1.6,0,7);ctx.fill();ctx.fillStyle=EL_COLOR[towerElement(s.tw)];ctx.beginPath();ctx.arc(s.x,s.y,1.2,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(s.x-0.4,s.y-0.4,0.8,0.8)}
   else{ctx.fillStyle=c;ctx.fillRect(s.x-1,s.y-1,2,2);ctx.fillStyle='#ffffff';ctx.fillRect(s.x-0.5,s.y-0.5,0.75,0.75)}}
  for(const z of S.zones||[]){GTa(z.x,z.y);ctx.globalAlpha=0.3*Math.min(1,z.t);ctx.fillStyle=z.c==='poison'?'#7ee04a':'#ff6a20';ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,7);ctx.fill();ctx.globalAlpha=0.6*Math.min(1,z.t);ctx.lineWidth=0.5;ctx.strokeStyle=z.c==='poison'?'#c8ff9a':'#ffd060';ctx.stroke();ctx.globalAlpha=1}
- for(const f of S.fx){GTa(f.x??f.x1??W/2,f.y??f.y1??H/2);
+ for(const f of S.fx){GTa(f.x??f.x1??W/2,f.y??f.y1??H/2);if(f.k==='imp'){fxHit(f);continue}if(f.k==='ult'){fxUlt(f);continue}
   if(f.k==='star'){ctx.globalAlpha=Math.max(0,1-f.t/0.4);ctx.fillStyle='#ffe98a';const yy=f.y-12*(1-Math.min(1,f.t/0.15));ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?1:2.4;ctx.lineTo(f.x+Math.cos(a)*r,yy+Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.globalAlpha=1}
   if(f.k==='bolt'){ctx.strokeStyle=f.t<0.08?'#ffffff':f.c;ctx.globalAlpha=Math.max(0,1-f.t/0.2);ctx.lineWidth=0.75;ctx.beginPath();ctx.moveTo(f.x1,f.y1);const n=5;for(let i=1;i<n;i++){ctx.lineTo(f.x1+(f.x2-f.x1)*i/n+(Math.random()-.5)*5,f.y1+(f.y2-f.y1)*i/n+(Math.random()-.5)*5)}ctx.lineTo(f.x2,f.y2);ctx.stroke();ctx.globalAlpha=1}
   if(f.k==='boom'){const r=f.r*Math.min(1,f.t/0.12);ctx.globalAlpha=Math.max(0,1-f.t/0.4);ctx.fillStyle='#ff6a20';ctx.beginPath();ctx.arc(f.x,f.y,r,0,7);ctx.fill();ctx.fillStyle='#ffe060';ctx.beginPath();ctx.arc(f.x,f.y,r*0.6,0,7);ctx.fill();ctx.globalAlpha=1}
@@ -5446,7 +5523,7 @@ function previewRow(){
 const VER='26.12.24';
 const PATCH=[{v:'26.12.24',d:'2026.12.21',items:[
  '클로버 정원에 맞춰 메뉴와 전투 버튼을 꾸몄어요. 양쪽 도감에서 몬스터를 누르면 특성을 볼 수 있어요.',
- '고릴라·세이렌·풀용·태초 가오리 그림 추가. 아군 공격 방식과 사거리를 캐릭터 컨셉에 맞췄어요.',
+ '캐릭터 컨셉에 맞춘 공격·필살기 이펙트 추가(등급이 오를수록 화려). 공격 방식·사거리도 컨셉에 맞췄어요.',
  '수집 미션 개편(등급마다 하나만 성공, 보상↑), 태초 변신권은 초월 3종 모으면. 신화는 100G로 속성 변경 도전.',
  '속성은 4판씩 바뀌고 45~48라는 혼합이에요. 개인 미션 보스를 놓치면 생명 −5, 부대장은 −3이에요.',
  '수입↑·10라 보스↓·고수/헬 후반↑. 몹이 남으면 다음 라운드 대기, 자동합성은 못 깬 수집 종류 1마리 남겨요.'
