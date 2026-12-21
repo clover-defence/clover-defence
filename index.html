@@ -33,6 +33,10 @@ canvas{display:block;border:2px solid var(--edge);touch-action:none}
 #banner.top{place-items:start center;padding-top:46px}#banner.top span{font-size:22px;padding:6px 12px}
 #mvOk{position:absolute;z-index:4;transform:translate(-50%,-100%);min-width:56px;min-height:34px;padding:2px 10px;font:700 14px/1 Galmuri11,monospace;color:#1a140e;background:#ffd23f;border:3px solid #120b14;box-shadow:0 0 0 2px #ffd23f88,0 3px 0 #000;cursor:pointer}
 #mvOk[hidden]{display:none}
+#upPop{position:absolute;left:6px;right:6px;bottom:6px;z-index:5;background:#120b14ee;border:3px solid #b8883a;padding:6px;display:grid;gap:5px}#upPop[hidden]{display:none}
+#upPop .upT{font-size:13px;text-align:center;color:#ffe9b0}#upPop .upT small{color:#cdb99a;font-size:11px;margin-left:4px}
+#upPop .upR{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#upPop .upb{min-height:52px;font-size:15px;line-height:1.25}#upPop .upb small{display:block;font-size:11px}
+#upPop .upb[data-el="물"]{background:#1f5f86}#upPop .upb[data-el="불"]{background:#8a3a22}#upPop .upb[data-el="풀"]{background:#3f6e26}
 @keyframes pop{0%{opacity:0;transform:scale(.4)}12%{opacity:1;transform:scale(1.15)}22%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 #flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:#fff}
 #flash.on{animation:fl .5s ease-out}
@@ -137,6 +141,7 @@ canvas{border:2px solid #0a0806;box-shadow:0 0 0 2px #4a3a26,0 0 24px #000}
     <div id="flash"></div>
     <div id="banner"><span id="bannerT"></span></div>
     <button id="mvOk" hidden>확정</button>
+    <div id="upPop" hidden><div class="upT">속성 강화 <small>빛은 세 강화를 모두 받아요</small></div><div class="upR"><button class="b upb" data-el="물"></button><button class="b upb" data-el="불"></button><button class="b upb" data-el="풀"></button></div></div>
     <button id="skill" hidden style="display:none"><canvas id="skIco" width="28" height="28"></canvas><span id="skN">스킬</span><i id="skCd"></i></button>
     <button id="bag" hidden style="display:none">가방 <b id="bagN">0</b></button>
   </div>
@@ -144,7 +149,7 @@ canvas{border:2px solid #0a0806;box-shadow:0 0 0 2px #4a3a26,0 0 24px #000}
     <div id="info">타워를 누르면 정보가 보여요. 똑같은 타워 두 개를 차례로 누르면 합성!</div>
     <div class="row4">
       <button class="b" id="bSum">소환<small id="sumC">20G</small></button>
-      <button class="b" id="bUp">강화 <span id="upL">+0</span><small id="upC">40G · 90%</small></button>
+      <button class="b" id="bUp">강화 <span id="upL">+0</span><small id="upC">물·불·풀</small></button>
       <button class="b" id="bGam">도박<small>50G</small></button>
       <button class="b" id="bDrg">용<small id="drC">5:00</small></button>
       <button class="b" id="bNext">웨이브<small>시작</small></button>
@@ -405,11 +410,14 @@ function summonDragon(s){if(!canDragon(s))return false;const d=dSt(s);const n=d.
 function dragonKill(s,e){const d=dSt(s);d.alive=false;d.n++;const el=e.dragon;if(el==='elder'){d.elderT=120}else d.k[el]++;s.ev.push({k:'dragonkill',el});for(let i=0;i<1;i++)gainItem(s,makeItem(s,rollItemRar(s,1)))}
 function dk(s,el){return s.drg?s.drg.k[el]:0}
 function soulOn(s,el){return s.drg&&s.drg.soul===el&&s.drg.k[el]>=1&&s.drg.n>=3}
-function newGame(dif=2){return{dif,gr:BAL.gr+DIFF[dif].dg,hm:DIFF[dif].hm||1,endless:false,wave:0,gold:BAL.gold0,lives:DIFF[dif].lives,towers:[],enemies:[],shots:[],fx:[],texts:[],upLv:0,summons:0,bless:{},phase:'ready',breakT:0,spawnQ:[],spawnT:0,mod:MODS[0],ev:[],nid:1,kills:0,best:0,blessOffer:null,t:0,auto:[false,false,false,false,false,false],inv:[],hero:null,lootT:0,stopT:0,zones:[],cryT:0,galeT:0}}
+function newGame(dif=2){return{dif,gr:BAL.gr+DIFF[dif].dg,hm:DIFF[dif].hm||1,endless:false,wave:0,gold:BAL.gold0,lives:DIFF[dif].lives,towers:[],enemies:[],shots:[],fx:[],texts:[],upLv:0,upEl:{물:0,불:0,풀:0},summons:0,bless:{},phase:'ready',breakT:0,spawnQ:[],spawnT:0,mod:MODS[0],ev:[],nid:1,kills:0,best:0,blessOffer:null,t:0,auto:[false,false,false,false,false,false],inv:[],hero:null,lootT:0,stopT:0,zones:[],cryT:0,galeT:0}}
 function odds(s){return [79.89,16,3.5,0.5,0.1,0.01]}
 function sumCost(s){return BAL.sc}
-function upCost(s){return 40+30*s.upLv}
-function upChance(s){return Math.min(0.95,Math.max(0.25,0.9-0.08*s.upLv)+0.07*(s.bless.lucky7||0))}
+// 속성별 강화: 물·불·풀 각각 확률 없이 1단계씩. 빛은 세 강화 단계를 모두 더해서 받음
+const UP_EL=['물','불','풀'];
+function upLvOf(s,el){const u=s.upEl||{};return el==='빛'?(u.물||0)+(u.불||0)+(u.풀||0):(u[el]||0)}
+function upMul(s,el){return 1+0.15*upLvOf(s,el)}
+function upCost(s,el){return 40+30*((s.upEl||{})[el]||0)}
 function reCost(tw){return 10*(tw.rar+1)}
 function rollRar(s){const o=odds(s),tot=o.reduce((a,b)=>a+b);let x=rnd()*tot;for(let i=0;i<o.length;i++){x-=o[i];if(x<0)return i}return 0}
 function freeSlots(s){return SLOTS.filter(p=>!s.towers.some(t=>t.c===p.c&&t.r===p.r))}
@@ -450,12 +458,11 @@ function swapTower(s,a,c,r){const b=s.towers.find(t=>t.c===c&&t.r===r);if(!b||b=
 function moveTower(s,tw,c,r){if(s.towers.some(t=>t.c===c&&t.r===r))return false;tw.c=c;tw.r=r;tw.x=c*CS+8;tw.y=r*CS+8;return true}
 function sell(s,tw){if(tw.hero)return;if(tw.item){if(s.inv.length<8)s.inv.push(tw.item);else s.gold+=IRAR[tw.item.r].sell}s.towers=s.towers.filter(t=>t!==tw);s.gold+=RAR[tw.rar].sell;s.ev.push({k:'sell',tw})}
 function reroll(s,tw){if(tw.hero||tw.rar>=4||s.gold<reCost(tw))return false;s.gold-=reCost(tw);let id;do{id=drawFamily(tw.rar)}while(id===tw.family);setFamily(tw,id);tw.born=s.t;s.ev.push({k:'reroll',tw});return true}
-function upgrade(s){
- const c=upCost(s);if(s.gold<c)return null;s.gold-=c;
- const ch=upChance(s);let res;
- if(rnd()<ch){if(rnd()<0.1){s.upLv+=2;res='great'}else{s.upLv++;res='ok'}}
- else if(s.upLv>=4&&rnd()<0.3){s.upLv--;res='down'}else res='fail';
- s.ev.push({k:'upgrade',res});return res}
+function upgrade(s,el){
+ if(!UP_EL.includes(el))return null;if(!s.upEl)s.upEl={물:0,불:0,풀:0};
+ const c=upCost(s,el);if(s.gold<c)return null;s.gold-=c;
+ s.upEl[el]=(s.upEl[el]||0)+1;s.upLv=UP_EL.reduce((a,k)=>a+(s.upEl[k]||0),0);
+ s.ev.push({k:'upgrade',el,lv:s.upEl[el]});return s.upEl[el]}
 const GAMBLE=[0,10,25,50,80,130];
 function gamble(s){if(s.gold<50)return null;s.gold-=50;const r=ri(6);s.gold+=GAMBLE[r];s.ev.push({k:'gamble',r:r+1,g:GAMBLE[r]});return r+1}
 
@@ -463,7 +470,7 @@ function heroNeed(h){return Math.round(12*h.lvl*(1+0.15*h.lvl))}
 function pickHero(s,hid){const H=HEROES.find(h=>h.id===hid);const best=[[4,7],[4,8],[2,4],[4,4],[6,4]];let p=null;for(const [c,r] of best){if(!s.towers.some(t=>t.c===c&&t.r===r)){p={c,r};break}}if(!p)p=freeSlots(s)[0];
  const tw={id:s.nid++,c:p.c,r:p.r,x:p.c*CS+8,y:p.r*CS+8,t:0,rar:0,hero:true,hid,lvl:1,xp:0,skCd:H.cd*0.5,cd:0.3,born:s.t,item:null};s.towers.push(tw);s.hero=tw;return tw}
 function heroXp(s,n){const h=s.hero;if(!h||h.lvl>=15)return;h.xp+=n*BAL.xp;while(h.lvl<15&&h.xp>=heroNeed(h)){h.xp-=heroNeed(h);h.lvl++;s.ev.push({k:'lvl',lvl:h.lvl})}}
-function heroStats(s){const h=s.hero,H=HEROES.find(x=>x.id===h.hid);return{dmg:H.dmg*(1+0.4*(h.lvl-1))*(1+0.15*s.upLv),H}}
+function heroStats(s){const h=s.hero,H=HEROES.find(x=>x.id===h.hid);return{dmg:H.dmg*(1+0.4*(h.lvl-1))*upMul(s,towerElement(h)),H}}
 function castSkill(s){const h=s.hero;if(!h||h.skCd>0||s.phase!=='wave')return false;const {dmg,H}=heroStats(s);h.skCd=H.cd;
  const attackEl=towerElement(h),hurt=elementalHit(attackEl);
  if(H.id==='paladin'){for(const e of s.enemies)hurt(s,e,dmg*6);s.fx.push({k:'flash',c:'#fff6b0',t:0})}
@@ -482,7 +489,7 @@ function tStats(s,tw){
   const hid=s.hero&&s.hero.hid;
   if(hid==='paladin'&&Math.abs(s.hero.c-tw.c)<=1&&Math.abs(s.hero.r-tw.r)<=1)dmg*=1.15}
  {const bf=buffOf(s,tw);dmg*=bf.d*(1+0.06*dk(s,'fire'));rate*=bf.r*(1+0.06*dk(s,'wind'));if(soulOn(s,'wind'))range+=CS}
- dmg*=(1+0.15*s.upLv)*(1+0.12*(s.bless.rage||0))*(1+(it.atk||0)/100);
+ dmg*=upMul(s,towerElement(tw))*(1+0.12*(s.bless.rage||0))*(1+(it.atk||0)/100);
  rate*=(1+0.1*(s.bless.haste||0))*(1+(it.spd||0)/100);
  range*=(1+0.1*(s.bless.lens||0))*(1+(it.rng||0)/100);
  return{dmg,rate,range,it}}
@@ -557,7 +564,7 @@ function towerFire(s,tw,st,tgt){
  let mult=1,txt=null;
  if(T.id==='dice'){const r=ri(6)+1;mult=r===6?12:r;if(r===6)txt='x12!'}
  s.shots.push({x:tw.x,y:tw.y-4,tgt,tx:tgt.x,ty:tgt.y,element:towerElement(tw),ty_:T.id,rar:tw.rar,dmg:st.dmg*mult,txt,it:st.it,sp:T.id==='arrow'?200:T.id==='stone'?120:150})}
-function dotOf(s,base,rar){return base*RAR[rar].mul*(1+0.15*s.upLv)*(1+0.12*(s.bless.rage||0))}
+function dotOf(s,base,rar,el){return base*RAR[rar].mul*upMul(s,el)*(1+0.12*(s.bless.rage||0))}
 function shotHit(s,sh){
  const attackEl=sh.element||ELEMENTS[sh.ty_],hurt=elementalHit(attackEl);
  const e=sh.tgt;
@@ -575,7 +582,7 @@ function shotHit(s,sh){
  if(sh.it&&sh.it.echo&&!e.dead&&rnd()<sh.it.echo/100){hurt(s,e,dm,sh.it,mg);s.texts.push({x:e.x+4,y:e.y-6,t:'메아리',c:'#ff8a20',life:0.5})}
  if(!e.dead){
   if(T.id==='water'&&sh.rar>=2){const a=Math.min(0.6,T.slow+0.05*sh.rar)*(e.boss?0.5:1);e.slowA=Math.max(a,e.slowT>0?e.slowA:0);e.slowT=Math.max(e.slowT,1.6+0.3*sh.rar);e.wetT=3}
-  if(T.id==='wood'&&sh.rar>=2){const dd=dotOf(s,T.dot,sh.rar);e.dotD=Math.max(dd*elementRate(attackEl,e),e.dotT>0?e.dotD:0);e.dotT=3;e.vineT=3}
+  if(T.id==='wood'&&sh.rar>=2){const dd=dotOf(s,T.dot,sh.rar,attackEl);e.dotD=Math.max(dd*elementRate(attackEl,e),e.dotT>0?e.dotD:0);e.dotT=3;e.vineT=3}
   if(T.id==='stone'&&sh.rar>=2&&rnd()<T.stun+0.05*sh.rar){e.stunT=Math.max(e.stunT,e.boss?0.2+0.05*sh.rar:0.6+0.15*sh.rar);s.texts.push({x:e.x,y:e.y-8,t:'기절',c:'#e8e0d0',life:0.5})}}
  s.ev.push({k:'hit',ty:T.id,crit:!!sh.txt});
  s.fx.push({k:'spark',x:sh.x,y:sh.y,t:0,c:T.id})}
@@ -4652,8 +4659,7 @@ function handleEvents(){
    if(r>=2){banner(RAR[r].name+' · '+towerName(e.tw),RAR[r].col,true);if(r>=4)flash(RAR[r].col);shake=r*0.12;tune(r===2?[523,659,784,1047]:r===3?[523,659,784,1047,1319,1568]:[392,523,659,784,1047,1319,1568,2093],r===4?0.06:0.07)}
    else if(r===1){tune([660,880]);}else beep(e.k==='merge'?520:440,0.06)
    if(e.k==='merge'&&r<2)beep(300,0.12,'square',0.04,900)}
-  if(e.k==='upgrade'){const m={ok:['강화 성공!','#4fa3ff'],great:['대성공! +2','#ffd23f'],fail:['강화 실패…','#b9a7b4'],down:['파괴! 단계 하락','#ff4d6d']}[e.res];
-   banner(m[0],m[1]);if(e.res==='ok')tune([523,784]);else if(e.res==='great'){tune([523,659,784,1047,1319]);flash('#ffd23f')}else if(e.res==='down'){beep(200,0.4,'sawtooth',0.05,60);shake=0.3}else beep(180,0.25,'square',0.04,90)}
+  if(e.k==='upgrade'){banner(e.el+' 강화 +'+e.lv,EL_COLOR[e.el],true);tune([523,784])}
   if(e.k==='gamble'){const big=e.r===6;banner('주사위 '+e.r+' · '+(e.g?'+'+e.g+'G':'꽝'),big?'#ffd23f':e.r<=2?'#b9a7b4':'#f6ecd9');if(big){flash('#ffd23f');tune([784,988,1175,1568])}else if(e.r<=2)beep(150,0.25);else tune([523,659])}
   if(e.k==='captain'){banner(e.el+' 속성 부대장 출현!', '#ffcd63');tune([330,440,660])}
   if(e.k==='wave'){if(S.endless&&e.w>rec.best){rec.best=e.w;saveRec()}checkpoint=snap();checkpoint.wave=S.wave-1;checkpoint.phase='break';toast('['+waveElement(e.w)+'] '+(e.boss?'웨이브 '+e.w+' · '+e.mod.name+' 출현! '+e.mod.txt:'웨이브 '+e.w+(e.w%10===5?' · 부대장 등장 예정':'')+' · '+e.mod.name+': '+e.mod.txt));if(e.boss)banner(e.mod.name,'#ff4d6d');if(e.boss){tune([196,185,175,165],0.15,'sawtooth',0.05);shake=0.4}else beep(330,0.12)}
@@ -4684,7 +4690,8 @@ function ui(){
  $('wv').textContent=S.endless?'∞ '+S.wave:S.wave+'/'+MAXW;$('lv').textContent=S.lives;$('gl').textContent=S.gold;
  const sc=sumCost(S),fs=freeSlots(S).length;$('sumC').textContent=fs?sc+'G':'자리 없음';$('bSum').disabled=S.gold<sc||!fs||S.phase==='over'||S.phase==='win';if($('bSum').disabled)sumArm=false;$('bSum').classList.toggle('arm',sumArm);
  $('bagN').textContent=S.inv.length;skillUI();
- $('upL').textContent='+'+S.upLv;$('upC').textContent=upCost(S)+'G · '+Math.round(upChance(S)*100)+'%';$('bUp').disabled=S.gold<upCost(S);
+ {const u=S.upEl||{};$('upL').textContent='';$('upC').textContent='물'+(u.물||0)+' 불'+(u.불||0)+' 풀'+(u.풀||0);$('bUp').disabled=false;$('bUp').classList.toggle('on',!$('upPop').hidden);
+ document.querySelectorAll('#upPop .upb').forEach(b=>{const el=b.dataset.el,c=upCost(S,el),lb=el+' +'+(u[el]||0);if(b.dataset.k!==lb+c+(S.gold<c)){b.dataset.k=lb+c+(S.gold<c);b.innerHTML=lb+'<small>'+c+'G</small>';b.disabled=S.gold<c}})}
  $('bGam').disabled=S.gold<50;
  {const d=dSt(S),b=$('bDrg');const cd=Math.max(0,Math.ceil(d.cd));b.disabled=!canDragon(S);b.classList.toggle('rdy',!b.disabled);$('drC').textContent=d.alive?'전투 중':cd>0?Math.floor(cd/60)+':'+String(cd%60).padStart(2,'0'):S.bossR?'보스전':S.phase==='wave'?'소환!':'대기';b.firstChild.textContent=d.n>=6?'장로용':'용'}
  if(sel&&!S.towers.includes(sel))sel=null;if(!sel){pendMove=null;moveArm=false}
@@ -4835,7 +4842,7 @@ cv.addEventListener('pointerup',ptrEnd);cv.addEventListener('pointercancel',ptrE
 cv.addEventListener('wheel',ev=>{if(CAM.lock)return;ev.preventDefault();const p=scr2w(ev);camZoomAt(CAM.z*(ev.deltaY<0?1.15:1/1.15),p.x,p.y)},{passive:false});
 $('camFit').onclick=()=>{if(CAM.z>1.02){CAM.z=1;CAM.x=0;CAM.y=0}else camDefault();fit();beep(600,0.03)};
 $('camLock').onclick=()=>{CAM.lock=!CAM.lock;$('camLock').classList.toggle('on',CAM.lock);$('camLock').textContent=CAM.lock?'고정됨':'시점 고정';beep(CAM.lock?700:500,0.03)};
-function tapAt(x,y){const c=Math.floor(x/CS),rr=Math.floor(y/CS);
+function tapAt(x,y){if(!$('upPop').hidden){$('upPop').hidden=true;ui();return}const c=Math.floor(x/CS),rr=Math.floor(y/CS);
  const tw=S.towers.find(t=>t.c===c&&t.r===rr);
  if(sel&&(sel.mv??1)>0&&MAP[rr]&&MAP[rr][c]==='o'&&tw!==sel&&!canPair(sel,tw)){if(!tw||!(pendMove&&pendMove.c===c&&pendMove.r===rr)){pendMove={c,r:rr};beep(600,0.03);ui();return}}
  pendMove=null;
@@ -4847,7 +4854,9 @@ function tapAt(x,y){const c=Math.floor(x/CS),rr=Math.floor(y/CS);
  else sel=null;
  ui()}
 $('bSum').onclick=()=>{sel=null;moveArm=false;if(sumArm){const cs=centerSlot(S);const n=cs?summon(S,null,cs):null;beep(n?820:200,0.04);if(S.gold<sumCost(S)||!freeSlots(S).length)sumArm=false}else{sumArm=true;beep(820,0.04)}ui()};
-$('bUp').onclick=()=>{upgrade(S);ui()};
+// 강화 버튼: 물·불·풀 강화 창을 열고 닫음. 창은 다시 누르거나 맵을 누르면 닫힘
+$('bUp').onclick=()=>{$('upPop').hidden=!$('upPop').hidden;ui()};
+document.querySelectorAll('#upPop .upb').forEach(b=>b.onclick=ev=>{ev.stopPropagation();upgrade(S,b.dataset.el);ui()});
 $('bGam').onclick=()=>{gamble(S);ui()};
 $('bMerge').onclick=()=>{if(!sel)return;const p=pairOf(S,sel);if(p)sel=merge(S,p,sel);ui()};
 $('bRe').onclick=()=>{if(sel)reroll(S,sel);ui()};
@@ -4960,9 +4969,9 @@ const VER='26.12.23';
 const PATCH=[{v:'26.12.23',d:'2026.12.21',items:[
  '새 맵 "네 잎 클로버 정원"과 물·불·풀·빛 몬스터 128종, 태초 등급이 생겼어요.',
  '진화할수록 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월 둘은 랜덤 태초가 돼요.',
- '끝자리 5는 부대장, 9는 암속성 무리, 0은 암속성 보스예요.',
+ '강화는 실패 없이 물·불·풀 속성별로 올려요. 빛 속성은 세 강화를 모두 받아요.',
  '소환 두 번·합성 결과는 맵 가운데 빈 자리부터 채워요. 게임 용량도 줄여 더 빨리 열려요.',
- '헬 난이도를 클리어하면 51웨이브부터 무한 모드에 도전할 수 있어요.'
+ '끝자리 5는 부대장, 9·0은 암속성이 나와요. 헬을 깨면 무한 모드가 열려요.'
 ]},{v:'26.12.21',d:'2026.12.21',items:[
  '맵에 원근이 들어가 시안처럼 입체감이 생겼어요. 위쪽은 멀리, 아래쪽은 가까이 보여요.',
  '캐릭터와 몹도 위쪽에 있으면 작게, 아래쪽에 있으면 크게 보여요.',
@@ -5107,7 +5116,7 @@ function showOdds(){const m=document.createElement('div');m.id='pn';const b=docu
  const o=odds(S),tot=o.reduce((a,c)=>a+c);
  sec('소환 등급 (지금 기준)',RAR.map((r,i)=>r.name+' '+pc((o[i]||0)/tot)).concat(['일반~영웅은 각 21종, 전설~초월은 각 18종 중 균등 추첨','비용: '+BAL.sc+'G 고정']));
  sec('진화와 합성',['일반 → 희귀 → 영웅, 전설 → 신화 → 초월은 같은 종류와 등급 2마리로 진화해요.','영웅 2마리는 종류와 무관하게 전설 18종 중 하나로, 초월 2마리는 태초 11종 중 하나로 합성돼요.','태초는 물·불·풀 각 30%, 빛 10%예요. 같은 태초도 여러 마리 보유할 수 있어요.','물·불·풀은 도감 순서로 60% / 30% / 10%, 빛은 80% / 20%예요.']);
- sec('강화 (지금 +'+S.upLv+')',['비용 '+upCost(S)+'G, 성공 '+pc(upChance(S)),'성공하면 10% 확률로 대성공 (+2)','실패 시 +4 이상이면 30% 확률로 1단계 하락','강화 1단계마다 모든 피해 +15%']);
+ sec('속성 강화 (물 +'+upLvOf(S,'물')+' · 불 +'+upLvOf(S,'불')+' · 풀 +'+upLvOf(S,'풀')+')',['물·불·풀을 따로 강화해요. 실패 없이 누를 때마다 1단계씩 올라요','비용: 물 '+upCost(S,'물')+'G · 불 '+upCost(S,'불')+'G · 풀 '+upCost(S,'풀')+'G (단계마다 +30G)','1단계마다 그 속성 아군 피해 +15%','빛 속성은 세 강화를 모두 더해서 받아요 (지금 +'+upLvOf(S,'빛')+')']);
  sec('도박 (50G)',GAMBLE.map((g,i)=>'주사위 '+(i+1)+' (16.7%): '+g+'G 돌려받음').concat(['평균 '+Math.round(GAMBLE.reduce((a,c)=>a+c)/6*10)/10+'G']));
  const iw=IRAR.reduce((a,c)=>a+c.w,0);
  sec('적과 보상',['끝자리 5는 중간에 부대장 1마리 추가 (체력 5배, 통과 시 생명 -2), 9는 암속성 무리예요','10라운드마다 보스: 남은 적은 사라지고 보스만 나와요. 보스가 끝까지 가면 생명 -'+BAL.bl+', 50라운드 마왕이 끝까지 가면 패배','3라운드부터 적의 45%가 특수형: 이속형(3라~, 체력 60%, 속도 1.6배), 재생형(5라~, 초당 4% 회복), 쉴드형(7라~, 체력 50% 보호막, 관통 공격은 보호막에 1.5배), 철갑형(9라~, 방어력)','3라운드부터 일반 라운드에 30% 확률로 황금 적 등장','라운드가 끝나면 '+BAL.waveG+'G + 라운드×2G','라운드 특성 '+(MODS.length-1)+'종 중 무작위 (1~2라운드는 평범)']);
@@ -5120,7 +5129,7 @@ function dbgMyth(){S=newGame();S.gold=5000;S.wave=31;freeSlots(S).slice(0,18).fo
 function startScreen(){
  card.innerHTML='<h1>운빨 디펜스</h1><h2 style="margin-top:-4px;color:#ff6b4a">마왕의 침공</h2><div class="ver">v'+VER+' · <a href="#" id="pnL">패치노트</a> · <a href="#" id="dexLink">진화 도감</a></div><p>몬스터 128종 · 7단계 진화<br>헬 난이도 클리어 후 무한 모드에 도전하세요.</p>';
  $('dexLink').onclick=e=>{e.preventDefault();showBeasts()};card.append(previewRow());
- const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 무작위 전설, 초월 2마리는 무작위 태초가 돼요. 종류가 달라도 돼요.</li><li>끝자리 5는 부대장, 9는 암속성 무리, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 확률로 모든 타워 피해 +15%, <b>주사위 도박</b>은 50G를 걸고 0~130G.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>용</b>: 5분마다 용 소환 버튼이 켜져요. 잡으면 속성 버프가 쌓이고, 3번째부터는 한 속성으로 고정되며 속성 보너스가 붙어요. 7번째부터는 장로용(2분 처형 버프).</li></ul></details>';card.append(p);
+ const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 무작위 전설, 초월 2마리는 무작위 태초가 돼요. 종류가 달라도 돼요.</li><li>끝자리 5는 부대장, 9는 암속성 무리, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화를 모두 받음),<b>주사위 도박</b>은 50G를 걸고 0~130G.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>용</b>: 5분마다 용 소환 버튼이 켜져요. 잡으면 속성 버프가 쌓이고, 3번째부터는 한 속성으로 고정되며 속성 보너스가 붙어요. 7번째부터는 장로용(2분 처형 버프).</li></ul></details>';card.append(p);
  $('pnL').onclick=e=>{e.preventDefault();showPatch(true)};showPatch(false);
  card.querySelectorAll('.dif').forEach(b=>b.onclick=()=>{selDif=+b.dataset.d;$('go').click()});
  ov.classList.add('on');$('go').onclick=()=>{clearSave();resumeData=null;S=newGame(selDif);loadAuto();ov.classList.remove('on');beep(660,0.06);try{AC&&AC.resume()}catch(e){}ui()};
@@ -5164,7 +5173,7 @@ function endScreen(win){
  clearSave();if(!S.endless){rec.plays++;if(win)rec.wins++}rec.best=Math.max(rec.best,S.wave);saveRec();
  const canEndless=win&&S.dif===3; // 무한 모드는 헬 난이도 클리어 때만
  card.innerHTML=(win?'<h1>마왕 격파!</h1><p>50웨이브 클리어 · 승리 기록 완료</p>'+(canEndless?'<p>현재 배치와 생명, 골드로 계속 싸울 수 있어요.<br>무한 모드는 적 체력이 웨이브마다 8%씩 늘어요.</p><button class="b go" id="endlessGo">∞ 무한 모드 · 51웨이브 시작</button>':'<p style="color:var(--dim)">무한 모드는 헬 난이도를 클리어하면 열려요.</p>'):S.endless?'<h2>무한 모드 종료</h2><p>∞ '+S.wave+'웨이브 도달 · 50웨이브 승리는 유지돼요.</p>':'<h2>성채 함락</h2><p>웨이브 '+S.wave+'에서 무너졌어요.</p>')+
- '<p>최고 등급: <b style="color:'+RAR[S.best].col+'">'+RAR[S.best].name+'</b> · 처치 '+S.kills+' · 강화 +'+S.upLv+'</p><button class="b go" id="again">다시 하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div>';
+ '<p>최고 등급: <b style="color:'+RAR[S.best].col+'">'+RAR[S.best].name+'</b> · 처치 '+S.kills+' · 강화 물+'+upLvOf(S,'물')+' 불+'+upLvOf(S,'불')+' 풀+'+upLvOf(S,'풀')+'</p><button class="b go" id="again">다시 하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div>';
  ov.classList.add('on');if(win)tune([523,659,784,1047,784,1047,1319,1568],0.1);else tune([392,330,262,196],0.18,'triangle',0.06);
  if(canEndless)$('endlessGo').onclick=()=>{
   if(S.phase!=='win'||S.endless||S.dif!==3)return;
@@ -5175,8 +5184,8 @@ function endScreen(win){
  $('again').onclick=()=>{clearSave();S=newGame(S.dif);loadAuto();sel=null;checkpoint=null;ov.classList.remove('on');ui()}}
 
 /* ---------- hot reload state ---------- */
-function snap(){return{endless:S.endless,autoSkip:S.autoSkip,offer:S.phase==='bless'&&S.blessOffer?S.blessOffer.map(b=>b.id):null,wave:S.phase==='wave'?S.wave-1:S.wave,gold:S.gold,lives:S.lives,upLv:S.upLv,summons:S.summons,bless:S.bless,best:S.best,kills:S.kills,towers:S.towers.filter(t=>!t.hero).map(t=>[t.c,t.r,t.t,t.rar,t.item||null,t.m||null,t.mv??1,t.family]),hero:S.hero?{c:S.hero.c,r:S.hero.r,hid:S.hero.hid,lvl:S.hero.lvl,xp:S.hero.xp,item:S.hero.item||null}:null,inv:S.inv,nid:S.nid,phase:S.phase,dif:S.dif,drg:S.drg?{...S.drg,alive:false}:null}}
-function restore(d){if(!d||!d.towers)return;S=newGame(d.dif??2);if(d.drg)S.drg={...d.drg,alive:false};Object.assign(S,{endless:!!d.endless,autoSkip:d.autoSkip,wave:d.wave,gold:d.gold,lives:d.lives,upLv:d.upLv,dif:d.dif??2,gr:BAL.gr+DIFF[d.dif??2].dg,summons:d.summons,bless:d.bless||{},best:d.best||0,kills:d.kills||0});
+function snap(){return{endless:S.endless,autoSkip:S.autoSkip,offer:S.phase==='bless'&&S.blessOffer?S.blessOffer.map(b=>b.id):null,wave:S.phase==='wave'?S.wave-1:S.wave,gold:S.gold,lives:S.lives,upLv:S.upLv,upEl:S.upEl,summons:S.summons,bless:S.bless,best:S.best,kills:S.kills,towers:S.towers.filter(t=>!t.hero).map(t=>[t.c,t.r,t.t,t.rar,t.item||null,t.m||null,t.mv??1,t.family]),hero:S.hero?{c:S.hero.c,r:S.hero.r,hid:S.hero.hid,lvl:S.hero.lvl,xp:S.hero.xp,item:S.hero.item||null}:null,inv:S.inv,nid:S.nid,phase:S.phase,dif:S.dif,drg:S.drg?{...S.drg,alive:false}:null}}
+function restore(d){if(!d||!d.towers)return;S=newGame(d.dif??2);if(d.drg)S.drg={...d.drg,alive:false};Object.assign(S,{endless:!!d.endless,autoSkip:d.autoSkip,wave:d.wave,gold:d.gold,lives:d.lives,upLv:d.upLv,upEl:d.upEl||{물:0,불:0,풀:0},dif:d.dif??2,gr:BAL.gr+DIFF[d.dif??2].dg,summons:d.summons,bless:d.bless||{},best:d.best||0,kills:d.kills||0});
  d.towers.filter(([c,r])=>MAP[r]&&MAP[r][c]==='o').forEach(([c,r,t,rar,it,m,mv,family])=>{const tw=addTower(S,c,r,t,rar,family);tw.mv=mv??1});S.inv=[];S.nid=Math.max(S.nid,d.nid||0);
  if(d.hero){const h=pickHero(S,d.hero.hid);moveTower(S,h,d.hero.c,d.hero.r);h.lvl=d.hero.lvl;h.xp=d.hero.xp;h.item=d.hero.item}S.phase=d.phase==='ready'?'ready':(d.phase==='over'||d.phase==='win')?d.phase:'break';S.breakT=BAL.brk;S.ev=[];
  if(d.offer&&d.offer.length===3){S.blessOffer=d.offer.map(id=>BLESS.find(b=>b.id===id)).filter(Boolean);if(S.blessOffer.length===3)S.phase='bless'}}
