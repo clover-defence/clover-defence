@@ -865,7 +865,7 @@ function update(s,dt){
   s.enemies=s.enemies.filter(e=>!e.dead);
   s.roundT-=dt;
   if(s.bossR){if(!s.spawnQ.length&&!s.enemies.some(e=>e.boss&&!e.mission)){if(s.bossLeak&&s.wave===MAXW){s.lives=0;s.phase='over';s.ev.push({k:'over'});return}s.bossLeak=false;s.enemies=[];endWave(s)}}
-  else if(s.roundT<=0||(!s.spawnQ.length&&!s.enemies.length&&s.autoSkip)){endWave(s)}}
+  else if((s.roundT<=0&&!s.spawnQ.length&&!s.enemies.some(e=>!e.mission))||(!s.spawnQ.length&&!s.enemies.length&&s.autoSkip)){endWave(s)}} // 필드에 몹(미션 보스 제외)이 남아 있으면 1분이 지나도 다음 라운드로 안 넘어감
  for(const f of s.fx)f.t+=dt;s.fx=s.fx.filter(f=>f.t<0.4);
  for(const t of s.texts)t.life-=dt;s.texts=s.texts.filter(t=>t.life>0)}
 //#LOGIC_END
