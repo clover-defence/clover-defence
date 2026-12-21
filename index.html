@@ -257,6 +257,7 @@ families('불','화산의군주 불멸의태양조 종말의화룡',['ignis','so
 families('풀','원시림의군주 생명의모신 태초의세계수',['ragna','verdant','morgul']);
 families('빛','천상의수호신 창세의신룡',['aegis','eluna']);
 // 빠진 계열: 꽃이빨(풀 전설, 35)은 태초 계열과 안 맞아 더 이상 나오지 않음(옛 저장분은 그대로 동작)
+const LOWFX=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches; // 휴대폰: 효과 가볍게
 const RETIRED=new Set([21,35]); // 21 세이렌 줄(빙룡 자리, 팀 버프): 그림 나오면 여기서 빼기 / 35 꽃이빨(고릴라 줄 예정)
 // 태초 변신 확률(같은 속성 안에서)
 const PRIMAL_W={39:10,40:60,41:30,42:60,43:30,44:10,45:60,46:30,47:10,48:80,49:20};
@@ -690,7 +691,7 @@ function update(s,dt){
     if(s.lives<=0){s.lives=0;s.phase='over';s.ev.push({k:'over'});return}}}
   s.gearT=(s.gearT||0)-dt;if(s.gearT<=0){s.gearT=1;autoGear(s)}
   for(const z of s.zones){z.t-=dt;for(const e of s.enemies)if(!e.dead&&inR(e,z.x,z.y,z.r)){hurt(s,e,z.dps*dt,null,true,elementRate(z.element,e));if(z.c==='poison')e.shredT=Math.max(e.shredT||0,0.5)}}s.zones=s.zones.filter(z=>z.t>0);
-  for(const tw of s.towers){if(tw.rar>=3&&!tw.hero){tw.skCd=(tw.skCd??3)-dt;if(tw.skCd<=0&&s.enemies.length)(tw.m?castMyth:castUnique)(s,tw)}tw.cd-=dt;if(tw.cd>0)continue;const st=tStats(s,tw);
+  for(const tw of s.towers){if(tw.rar>=3&&!tw.hero){tw.skCd=(tw.skCd??3)-dt;if(tw.skCd<=0&&s.enemies.length&&!(tw.m?castMyth:castUnique)(s,tw))tw.skCd=0.15}tw.cd-=dt;if(tw.cd>0)continue;const st=tStats(s,tw);
    const area=attackOval(tw,st.range);let tgt=null,bd=-1;
    for(const e of s.enemies){if(!e.dead&&e.d>bd&&inOval(e,area)){bd=e.d;tgt=e}}
    if(tgt){towerFire(s,tw,st,tgt);tw.cd=1/st.rate;if(tw.reload){tw.cd+=tw.reload;tw.reload=0}tw.shot=s.t;tw.ax=tgt.x-tw.x;tw.ay=tgt.y-tw.y;if(st.it.echo&&tw.t===3&&!tw.hero&&rnd()<st.it.echo/100)towerFire(s,tw,st,tgt);tw.dir=((Math.round(Math.atan2(tw.ay,tw.ax)/(Math.PI/4))%8)+8)%8}else tw.cd=0.05}
@@ -4861,8 +4862,8 @@ function draw(){
    // 발밑 빛 고리
    ctx.globalAlpha=0.55+0.35*pul;ctx.strokeStyle=R.col;ctx.lineWidth=0.9;ctx.beginPath();ctx.ellipse(px+8,py+13,7+pul*0.8,2.8+pul*0.3,0,0,7);ctx.stroke();ctx.restore()}
   const auraFront=()=>{if(tw.hero||tw.rar<4)return;const z=allyScale(tw),h=15*z,cx=px+8+lx;
-   ctx.save();ctx.globalCompositeOperation='lighter';const n=tw.rar===4?6:tw.rar===5?9:12;for(let i=0;i<n;i++){const ph=(t*0.55+i/n+tw.id*0.13)%1,ang=i*2.4+tw.id,x=cx+Math.cos(ang)*h*0.5*(1-ph*0.35),y=py+13-ph*h*1.2;
-    ctx.globalAlpha=Math.sin(ph*Math.PI);ctx.fillStyle=i%3?R.col:'#ffffff';const sz=1.1+0.9*(1-ph);ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=3;ctx.beginPath();ctx.arc(x,y,sz/2,0,7);ctx.fill()}ctx.restore()}
+   ctx.save();ctx.globalCompositeOperation='lighter';const n=LOWFX?3:tw.rar===4?6:tw.rar===5?9:12;for(let i=0;i<n;i++){const ph=(t*0.55+i/n+tw.id*0.13)%1,ang=i*2.4+tw.id,x=cx+Math.cos(ang)*h*0.5*(1-ph*0.35),y=py+13-ph*h*1.2;
+    ctx.globalAlpha=Math.sin(ph*Math.PI);ctx.fillStyle=i%3?R.col:'#ffffff';const sz=1.1+0.9*(1-ph);if(!LOWFX){ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=3}ctx.beginPath();ctx.arc(x,y,sz/2,0,7);ctx.fill()}ctx.restore()}
   const dv=DIR8[tw.dir??1];let spr=tw.hero?HSPR[tw.hid][atk?1:f]:(tw.m&&MSPR[tw.m]?MSPR[tw.m]:TSPR[TYPES[tw.t].id])[dv[0]][atk?1:f];if(born<0.25)spr=wht(spr);
   const fc=dv[1];const tid=tw.m?'my_'+tw.m:TYPES[tw.t].id;const beast=!tw.hero&&beastSprite(tw),ns=!tw.hero&&(beast||NSP[tid]);if(ns){const sdx=QCO*(tw.ax||1)-QSI*(tw.ay||0);const sh=S.t-(tw.shot??-9);let im=beast||(sh>=0&&sh<0.15&&NSP[tid+'_a2'])||(sh>=0.15&&sh<0.28&&NSP[tid+'_a1'])||ns;if(born<0.25)im=wht(ns);ctx.save();ctx.translate(px+8+lx,py+13+ly+kick);ctx.scale(sdx<0?-1:1,sy);{const z=allyScale(tw);ctx.scale(z,z)}ctx.drawImage(im,-im.dw/2,-im.dh,im.dw,im.dh);ctx.restore()}else{ctx.save();ctx.translate(px+8+lx,py+12.5+ly+kick);ctx.scale(tw.hero?((tw.ax||1)<0?-1:1):fc,sy);{const z=allyScale(tw);ctx.scale(z,z)}ctx.drawImage(spr,-8,-15.5,16,16);ctx.restore()}
   auraFront();
@@ -5320,7 +5321,8 @@ window.claude?.hot?.snapshot?.(snap);
 
 let checkpoint=null,paused=false,saveT=0;const SKEY='unbbal-evo-1-clover';
 function curSave(){if(S.phase==='over'||S.phase==='win')return null;if(S.phase==='wave')return checkpoint;if(S.phase==='ready'&&!S.towers.length&&S.wave===0)return null;return snap()}
-function saveGame(){try{const d=curSave();if(d)localStorage.setItem(SKEY,JSON.stringify(d))}catch(e){}}
+let lastSaved=null; // 웨이브 중엔 같은 체크포인트라 다시 저장하지 않음(휴대폰 끊김 줄이기)
+function saveGame(force){try{const d=curSave();if(!d||(!force&&d===lastSaved&&S.phase==='wave'))return;localStorage.setItem(SKEY,JSON.stringify(d));lastSaved=d}catch(e){}}
 function loadSave(){try{return JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){return null}}
 function clearSave(){try{localStorage.removeItem(SKEY)}catch(e){}}
 function pauseScreen(){paused=true;saveGame();
