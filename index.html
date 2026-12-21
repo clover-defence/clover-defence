@@ -259,7 +259,7 @@ families('빛','천상의수호신 창세의신룡',['aegis','eluna']);
 // 빠진 계열: 꽃이빨(풀 전설, 35)은 태초 계열과 안 맞아 더 이상 나오지 않음(옛 저장분은 그대로 동작)
 const RETIRED=new Set([21,35]); // 21 빙룡(설원의왕과 겹침), 35 꽃이빨
 // 태초 변신 확률(같은 속성 안에서)
-const PRIMAL_W={39:60,40:30,41:10,42:60,43:30,44:10,45:60,46:30,47:10,48:80,49:20};
+const PRIMAL_W={39:10,40:60,41:30,42:60,43:30,44:10,45:60,46:30,47:10,48:80,49:20};
 const PRIMAL_DMG={41:0.5,43:0.5,46:0.5,48:0.4}; // 메즈 특화 태초는 피해 절반, 대신 기절·감속이 강함
 function primalPick(el){const fs=[];for(let f=39;f<BEASTS.length;f++)if(BEASTS[f].el===el&&!RETIRED.has(f))fs.push(f);if(!fs.length)return null;let r=rnd()*fs.reduce((a,f)=>a+(PRIMAL_W[f]||1),0);for(const f of fs){r-=PRIMAL_W[f]||1;if(r<0)return f}return fs[fs.length-1]}
 function drawFamily(r){
