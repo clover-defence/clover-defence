@@ -327,12 +327,14 @@ const MY={};MYTH.forEach(m=>MY[m.id]=m);
 const ELEMENTS={arrow:'풀',fire:'불',water:'물',bolt:'불',wood:'풀',stone:'풀',dice:'물',
  kairen:'빛',eluna:'빛',paladin:'빛',archmage:'불',ranger:'풀',chrono:'물',rogue:'물'};
 const STRONG={불:'풀',풀:'물',물:'불'};
-const EL_COLOR={불:'#ff8461',물:'#68d6ff',풀:'#abed6a',암:'#da9aff',빛:'#ffe979'};
+const EL_COLOR={불:'#ff8461',물:'#68d6ff',풀:'#abed6a',암:'#da9aff',빛:'#ffe979',혼합:'#ffd23f'};
 function towerElement(tw){
  if(tw.hero)return ELEMENTS[tw.hid];
  return BEASTS[tw.family].el;
 }
-function waveElement(w){return w%10===0||w%10===9?'암':['불','풀','물'][(w-1)%3]}
+// 웨이브 속성: 9·0은 암. 나머지는 불4→풀4→물4 묶음(44라까지), 45~48라는 세 속성 혼합
+function waveElement(w){const v=(w-1)%50+1;if(v%10===0||v%10===9)return'암';if(v>=45&&v<=48)return'혼합';const k=(v-1)-2*Math.floor((v-1)/10);return['불','풀','물'][Math.floor(k/4)%3]}
+function enemyElement(w){const el=waveElement(w);return el==='혼합'?pick(['불','풀','물']):el}
 function elementRate(a,e){
  if(e.boss||e.element==='암')return a==='빛'?1.5:1;
  if(!e.element||a==='빛')return 1;
@@ -570,7 +572,7 @@ function tStats(s,tw){
  range*=(1+0.1*(s.bless.lens||0))*(1+(it.rng||0)/100);
  return{dmg,rate,range,it}}
 
-function makeEnemy(s,o){const e=Object.assign({sh:0,vt:'basic',d:0,x:WP[0].x,y:WP[0].y,slowT:0,slowA:0,dotT:0,dotD:0,wetT:0,vineT:0,stunT:0,burnT:0,burnD:0,armor:0,evade:0,regen:0,life:1,gold:BAL.killG,kind:'imp',pal:0,boss:false,shieldT:0,bonusG:0,gold2:false,split:false,child:false,hit:0,dead:false},o);e.element=e.boss?'암':e.dragon?null:o.element||waveElement(Math.max(1,s.wave));e.maxhp=e.hp;e.shMax=e.sh||0;return e}
+function makeEnemy(s,o){const e=Object.assign({sh:0,vt:'basic',d:0,x:WP[0].x,y:WP[0].y,slowT:0,slowA:0,dotT:0,dotD:0,wetT:0,vineT:0,stunT:0,burnT:0,burnD:0,armor:0,evade:0,regen:0,life:1,gold:BAL.killG,kind:'imp',pal:0,boss:false,shieldT:0,bonusG:0,gold2:false,split:false,child:false,hit:0,dead:false},o);e.element=e.boss?'암':e.dragon?null:o.element||enemyElement(Math.max(1,s.wave));e.maxhp=e.hp;e.shMax=e.sh||0;return e}
 function startWave(s){
  s.wave++;const w=s.wave,boss=w%10===0;
  const B=boss?BOSSES[bossStage(w)]:null;let mod=boss?{id:'boss',name:B.name,txt:B.txt}:(w<=2?MODS[0]:pick(MODS));s.mod=mod;
@@ -5091,9 +5093,9 @@ function previewRow(){
 const VER='26.12.23';
 const PATCH=[{v:'26.12.23',d:'2026.12.21',items:[
  '새 맵 "네 잎 클로버 정원"과 몬스터 122종, 태초 등급이 생겼어요. 헬을 깨면 무한 모드가 열려요.',
- '진화할수록 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월은 종류별 1마리만.',
+ '진화하면 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월은 종류별 1마리, 강화는 속성별(빛은 셋 다).',
  '30웨이브 보스면 태초 변신권! 태초·전설 줄마다 메즈·팀 버프·화상 광역 등 역할이 생겼어요.',
- '강화는 실패 없이 속성별로(빛은 셋 다). 필살기는 사거리 안 적에게, 보스 → 미션 몹 우선.',
+ '웨이브 속성은 4판씩 불→풀→물, 45~48라는 세 속성 혼합. 필살기는 사거리 안 보스부터.',
  '용·도박 대신 보스 미션 3종(5분 쿨, 자동)과 수집 미션. "현황"에서 확인, "모두 소환" 추가.'
 ]},{v:'26.12.21',d:'2026.12.21',items:[
  '맵에 원근이 들어가 시안처럼 입체감이 생겼어요. 위쪽은 멀리, 아래쪽은 가까이 보여요.',
