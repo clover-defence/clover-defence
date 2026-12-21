@@ -232,7 +232,7 @@ const RAR=[
  {name:'전설',mul:18,col:'#ffb020',w:0.5,sell:180},
  {name:'신화',mul:46,col:'#ff4d6d',w:0,sell:450},
  {name:'초월',mul:120,col:'#40f0d0',w:0,sell:1200},
- {name:'태초',mul:315,col:'#ff94ea',w:0,sell:3000}];
+ {name:'태초',mul:135,col:'#ff94ea',w:0,sell:3000}];
 const TOP=RAR.length-1;
 // [속성, 계열별 진화 이름, 공격 방식]
 const BEASTS=[];
@@ -262,8 +262,23 @@ function setFamily(tw,id){
  tw.skCd=3;tw.cnt=0;tw.ammo=6;tw.reload=0;
 }
 function canPair(a,b,s){
- return !!a&&!!b&&a!==b&&!a.hero&&!b.hero&&a.rar===b.rar&&a.rar<TOP&&(a.rar===2||a.rar===5||a.family===b.family)&&!primalLock(a.rar,s)&&!transLock(a,s);
+ return !!a&&!!b&&a!==b&&!a.hero&&!b.hero&&a.rar===b.rar&&a.rar<TOP-1&&(a.rar===2||a.family===b.family)&&!transLock(a,s);
 }
+// 태초 힘 맞춤: 같은 속성 초월 평균 공격력 기준으로 맞춰 초월의 약 1.2배가 되게
+function famB(f){const k=BEASTS[f].skill;return typeof k==='string'?MY[k]:TYPES[k]}
+const PRIMAL_K={};
+function primalK(f){if(PRIMAL_K[f]!=null)return PRIMAL_K[f];const el=BEASTS[f].el;let sum=0,n=0;
+ for(let g=21;g<39;g++)if(BEASTS[g].el===el){const B=famB(g);sum+=B.dmg*B.rate;n++}
+ const B=famB(f);return PRIMAL_K[f]=n?(sum/n)/(B.dmg*B.rate):1}
+// 태초는 합성이 아니라 30웨이브 보스 변신권으로: 초월 1마리를 같은 속성 태초로
+function canPrimal(s,tw){return !!tw&&!tw.hero&&tw.rar===TOP-1&&(s.ptTk||0)>0&&!hasRar(s,TOP)}
+function primalize(s,tw){
+ if(!canPrimal(s,tw))return null;const el=BEASTS[tw.family].el;
+ const fams=[];for(let f=39;f<BEASTS.length;f++)if(BEASTS[f].el===el)fams.push(f);
+ if(!fams.length)return null;
+ s.towers=s.towers.filter(t=>t!==tw);s.ptTk--;
+ const nt=addTower(s,tw.c,tw.r,0,TOP,pick(fams));nt.item=tw.item;nt.mv=tw.mv;
+ s.ev.push({k:'merge',rar:TOP,tw:nt,jump:false});return nt}
 // 초월은 종류별로 한 마리만: 같은 종류 초월이 있으면 그 신화끼리 진화를 막음
 function hasTrans(s,fam){return s.towers.some(t=>!t.hero&&t.rar===TOP-1&&t.family===fam)}
 function transLock(a,s){return !!a&&a.rar===TOP-2&&!!s&&hasTrans(s,a.family)}
@@ -489,8 +504,7 @@ function tStats(s,tw){
  const it=tw.item?tw.item.aff:{};
  let dmg,rate,range;
  if(tw.hero){const H=HEROES.find(x=>x.id===tw.hid);dmg=H.dmg*(1+0.4*(tw.lvl-1));rate=H.rate*(1+0.03*(tw.lvl-1));range=H.range*CS}
- else{const T=TYPES[tw.t],R=RAR[tw.rar],M=tw.m&&MY[tw.m],B=M||T;dmg=B.dmg*R.mul;
-  if(tw.rar===6)dmg*=tw.family>=48?[1,1.25][tw.family-48]:[1,1.12,1.25][(tw.family-39)%3];
+ else{const T=TYPES[tw.t],R=RAR[tw.rar],M=tw.m&&MY[tw.m],B=M||T;dmg=B.dmg*R.mul;if(tw.rar===TOP)dmg*=primalK(tw.family);
   rate=B.rate*(1+0.1*tw.rar);range=(B.range+0.25*tw.rar)*CS;
   const hid=s.hero&&s.hero.hid;
   if(hid==='paladin'&&Math.abs(s.hero.c-tw.c)<=1&&Math.abs(s.hero.r-tw.r)<=1)dmg*=1.15}
@@ -516,7 +530,7 @@ function startWave(s){
   case'ghost':base.evade=0.3;break;
   case'giant':base.hp*=1.8;base.spd*=0.85;base.life=2;break}
  const q=[];
- if(boss){q.push({...base,hp:hp*(w>=MAXW?BAL.bmf*(DIFF[s.dif].fm||1):BAL.bm*(BAL.bmE[Math.floor(w/10)-1]||1)),spd:22,boss:true,life:(DIFF[s.dif]&&DIFF[s.dif].bl)||BAL.bl,gold:150,kind:'boss',pal:B.pal,big:B.big,enrage:B.enrage,summon:B.summon,shield:B.shield,abT:3,armor:w*0.3});n=0}
+ if(boss){q.push({...base,hp:hp*(w>=MAXW?BAL.bmf*(DIFF[s.dif].fm||1):BAL.bm*(BAL.bmE[Math.floor(w/10)-1]||1)),spd:22,boss:true,bw:w,life:(DIFF[s.dif]&&DIFF[s.dif].bl)||BAL.bl,gold:150,kind:'boss',pal:B.pal,big:B.big,enrage:B.enrage,summon:B.summon,shield:B.shield,abT:3,armor:w*0.3});n=0}
  const VT=[['fast',3,12],['regen',5,11],['shield',7,12],['armor',9,10]];
  for(let i=0;i<n;i++){const o={...base,vt:'basic'};if(w>=3&&rnd()<0.45){const ok=VT.filter(v=>w>=v[1]);let x=rnd()*ok.reduce((a,v)=>a+v[2],0);for(const v of ok){x-=v[2];if(x<0){o.vt=v[0];break}}}
   if(o.vt==='fast'){o.spd*=1.6;o.hp*=0.6}else if(o.vt==='regen'){o.regen=Math.max(o.regen||0,o.hp*0.04)}else if(o.vt==='shield'){o.sh=o.hp*0.5}else if(o.vt==='armor'){o.armor=(o.armor||0)+2+w*0.6;o.hp*=0.9}
@@ -555,6 +569,7 @@ function hurt(s,e,dmg,it,mag,rate=1){
  if(e.hp<=0)kill(s,e)}
 function kill(s,e){e.dead=true;if(e.dragon)dragonKill(s,e);const g=(e.gold+(e.bonusG||0))*(s.lootT>0?3:1);s.gold+=g;s.kills++;heroXp(s,e.boss?25:e.gold2?5:1);
  if(false){const hb=s.hero&&s.hero.hid==='rogue'?1.5:1;let n=0,min=0;if(e.boss){n=3;min=2}else if(e.gold2){n=1;min=1}else if(rnd()<BAL.drop*hb)n=1;for(let i=0;i<n;i++)gainItem(s,makeItem(s,rollItemRar(s,min)))}
+ if(e.boss&&e.bw===30&&!s.ptGot){s.ptGot=true;s.ptTk=(s.ptTk||0)+1;s.ev.push({k:'primalTk'})} // 30웨이브 보스: 태초 변신권
  s.fx.push({k:'poof',x:e.x,y:e.y,t:0,c:e.gold2?'#ffd23f':'#fff'});
  if(e.gold2||e.boss){s.texts.push({x:e.x,y:e.y-8,t:'+'+g+'G',c:'#ffd23f',life:1.2});s.ev.push({k:e.boss?'bosskill':'goldkill'})}
  if(e.split&&!e.child)for(const dd of[-5,5]){const c=makeEnemy(s,{hp:e.maxhp*0.45,spd:e.spd*1.1,gold:1,kind:e.kind,pal:e.pal,armor:e.armor,regen:e.regen*0.45,child:true,element:e.element,d:Math.max(0,e.d+dd)});const p=posAt(c.d);c.x=p.x;c.y=p.y;s.enemies.push(c)}}
@@ -4675,6 +4690,7 @@ function handleEvents(){
   if(e.k==='dragonleak'){toast('용이 달아났어요. 버프 없음')}
   if(e.k==='goldkill'){tune([1047,1319,1568],0.05)}
   if(e.k==='bosskill'){banner('보스 처치!','#ffd23f');tune([523,659,784,1047,784,1047],0.09)}
+  if(e.k==='primalTk'){banner('태초 변신권 획득! 초월을 골라 변신','#ff94ea',true);tune([659,880,1175,1568],0.1)}
   if(e.k==='bless')showBless();
   if(e.k==='over')endScreen(false);
   if(e.k==='win')endScreen(true);
@@ -4715,9 +4731,9 @@ function ui(){
   else{const T=TYPES[sel.t],R=RAR[sel.rar];const pr=pairOf(S,sel);tg.style.color=R.col;tg.textContent=R.name+' · '+towerElement(sel);
    if(sel.m){const M=MY[sel.m];tx.textContent=towerName(sel)+' · 피해 '+Math.round(st.dmg)+' · '+M.txt+' · 필살기 '+M.sk+' '+Math.max(0,Math.ceil(sel.skCd??3))+'초'+itx}
    else tx.textContent=towerName(sel)+' · 피해 '+Math.round(st.dmg)+' · '+(sel.rar>=3?'필살기 '+USK[T.id].name+' '+Math.max(0,Math.ceil(sel.skCd??3))+'초':T.txt)+itx;
-   const random=sel.rar===2||sel.rar===5;
-   $('bMerge').textContent=sel.rar===TOP?'최종':random?'합성':'진화';$('bMerge').disabled=!pr;
-   if(primalLock(sel.rar,S))tx.textContent+=' · 태초는 한 마리만 가질 수 있어요';
+   const random=sel.rar===2;
+   $('bMerge').textContent=sel.rar===TOP?'최종':sel.rar===TOP-1?'태초 변신':random?'합성':'진화';$('bMerge').disabled=sel.rar===TOP-1?!canPrimal(S,sel):!pr;
+   if(sel.rar===TOP-1)tx.textContent+=' · 태초 변신권 '+(S.ptTk||0)+'장'+(hasRar(S,TOP)?' (태초는 한 마리만)':(S.ptTk||0)>0?' → 같은 속성 태초로':' (30웨이브 보스 처치 때 받아요)');
    else if(transLock(sel,S))tx.textContent+=' · 이 종류 초월은 이미 있어요';
    else if(sel.rar<TOP)tx.textContent+=(pr?' · '+towerName(pr)+'와':' · '+(random?'같은 등급과':'같은 종류와'))+(random?' 합성 → 랜덤 '+RAR[sel.rar+1].name:' 진화 → '+BEASTS[sel.family].names[sel.rar%3+1]);
    {const mv=(sel.mv??1)>0;$('bMove').disabled=!pendMove;$('bMove').firstChild.textContent=pendMove?'확정 ':'이동 ';$('mvC').textContent=pendMove?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'교체':'이동'):mv?'1회':'완료';$('bMove').classList.toggle('arm',moveArm&&mv)}
@@ -4725,7 +4741,7 @@ function ui(){
    if(pendMove||moveArm){$('bSell').firstChild.textContent='취소 ';$('seC').textContent='';$('bSell').disabled=false}else $('bSell').firstChild.textContent='판매 ';
   info.append(tg,tx)}
  else{const dd=S.drg?DEL.filter(k=>S.drg.k[k]).map(k=>DRG[k].name+' x'+S.drg.k[k]+(soulOn(S,k)?' (속성 고정: '+DRG[k].soul+')':'')):[];if(S.drg&&S.drg.elderT>0)dd.push('장로용 처형 '+Math.ceil(S.drg.elderT)+'초');const all=dd;
-  info.textContent=pendMove&&sel?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'확정을 누르면 자리를 바꿔요. 그 타워를 한 번 더 누르면 대신 선택해요.':'확정을 누르면 이 자리로 옮겨요. 다른 자리를 눌러 바꿀 수 있어요.'):moveArm&&sel?'옮길 자리를 누르세요. 타워가 있으면 서로 자리를 바꿔요. (타워마다 한 번)':sumArm?'빈 자리를 누르면 그 자리에 소환돼요. 소환 버튼을 한 번 더 누르면 맵 가운데에서 가장 가까운 빈 자리에 소환돼요.':(all.length?all.join(' · '):'같은 몬스터 2마리로 진화해요. 영웅끼리, 초월끼리는 종류가 달라도 합성할 수 있어요.');
+  info.textContent=pendMove&&sel?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'확정을 누르면 자리를 바꿔요. 그 타워를 한 번 더 누르면 대신 선택해요.':'확정을 누르면 이 자리로 옮겨요. 다른 자리를 눌러 바꿀 수 있어요.'):moveArm&&sel?'옮길 자리를 누르세요. 타워가 있으면 서로 자리를 바꿔요. (타워마다 한 번)':sumArm?'빈 자리를 누르면 그 자리에 소환돼요. 소환 버튼을 한 번 더 누르면 맵 가운데에서 가장 가까운 빈 자리에 소환돼요.':(all.length?all.join(' · '):'같은 몬스터 2마리로 진화해요. 영웅끼리는 종류가 달라도 합성할 수 있어요.');
   $('bMerge').disabled=true;$('bRe').disabled=true;$('bSell').disabled=true;$('reC').textContent='-';$('seC').textContent='-'}}
 
 /* ---------- quarter view ---------- */
@@ -4866,7 +4882,7 @@ $('bSum').onclick=()=>{sel=null;moveArm=false;if(sumArm){const cs=centerSlot(S);
 $('bUp').onclick=()=>{$('upPop').hidden=!$('upPop').hidden;ui()};
 document.querySelectorAll('#upPop .upb').forEach(b=>b.onclick=ev=>{ev.stopPropagation();upgrade(S,b.dataset.el);ui()});
 $('bGam').onclick=()=>{gamble(S);ui()};
-$('bMerge').onclick=()=>{if(!sel)return;const p=pairOf(S,sel);if(p)sel=merge(S,p,sel);ui()};
+$('bMerge').onclick=()=>{if(!sel)return;if(sel.rar===TOP-1){const n=primalize(S,sel);if(n)sel=n;ui();return}const p=pairOf(S,sel);if(p)sel=merge(S,p,sel);ui()};
 $('bRe').onclick=()=>{if(sel)reroll(S,sel);ui()};
 function doMove(){if(!sel||!pendMove)return;const {c,r}=pendMove;const ok=S.towers.some(t=>t.c===c&&t.r===r)?swapTower(S,sel,c,r):((sel.mv??1)>0&&moveTower(S,sel,c,r)&&(sel.mv=0,true));beep(ok?560:200,0.05);moveArm=false;pendMove=null}
 $('bMove').onclick=()=>{if(sel&&pendMove)doMove();ui()};
@@ -4975,11 +4991,11 @@ function previewRow(){
 }
 const VER='26.12.23';
 const PATCH=[{v:'26.12.23',d:'2026.12.21',items:[
- '새 맵 "네 잎 클로버 정원"과 물·불·풀·빛 몬스터 128종, 태초 등급이 생겼어요.',
- '진화할수록 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월 둘은 랜덤 태초가 돼요. 초월은 종류별 1마리, 태초는 1마리만.',
+ '새 맵 "네 잎 클로버 정원"과 몬스터 128종, 태초 등급이 생겼어요. 헬을 깨면 무한 모드가 열려요.',
+ '진화할수록 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월은 종류별 1마리만.',
+ '30웨이브 보스를 잡으면 태초 변신권! 초월 1마리를 같은 속성 태초(1.2배)로.',
  '강화는 실패 없이 물·불·풀 속성별로 올려요. 빛 속성은 세 강화를 모두 받아요.',
- '소환 두 번·합성 결과는 맵 가운데 빈 자리부터 채워요. 게임 용량도 줄여 더 빨리 열려요.',
- '끝자리 5는 부대장, 9·0은 암속성이 나와요. 헬을 깨면 무한 모드가 열려요.'
+ '소환 두 번·합성 결과는 맵 가운데 빈 자리부터 채워요. 게임 용량도 줄여 더 빨리 열려요.'
 ]},{v:'26.12.21',d:'2026.12.21',items:[
  '맵에 원근이 들어가 시안처럼 입체감이 생겼어요. 위쪽은 멀리, 아래쪽은 가까이 보여요.',
  '캐릭터와 몹도 위쪽에 있으면 작게, 아래쪽에 있으면 크게 보여요.',
@@ -5123,7 +5139,7 @@ function showOdds(){const m=document.createElement('div');m.id='pn';const b=docu
  sec('속성 상성',['불 → 풀 → 물 → 불 순으로 공격하면 150%, 반대는 75%, 같은 속성은 100%예요.','암속성 적에게 불·풀·물은 100%, 빛은 150%예요.','빛은 물·불·풀에게 100%예요. 용은 모든 속성에 100%예요.']);
  const o=odds(S),tot=o.reduce((a,c)=>a+c);
  sec('소환 등급 (지금 기준)',RAR.map((r,i)=>r.name+' '+pc((o[i]||0)/tot)).concat(['일반~영웅은 각 21종, 전설~초월은 각 18종 중 균등 추첨','비용: '+BAL.sc+'G 고정']));
- sec('진화와 합성',['일반 → 희귀 → 영웅, 전설 → 신화 → 초월은 같은 종류와 등급 2마리로 진화해요.','영웅 2마리는 종류와 무관하게 전설 18종 중 하나로, 초월 2마리는 태초 11종 중 하나로 합성돼요.','태초는 물·불·풀 각 30%, 빛 10%예요. 태초는 한 마리만 가질 수 있어서, 태초가 있으면 초월끼리 합성할 수 없어요. 초월은 종류별로 한 마리만 가질 수 있어요.','물·불·풀은 도감 순서로 60% / 30% / 10%, 빛은 80% / 20%예요.']);
+ sec('진화와 합성',['일반 → 희귀 → 영웅, 전설 → 신화 → 초월은 같은 종류와 등급 2마리로 진화해요.','영웅 2마리는 종류와 무관하게 전설 18종 중 하나로 합성돼요. 초월은 종류별로 한 마리만 가질 수 있어요.','태초는 합성으로 못 만들어요. 30웨이브 보스를 잡으면 태초 변신권 1장을 받고, 초월 1마리를 같은 속성 태초로 바꿔요. 태초는 초월보다 약 1.2배 강하고 한 마리만 가질 수 있어요.','물·불·풀은 도감 순서로 60% / 30% / 10%, 빛은 80% / 20%예요.']);
  sec('속성 강화 (물 +'+upLvOf(S,'물')+' · 불 +'+upLvOf(S,'불')+' · 풀 +'+upLvOf(S,'풀')+')',['물·불·풀을 따로 강화해요. 실패 없이 누를 때마다 1단계씩 올라요','비용: 물 '+upCost(S,'물')+'G · 불 '+upCost(S,'불')+'G · 풀 '+upCost(S,'풀')+'G (단계마다 +30G)','1단계마다 그 속성 아군 피해 +15%','빛 속성은 세 강화를 모두 더해서 받아요 (지금 +'+upLvOf(S,'빛')+')']);
  sec('도박 (50G)',GAMBLE.map((g,i)=>'주사위 '+(i+1)+' (16.7%): '+g+'G 돌려받음').concat(['평균 '+Math.round(GAMBLE.reduce((a,c)=>a+c)/6*10)/10+'G']));
  const iw=IRAR.reduce((a,c)=>a+c.w,0);
@@ -5137,7 +5153,7 @@ function dbgMyth(){S=newGame();S.gold=5000;S.wave=31;freeSlots(S).slice(0,18).fo
 function startScreen(){
  card.innerHTML='<h1>운빨 디펜스</h1><h2 style="margin-top:-4px;color:#ff6b4a">마왕의 침공</h2><div class="ver">v'+VER+' · <a href="#" id="pnL">패치노트</a> · <a href="#" id="dexLink">진화 도감</a></div><p>몬스터 128종 · 7단계 진화<br>헬 난이도 클리어 후 무한 모드에 도전하세요.</p>';
  $('dexLink').onclick=e=>{e.preventDefault();showBeasts()};card.append(previewRow());
- const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 무작위 전설, 초월 2마리는 무작위 태초가 돼요. 종류가 달라도 돼요. 초월은 종류별로 한 마리, 태초는 한 마리만 가질 수 있어요.</li><li>끝자리 5는 부대장, 9는 암속성 무리, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화를 모두 받음),<b>주사위 도박</b>은 50G를 걸고 0~130G.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>용</b>: 5분마다 용 소환 버튼이 켜져요. 잡으면 속성 버프가 쌓이고, 3번째부터는 한 속성으로 고정되며 속성 보너스가 붙어요. 7번째부터는 장로용(2분 처형 버프).</li></ul></details>';card.append(p);
+ const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 30웨이브 보스를 잡으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>끝자리 5는 부대장, 9는 암속성 무리, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화를 모두 받음),<b>주사위 도박</b>은 50G를 걸고 0~130G.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>용</b>: 5분마다 용 소환 버튼이 켜져요. 잡으면 속성 버프가 쌓이고, 3번째부터는 한 속성으로 고정되며 속성 보너스가 붙어요. 7번째부터는 장로용(2분 처형 버프).</li></ul></details>';card.append(p);
  $('pnL').onclick=e=>{e.preventDefault();showPatch(true)};showPatch(false);
  card.querySelectorAll('.dif').forEach(b=>b.onclick=()=>{selDif=+b.dataset.d;$('go').click()});
  ov.classList.add('on');$('go').onclick=()=>{clearSave();resumeData=null;S=newGame(selDif);loadAuto();ov.classList.remove('on');beep(660,0.06);try{AC&&AC.resume()}catch(e){}ui()};
@@ -5192,8 +5208,8 @@ function endScreen(win){
  $('again').onclick=()=>{clearSave();S=newGame(S.dif);loadAuto();sel=null;checkpoint=null;ov.classList.remove('on');ui()}}
 
 /* ---------- hot reload state ---------- */
-function snap(){return{endless:S.endless,autoSkip:S.autoSkip,offer:S.phase==='bless'&&S.blessOffer?S.blessOffer.map(b=>b.id):null,wave:S.phase==='wave'?S.wave-1:S.wave,gold:S.gold,lives:S.lives,upLv:S.upLv,upEl:S.upEl,summons:S.summons,bless:S.bless,best:S.best,kills:S.kills,towers:S.towers.filter(t=>!t.hero).map(t=>[t.c,t.r,t.t,t.rar,t.item||null,t.m||null,t.mv??1,t.family]),hero:S.hero?{c:S.hero.c,r:S.hero.r,hid:S.hero.hid,lvl:S.hero.lvl,xp:S.hero.xp,item:S.hero.item||null}:null,inv:S.inv,nid:S.nid,phase:S.phase,dif:S.dif,drg:S.drg?{...S.drg,alive:false}:null}}
-function restore(d){if(!d||!d.towers)return;S=newGame(d.dif??2);if(d.drg)S.drg={...d.drg,alive:false};Object.assign(S,{endless:!!d.endless,autoSkip:d.autoSkip,wave:d.wave,gold:d.gold,lives:d.lives,upLv:d.upLv,upEl:d.upEl||{물:0,불:0,풀:0},dif:d.dif??2,gr:BAL.gr+DIFF[d.dif??2].dg,summons:d.summons,bless:d.bless||{},best:d.best||0,kills:d.kills||0});
+function snap(){return{endless:S.endless,autoSkip:S.autoSkip,offer:S.phase==='bless'&&S.blessOffer?S.blessOffer.map(b=>b.id):null,wave:S.phase==='wave'?S.wave-1:S.wave,gold:S.gold,lives:S.lives,upLv:S.upLv,upEl:S.upEl,ptTk:S.ptTk||0,ptGot:!!S.ptGot,summons:S.summons,bless:S.bless,best:S.best,kills:S.kills,towers:S.towers.filter(t=>!t.hero).map(t=>[t.c,t.r,t.t,t.rar,t.item||null,t.m||null,t.mv??1,t.family]),hero:S.hero?{c:S.hero.c,r:S.hero.r,hid:S.hero.hid,lvl:S.hero.lvl,xp:S.hero.xp,item:S.hero.item||null}:null,inv:S.inv,nid:S.nid,phase:S.phase,dif:S.dif,drg:S.drg?{...S.drg,alive:false}:null}}
+function restore(d){if(!d||!d.towers)return;S=newGame(d.dif??2);if(d.drg)S.drg={...d.drg,alive:false};Object.assign(S,{endless:!!d.endless,autoSkip:d.autoSkip,wave:d.wave,gold:d.gold,lives:d.lives,upLv:d.upLv,upEl:d.upEl||{물:0,불:0,풀:0},ptTk:d.ptTk||0,ptGot:!!d.ptGot,dif:d.dif??2,gr:BAL.gr+DIFF[d.dif??2].dg,summons:d.summons,bless:d.bless||{},best:d.best||0,kills:d.kills||0});
  d.towers.filter(([c,r])=>MAP[r]&&MAP[r][c]==='o').forEach(([c,r,t,rar,it,m,mv,family])=>{const tw=addTower(S,c,r,t,rar,family);tw.mv=mv??1});S.inv=[];S.nid=Math.max(S.nid,d.nid||0);
  if(d.hero){const h=pickHero(S,d.hero.hid);moveTower(S,h,d.hero.c,d.hero.r);h.lvl=d.hero.lvl;h.xp=d.hero.xp;h.item=d.hero.item}S.phase=d.phase==='ready'?'ready':(d.phase==='over'||d.phase==='win')?d.phase:'break';S.breakT=BAL.brk;S.ev=[];
  if(d.offer&&d.offer.length===3){S.blessOffer=d.offer.map(id=>BLESS.find(b=>b.id===id)).filter(Boolean);if(S.blessOffer.length===3)S.phase='bless'}}
