@@ -1,0 +1,5 @@
+# 작업용 백업·참고 파일은 올리지 않음
+*.bak
+*.bak-*
+clover-original-reference.jpg
+.claude/
