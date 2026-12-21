@@ -86,6 +86,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 .auto span{padding:0 4px}
 .auto button{font:inherit;font-size:12px;color:var(--dim);background:#24182a;border:2px solid var(--edge);min-height:36px;padding:0 2px;cursor:pointer}
 .auto button[aria-pressed=true]{color:#1a0f16;background:var(--c);font-weight:700;box-shadow:inset 0 -3px 0 #00000044}
+#sumAll{--c:#ffd23f;font-size:11px;line-height:1.1}
 #skill{position:absolute;left:6px;bottom:6px;width:64px;height:64px;border:3px solid var(--edge);background:#3a2a14e6;color:var(--gold);font:inherit;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;overflow:hidden;cursor:pointer}
 #skill canvas{width:32px;height:32px;border:0;image-rendering:pixelated}
 #skill i{position:absolute;left:0;right:0;bottom:0;background:#000a;height:0%;pointer-events:none}
@@ -164,7 +165,7 @@ canvas{border:2px solid #0a0806;box-shadow:0 0 0 2px #4a3a26,0 0 24px #000}
       <button class="b" id="bSell" disabled>판매 <small id="seC">-</small></button>
       <button class="b" id="bMove" disabled>이동 <small id="mvC">-</small></button>
     </div>
-    <div class="auto" id="auto"><span>자동</span><button data-r="0">일반</button><button data-r="1">희귀</button><button data-r="2">영웅</button><button data-r="3">전설</button><button data-r="4">신화</button><button data-r="5">초월</button></div>
+    <div class="auto" id="auto"><span>자동</span><button data-r="0">일반</button><button data-r="1">희귀</button><button data-r="2">영웅</button><button data-r="3">전설</button><button data-r="4">신화</button><button id="sumAll" aria-pressed="false" title="켜면 소환 한 번에 돈을 다 쓸 때까지 소환">모두 소환</button></div>
   </div>
 </div>
 <div id="ov"><div id="card"></div></div>
@@ -4898,7 +4899,12 @@ function tapAt(x,y){if(!$('upPop').hidden||!$('msPop').hidden){$('upPop').hidden
  else if(sumArm){sumArm=false;beep(420,0.04)}
  else sel=null;
  ui()}
-$('bSum').onclick=()=>{sel=null;moveArm=false;if(sumArm){const cs=centerSlot(S);const n=cs?summon(S,null,cs):null;beep(n?820:200,0.04);if(S.gold<sumCost(S)||!freeSlots(S).length)sumArm=false}else{sumArm=true;beep(820,0.04)}ui()};
+// 모두 소환: 켜져 있으면 소환 한 번에 돈이 떨어지거나 자리가 찰 때까지 가운데부터 소환
+let sumAllOn=false;try{sumAllOn=localStorage.getItem('unbbal-sum-all')==='1'}catch(e){}
+function syncSumAll(){$('sumAll').setAttribute('aria-pressed',String(sumAllOn))}syncSumAll();
+$('sumAll').onclick=()=>{sumAllOn=!sumAllOn;try{localStorage.setItem('unbbal-sum-all',sumAllOn?'1':'0')}catch(e){}syncSumAll();beep(sumAllOn?880:440,0.05)};
+function summonAll(s){let n=0;while(s.gold>=sumCost(s)){const cs=centerSlot(s);if(!cs||!summon(s,null,cs))break;n++}return n}
+$('bSum').onclick=()=>{sel=null;moveArm=false;if(sumAllOn){sumArm=false;const n=summonAll(S);beep(n?820:200,0.04);if(n>1)toast(n+'마리 소환');ui();return}if(sumArm){const cs=centerSlot(S);const n=cs?summon(S,null,cs):null;beep(n?820:200,0.04);if(S.gold<sumCost(S)||!freeSlots(S).length)sumArm=false}else{sumArm=true;beep(820,0.04)}ui()};
 // 강화 버튼: 물·불·풀 강화 창을 열고 닫음. 창은 다시 누르거나 맵을 누르면 닫힘
 $('bUp').onclick=()=>{$('msPop').hidden=true;$('upPop').hidden=!$('upPop').hidden;ui()};
 document.querySelectorAll('#upPop .upb').forEach(b=>b.onclick=ev=>{ev.stopPropagation();upgrade(S,b.dataset.el);ui()});
@@ -4918,8 +4924,8 @@ $('odb').onclick=()=>showOdds();
 $('bDrg').onclick=()=>{$('upPop').hidden=true;$('msPop').hidden=!$('msPop').hidden;ui()};
 document.querySelectorAll('#msPop .msb').forEach(b=>b.onclick=ev=>{ev.stopPropagation();if(startMission(S,+b.dataset.i))$('msPop').hidden=true;ui()});
 $('bNext').onclick=()=>{if(S.phase==='ready'||S.phase==='break')startWave(S);else if(S.phase==='wave'){S.autoSkip=!S.autoSkip;beep(S.autoSkip?760:420,0.04)}ui()};
-document.querySelectorAll('#auto button').forEach(bt=>{const r=+bt.dataset.r;bt.style.setProperty('--c',RAR[r].col);bt.setAttribute('aria-pressed','false');bt.onclick=()=>{S.auto[r]=!S.auto[r];try{localStorage.setItem('unbbal-evo-auto',JSON.stringify(S.auto))}catch(e){}syncAuto();beep(S.auto[r]?880:440,0.05)}});
-function syncAuto(){document.querySelectorAll('#auto button').forEach(bt=>bt.setAttribute('aria-pressed',String(!!S.auto[+bt.dataset.r])))}
+document.querySelectorAll('#auto button[data-r]').forEach(bt=>{const r=+bt.dataset.r;bt.style.setProperty('--c',RAR[r].col);bt.setAttribute('aria-pressed','false');bt.onclick=()=>{S.auto[r]=!S.auto[r];try{localStorage.setItem('unbbal-evo-auto',JSON.stringify(S.auto))}catch(e){}syncAuto();beep(S.auto[r]?880:440,0.05)}});
+function syncAuto(){document.querySelectorAll('#auto button[data-r]').forEach(bt=>bt.setAttribute('aria-pressed',String(!!S.auto[+bt.dataset.r])))}
 function loadAuto(){try{const a=JSON.parse(localStorage.getItem('unbbal-evo-auto')||'null');if(Array.isArray(a))S.auto=[0,1,2,3,4,5].map(i=>!!a[i])}catch(e){}syncAuto()}
 $('spd').onclick=()=>{speed=speed===1?2:speed===2?3:1;$('spd').textContent='x'+speed};
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'음소거':'소리';if(!muted)beep(660,0.05)};
@@ -5017,7 +5023,7 @@ const PATCH=[{v:'26.12.23',d:'2026.12.21',items:[
  '진화할수록 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월은 종류별 1마리만.',
  '30웨이브 보스를 잡으면 태초 변신권! 초월 1마리를 같은 속성 태초(1.2배)로.',
  '강화는 실패 없이 물·불·풀 속성별로 올려요. 빛 속성은 세 강화를 모두 받아요.',
- '용 대신 개인 미션 3종(보스 소환, 미션마다 5분 쿨). 소환 두 번·합성은 맵 가운데부터 채워요.'
+ '용 대신 개인 미션 3종(미션마다 5분 쿨). "모두 소환"을 켜면 돈을 다 쓸 때까지 소환해요.'
 ]},{v:'26.12.21',d:'2026.12.21',items:[
  '맵에 원근이 들어가 시안처럼 입체감이 생겼어요. 위쪽은 멀리, 아래쪽은 가까이 보여요.',
  '캐릭터와 몹도 위쪽에 있으면 작게, 아래쪽에 있으면 크게 보여요.',
