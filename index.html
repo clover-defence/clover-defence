@@ -256,9 +256,11 @@ families('물','해일의군주 영겁의빙하신 심연의지배자',['seira',
 families('불','화산의군주 불멸의태양조 종말의화룡',['ignis','ifra','toral']);
 families('풀','원시림의군주 생명의모신 태초의세계수',['ragna','silva','morgul']);
 families('빛','천상의수호신 창세의신룡',['kairen','eluna']);
+// 빠진 계열: 꽃이빨(풀 전설, 35)은 태초 계열과 안 맞아 더 이상 나오지 않음(옛 저장분은 그대로 동작)
+const RETIRED=new Set([35]);
 function drawFamily(r){
  if(r<3)return ri(21);
- if(r<6)return 21+ri(18);
+ if(r<6){let f;do{f=21+ri(18)}while(RETIRED.has(f));return f}
  const group=Math.floor(rnd()*10/3),roll=rnd();
  return group===3?48+(roll<0.8?0:1):39+group*3+(roll<0.6?0:roll<0.9?1:2);
 }
@@ -274,7 +276,7 @@ function canPair(a,b,s){
 function famB(f){const k=BEASTS[f].skill;return typeof k==='string'?MY[k]:TYPES[k]}
 const PRIMAL_K={};
 function primalK(f){if(PRIMAL_K[f]!=null)return PRIMAL_K[f];const el=BEASTS[f].el;let sum=0,n=0;
- for(let g=21;g<39;g++)if(BEASTS[g].el===el){const B=famB(g);sum+=B.dmg*B.rate;n++}
+ for(let g=21;g<39;g++)if(BEASTS[g].el===el&&!RETIRED.has(g)){const B=famB(g);sum+=B.dmg*B.rate;n++}
  const B=famB(f);return PRIMAL_K[f]=n?(sum/n)/(B.dmg*B.rate):1}
 // 태초는 합성이 아니라 30웨이브 보스 변신권으로: 초월 1마리를 같은 속성 태초로
 function canPrimal(s,tw){return !!tw&&!tw.hero&&tw.rar===TOP-1&&(s.ptTk||0)>0&&!hasRar(s,TOP)}
@@ -470,7 +472,7 @@ function addTower(s,c,r,t,rar,family=drawFamily(rar)){const tw={id:s.nid++,c,r,x
 // 수집 미션: 같은 등급·같은 속성 아군을 한 번씩이라도 모두 얻으면 보상(판마다 한 번)
 const COL_G=[80,150,300,500,1000,2000];
 let COL_SETS=null;
-function colSets(){if(COL_SETS)return COL_SETS;COL_SETS=[];for(let r=0;r<6;r++)for(const el of ['물','불','풀','빛']){const fams=[];for(let f=r<3?0:21;f<(r<3?21:39);f++)if(BEASTS[f].el===el)fams.push(f);if(fams.length)COL_SETS.push({r,el,fams,key:r+el})}return COL_SETS}
+function colSets(){if(COL_SETS)return COL_SETS;COL_SETS=[];for(let r=0;r<6;r++)for(const el of ['물','불','풀','빛']){const fams=[];for(let f=r<3?0:21;f<(r<3?21:39);f++)if(BEASTS[f].el===el&&!RETIRED.has(f))fams.push(f);if(fams.length)COL_SETS.push({r,el,fams,key:r+el})}return COL_SETS}
 function colMark(s,tw){if(tw.hero||tw.rar>5)return;if(!s.col)s.col={};if(!s.colDone)s.colDone={};const k=tw.rar+'_'+tw.family;if(s.col[k])return;s.col[k]=1;
  const el=BEASTS[tw.family].el,set=colSets().find(x=>x.r===tw.rar&&x.el===el);
  if(set&&!s.colDone[set.key]&&set.fams.every(f=>s.col[set.r+'_'+f])){s.colDone[set.key]=1;s.gold+=COL_G[set.r];s.ev.push({k:'collect',r:set.r,el,g:COL_G[set.r]})}}
@@ -480,7 +482,7 @@ function summon(s,forceMin,at){
  if(!fs.length||s.gold<cost)return null;
  s.gold-=cost;if(forceMin==null)s.summons++;
  let rar=rollRar(s);if(forceMin!=null)rar=Math.max(forceMin,rar);rar=capRar(s,rar);
- let fam;if(rar===TOP-1){const left=[];for(let f=21;f<39;f++)if(!hasTrans(s,f))left.push(f);if(left.length)fam=pick(left);else rar=TOP-2}
+ let fam;if(rar===TOP-1){const left=[];for(let f=21;f<39;f++)if(!RETIRED.has(f)&&!hasTrans(s,f))left.push(f);if(left.length)fam=pick(left);else rar=TOP-2}
  const p=pick(fs);const tw=addTower(s,p.c,p.r,ri(TYPES.length),rar,fam);
  s.ev.push({k:'summon',rar,tw});return tw}
 function pairOf(s,tw){return s.towers.find(o=>canPair(tw,o,s))}
@@ -5026,7 +5028,7 @@ function portrait(rar,family){
 function showBeasts(){
  const panel=document.createElement('div');panel.id='pn';
  const box=document.createElement('div');box.className='pnc';
- const head=document.createElement('h2');head.textContent='진화 도감 · 128종';box.append(head);
+ const head=document.createElement('h2');head.textContent='진화 도감 · 125종';box.append(head);
  const tabs=document.createElement('div');tabs.style.cssText='display:flex;gap:5px;margin:8px 0';
  const list=document.createElement('div');list.style.cssText='overflow:auto;max-height:48dvh';
  function show(el){
@@ -5038,7 +5040,7 @@ function showBeasts(){
    list.append(label);
    const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:5px';
    BEASTS.forEach((f,id)=>{
-    if(f.el!==el||(id<21?0:id<39?3:6)!==start)return;
+    if(f.el!==el||RETIRED.has(id)||(id<21?0:id<39?3:6)!==start)return;
     f.names.forEach((name,j)=>{
      const tile=document.createElement('div');tile.style.cssText='background:#181422;border-radius:8px;text-align:center;padding:4px 0;font-size:12px;color:'+RAR[start+j].col;
      const pic=portrait(start+j,id);pic.style.cssText='display:block;margin:auto;width:100%;max-width:86px';
@@ -5065,7 +5067,7 @@ function previewRow(){
 }
 const VER='26.12.23';
 const PATCH=[{v:'26.12.23',d:'2026.12.21',items:[
- '새 맵 "네 잎 클로버 정원"과 몬스터 128종, 태초 등급이 생겼어요. 헬을 깨면 무한 모드가 열려요.',
+ '새 맵 "네 잎 클로버 정원"과 몬스터 125종, 태초 등급이 생겼어요. 헬을 깨면 무한 모드가 열려요.',
  '진화할수록 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월은 종류별 1마리만.',
  '30웨이브 보스를 잡으면 태초 변신권! 초월 1마리를 같은 속성 태초(1.2배)로.',
  '강화는 실패 없이 속성별로(빛은 셋 다). 필살기는 사거리 안 적에게, 보스 → 미션 몹 우선.',
@@ -5215,7 +5217,7 @@ function showOdds(){const m=document.createElement('div');m.id='pn';const b=docu
  sec('소환 등급 (지금 기준)',RAR.map((r,i)=>r.name+' '+pc((o[i]||0)/tot)).concat(['일반~영웅은 각 21종, 전설~초월은 각 18종 중 균등 추첨','비용: '+BAL.sc+'G 고정']));
  sec('진화와 합성',['일반 → 희귀 → 영웅, 전설 → 신화 → 초월은 같은 종류와 등급 2마리로 진화해요.','영웅 2마리는 종류와 무관하게 전설 18종 중 하나로 합성돼요. 초월은 종류별로 한 마리만 가질 수 있어요.','태초는 합성으로 못 만들어요. 30웨이브 보스를 잡으면 태초 변신권 1장을 받고, 초월 1마리를 같은 속성 태초로 바꿔요. 태초는 초월보다 약 1.2배 강하고 한 마리만 가질 수 있어요.','물·불·풀은 도감 순서로 60% / 30% / 10%, 빛은 80% / 20%예요.']);
  sec('속성 강화 (물 +'+upLvOf(S,'물')+' · 불 +'+upLvOf(S,'불')+' · 풀 +'+upLvOf(S,'풀')+')',['물·불·풀을 따로 강화해요. 실패 없이 누를 때마다 1단계씩 올라요','비용: 물 '+upCost(S,'물')+'G · 불 '+upCost(S,'불')+'G · 풀 '+upCost(S,'풀')+'G (단계마다 +30G)','1단계마다 그 속성 아군 피해 +15%','빛 속성은 세 강화를 모두 더해서 받아요 (지금 +'+upLvOf(S,'빛')+')']);
- sec('수집 미션 (판마다 한 번씩)',['같은 등급·같은 속성 아군을 한 번씩이라도 모두 얻으면 골드. 지금 없어도 얻은 적이 있으면 인정','보상: '+RAR.slice(0,6).map((r,i)=>r.name+' '+COL_G[i]+'G').join(' · '),'일반~영웅은 물·불·풀 각 7종, 전설~초월은 물·불·풀 각 5종, 빛 3종']);
+ sec('수집 미션 (판마다 한 번씩)',['같은 등급·같은 속성 아군을 한 번씩이라도 모두 얻으면 골드. 지금 없어도 얻은 적이 있으면 인정','보상: '+RAR.slice(0,6).map((r,i)=>r.name+' '+COL_G[i]+'G').join(' · '),'일반~영웅은 물·불·풀 각 7종, 전설~초월은 물·불 각 5종, 풀 4종, 빛 3종']);
  const iw=IRAR.reduce((a,c)=>a+c.w,0);
  sec('적과 보상',['끝자리 5는 중간에 부대장 1마리 추가 (체력 5배, 통과 시 생명 -2), 9는 암속성 무리예요','10라운드마다 보스: 남은 적은 사라지고 보스만 나와요. 보스가 끝까지 가면 생명 -'+BAL.bl+', 50라운드 마왕이 끝까지 가면 패배','3라운드부터 적의 45%가 특수형: 이속형(3라~, 체력 60%, 속도 1.6배), 재생형(5라~, 초당 4% 회복), 쉴드형(7라~, 체력 50% 보호막, 관통 공격은 보호막에 1.5배), 철갑형(9라~, 방어력)','3라운드부터 일반 라운드에 30% 확률로 황금 적 등장','라운드가 끝나면 '+BAL.waveG+'G + 라운드×2G','라운드 특성 '+(MODS.length-1)+'종 중 무작위 (1~2라운드는 평범)']);
  //장비 삭제
@@ -5225,7 +5227,7 @@ function showOdds(){const m=document.createElement('div');m.id='pn';const b=docu
 let resumeData=null,selDif=2;
 function dbgMyth(){S=newGame();S.gold=5000;S.wave=31;freeSlots(S).slice(0,18).forEach((p,i)=>{const tw=addTower(S,p.c,p.r,0,i%3?4:5,21+i)});S.phase='break';S.breakT=1;dSt(S).cd=0}
 function startScreen(){
- card.innerHTML='<h1>운빨 디펜스</h1><h2 style="margin-top:-4px;color:#ff6b4a">마왕의 침공</h2><div class="ver">v'+VER+' · <a href="#" id="pnL">패치노트</a> · <a href="#" id="dexLink">진화 도감</a></div><p>몬스터 128종 · 7단계 진화<br>헬 난이도 클리어 후 무한 모드에 도전하세요.</p>';
+ card.innerHTML='<h1>운빨 디펜스</h1><h2 style="margin-top:-4px;color:#ff6b4a">마왕의 침공</h2><div class="ver">v'+VER+' · <a href="#" id="pnL">패치노트</a> · <a href="#" id="dexLink">진화 도감</a></div><p>몬스터 125종 · 7단계 진화<br>헬 난이도 클리어 후 무한 모드에 도전하세요.</p>';
  $('dexLink').onclick=e=>{e.preventDefault();showBeasts()};card.append(previewRow());
  const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 30웨이브 보스를 잡으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>끝자리 5는 부대장, 9는 암속성 무리, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화를 모두 받음). <b>현황</b>에서 보스 미션과 수집 미션(같은 등급·속성 아군을 다 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
  $('pnL').onclick=e=>{e.preventDefault();showPatch(true)};showPatch(false);
