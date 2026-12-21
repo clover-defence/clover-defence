@@ -313,36 +313,50 @@ function elementalHit(a){
 }
 const ROLEC={물리:'#ff9a6a',마법:'#b58cff',제어:'#7ad7ff',버프:'#ffd23f',디버프:'#9be07a'};
 function inR(e,x,y,r){return(e.x-x)**2+(e.y-y)**2<=r*r}
+function PJ(x,y,h){const C=window.QMETA.cells,u=(x-8)/16,v=(y-8)/16,i=Math.max(0,Math.min(COLS-2,Math.floor(u))),j=Math.max(0,Math.min(ROWS-2,Math.floor(v))),fu=u-i,fv=v-j;
+ const a=C[j*COLS+i],b=C[j*COLS+i+1],c=C[(j+1)*COLS+i],d=C[(j+1)*COLS+i+1];const L=(k)=>(a[k]*(1-fu)+b[k]*fu)*(1-fv)+(c[k]*(1-fu)+d[k]*fu)*fv;const sz=L(2)/16;return[L(0),L(1)-h*0.6*sz/3.7,sz]}
+// Board pixels, before camera zoom. Target and render using the same foot anchors.
+function attackOval(tw,r){
+ const [x,y,scale]=PJ(tw.x,tw.y+4.5,10);
+ return {x,y:y+scale*0.5,rx:72*r/CS,ry:62*r/CS};
+}
+function inOval(e,oval){
+ const [x,y]=PJ(e.x,e.y+4,0);
+ return ((x-oval.x)/oval.rx)**2+((y-oval.y)/oval.ry)**2<=1;
+}
 function mythHit(s,tw,e,dmg,sh){const M=MY[tw.m],mag=!M.phys,st=sh.it,live=()=>s.enemies.filter(o=>!o.dead);
  const attackEl=towerElement(tw),hurt=elementalHit(attackEl);
  switch(M.id){
  case'viper':hurt(s,e,dmg*(e.boss?2:1),st,mag);break;
  case'nocturn':hurt(s,e,dmg,st,mag);if(!e.dead&&!e.boss&&e.hp<e.maxhp*0.15){kill(s,e);s.texts.push({x:e.x,y:e.y-8,t:'처형',c:'#c08cff',life:0.6})}break;
  case'kairen':tw.cnt=(tw.cnt||0)+1;if(tw.cnt%3===0){dmg*=4;s.texts.push({x:e.x,y:e.y-8,t:'일섬!',c:'#bfe6ff',life:0.5})}hurt(s,e,dmg,st,mag);break;
- case'ragna':{const dx=e.x-tw.x,dy=e.y-tw.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,R=tStats(s,tw).range*1.2;s.fx.push({k:'bolt',x1:tw.x,y1:tw.y,x2:tw.x+ux*R,y2:tw.y+uy*R,t:0,c:'#e8e8f0'});
-  for(const o of live()){const px=o.x-tw.x,py=o.y-tw.y,t=px*ux+py*uy;if(t<0||t>R)continue;if(Math.abs(px*uy-py*ux)<CS*0.6)hurt(s,o,o===e?dmg:dmg*0.8,o===e?st:null,mag)}}break;
+ case'ragna':{const area=attackOval(tw,tStats(s,tw).range*1.2),[tx,ty]=PJ(e.x,e.y+4,0);
+  const dx=(tx-area.x)/area.rx,dy=(ty-area.y)/area.ry,len=Math.hypot(dx,dy)||1;
+  s.fx.push({k:'bolt',x1:tw.x,y1:tw.y,x2:tw.x+(e.x-tw.x)/len,y2:tw.y+(e.y-tw.y)/len,t:0,c:'#e8e8f0'});
+  for(const o of live()){const [x,y]=PJ(o.x,o.y+4,0),px=(x-area.x)/area.rx,py=(y-area.y)/area.ry;
+   if(o===e||(px*dx+py*dy>=0&&px*px+py*py<=1&&Math.abs(px*dy-py*dx)*area.ry<len*36))hurt(s,o,o===e?dmg:dmg*0.8,o===e?st:null,mag)}}break;
  case'rex':hurt(s,e,dmg,st,mag);break;
  case'ignis':{const R=CS*1.2;s.fx.push({k:'boom',x:e.x,y:e.y,r:R,t:0});for(const o of live())if(inR(o,e.x,e.y,R)){hurt(s,o,o===e?dmg:dmg*0.7,o===e?st:null,mag);if(!o.dead){o.burnT=3;o.burnD=Math.max(o.burnD||0,dmg*0.3*elementRate(attackEl,o))}}}break;
  case'toral':{const hs=new Set();let cur=e,d=dmg,px=tw.x,py=tw.y-4;for(let i=0;i<7&&cur;i++){hs.add(cur);s.fx.push({k:'bolt',x1:px,y1:py,x2:cur.x,y2:cur.y,t:0,c:'#ffe14a'});hurt(s,cur,d,i?null:st,mag);px=cur.x;py=cur.y;d*=0.9;cur=nearest(s,px,py,CS*1.8,hs)}}break;
  case'volter':hurt(s,e,dmg+e.maxhp*(e.boss?0.004:0.02),st,mag);break;
- case'eluna':{hurt(s,e,dmg,st,mag);const R=tStats(s,tw).range,c=live().filter(o=>inR(o,tw.x,tw.y,R));for(let i=0;i<3&&c.length;i++){const o=pick(c);s.fx.push({k:'star',x:o.x,y:o.y,t:0});for(const q of c)if(inR(q,o.x,o.y,CS*0.8))hurt(s,q,dmg*0.5,null,mag)}}break;
+ case'eluna':{hurt(s,e,dmg,st,mag);const area=attackOval(tw,tStats(s,tw).range),c=live().filter(o=>inOval(o,area));for(let i=0;i<3&&c.length;i++){const o=pick(c);s.fx.push({k:'star',x:o.x,y:o.y,t:0});for(const q of c)if(inR(q,o.x,o.y,CS*0.8))hurt(s,q,dmg*0.5,null,mag)}}break;
  case'ifra':hurt(s,e,dmg,st,mag);if(s.zones.filter(z=>z.tw===tw.id).length<3)s.zones.push({element:attackEl,tw:tw.id,x:e.x,y:e.y,r:CS*0.9,dps:dmg*0.6,t:3,c:'fire'});break;
  case'seria':hurt(s,e,dmg,st,mag);if(!e.dead){e.slowA=Math.max(e.slowT>0?e.slowA:0,e.boss?0.25:0.5);e.slowT=Math.max(e.slowT,2)}break;
  case'kronos':hurt(s,e,dmg,st,mag);break;
  case'gord':hurt(s,e,dmg,st,mag);if(!e.dead&&rnd()<0.25){e.stunT=Math.max(e.stunT,e.boss?0.4:1);s.texts.push({x:e.x,y:e.y-8,t:'속박',c:'#c0b0a0',life:0.5})}break;
  case'seira':for(const o of live())if(inR(o,e.x,e.y,CS)){hurt(s,o,o===e?dmg:dmg*0.6,o===e?st:null,mag);if(!o.dead){o.slowA=Math.max(o.slowT>0?o.slowA:0,o.boss?0.15:0.3);o.slowT=Math.max(o.slowT,1.5)}}break;
  case'volk':for(const o of live())if(inR(o,e.x,e.y,CS*0.9))hurt(s,o,o===e?dmg:dmg*0.7,o===e?st:null,mag);break;
- case'silva':{hurt(s,e,dmg,st,mag);const R=tStats(s,tw).range,o=live().find(q=>q!==e&&inR(q,tw.x,tw.y,R));if(o)hurt(s,o,dmg,null,mag)}break;
+ case'silva':{hurt(s,e,dmg,st,mag);const area=attackOval(tw,tStats(s,tw).range),o=live().find(q=>q!==e&&inOval(q,area));if(o)hurt(s,o,dmg,null,mag)}break;
  case'morgul':hurt(s,e,dmg,st,mag);if(!e.dead){e.dotD=Math.max(e.dotT>0?e.dotD:0,dmg*0.6*elementRate(attackEl,e));e.dotT=3;e.shredT=3}break;
  case'lulu':hurt(s,e,dmg,st,mag);if(!e.dead){e.curseT=4;e.curseA=Math.max(e.curseT>0&&e.curseA||0,0.3)}break}
  s.ev.push({k:'hit',ty:M.base});s.fx.push({k:'spark',x:e.x,y:e.y,t:0,c:M.base})}
 function castMyth(s,tw){const M=MY[tw.m],mag=!M.phys,st=tStats(s,tw),P=st.dmg*(tw.rar>=5?2.5:1),R=st.range;let live=s.enemies.filter(e=>!e.dead);if(!live.length)return false;
  const attackEl=towerElement(tw),hurt=elementalHit(attackEl);
- const inr=live.filter(e=>inR(e,tw.x,tw.y,R*1.3));const far=live.reduce((a,e)=>e.d>a.d?e:a);
+ const area=attackOval(tw,R*1.3),inr=live.filter(e=>inOval(e,area));const far=live.reduce((a,e)=>e.d>a.d?e:a);
  switch(M.id){
  case'viper':{const e=live.reduce((a,e)=>e.hp>a.hp?e:a);s.fx.push({k:'bolt',x1:tw.x,y1:tw.y-4,x2:e.x,y2:e.y,t:0,c:'#ffffff'});hurt(s,e,P*25*(e.boss?2:1),null,mag)}break;
  case'nocturn':for(const e of [...live].sort((a,b)=>a.hp-b.hp).slice(0,6)){hurt(s,e,P*6,null,mag);if(!e.dead&&!e.boss&&e.hp<e.maxhp*0.25)kill(s,e);s.fx.push({k:'spark',x:e.x,y:e.y,t:0,c:'wood'})}break;
- case'kairen':for(const e of live)if(inR(e,tw.x,tw.y,R*1.5))hurt(s,e,P*10,null,mag);s.fx.push({k:'boom',x:tw.x,y:tw.y,r:R*1.5,t:0,c:'#bfe6ff'});break;
+ case'kairen':for(const e of live)if(inOval(e,attackOval(tw,R*1.5)))hurt(s,e,P*10,null,mag);s.fx.push({k:'boom',x:tw.x,y:tw.y,r:R*1.5,t:0,c:'#bfe6ff'});break;
  case'ragna':for(const e of inr){hurt(s,e,P*8,null,mag);if(!e.dead&&!e.boss)e.d=Math.max(0,e.d-20)}s.fx.push({k:'flash',c:'#e8e8f0',t:0});break;
  case'rex':if(!inr.length)return false;for(let i=0;i<12;i++){const e=pick(inr);if(!e.dead){s.fx.push({k:'bolt',x1:tw.x,y1:tw.y-4,x2:e.x,y2:e.y,t:0,c:'#ffd080'});hurt(s,e,P*3,null,mag)}}break;
  case'ignis':{const x=far.x,y=far.y;for(const e of live)if(inR(e,x,y,CS*2.2)){hurt(s,e,P*12,null,mag);if(!e.dead){e.burnT=4;e.burnD=Math.max(e.burnD||0,P*elementRate(attackEl,e))}}s.fx.push({k:'boom',x,y,r:CS*2.2,t:0},{k:'flash',c:'#ff8a20',t:0})}break;
@@ -594,7 +608,7 @@ function update(s,dt){
      if(e.shield&&rnd()<(e.big?0.5:1)){e.shieldT=e.big?1.5:2;s.ev.push({k:'shield'})}}}
    const sl=s.stopT>0?0:e.stunT>0?0:(e.slowT>0?1-e.slowA:1)*(s.hero&&s.hero.hid==='chrono'?0.92:1);if(e.slowT>0)e.slowT-=dt;if(e.stunT>0)e.stunT-=dt;if(e.wetT>0)e.wetT-=dt;if(e.vineT>0)e.vineT-=dt;if(e.shredT>0)e.shredT-=dt;if(e.curseT>0)e.curseT-=dt;
    if(e.burnT>0){e.burnT-=dt;e.hp-=e.burnD*dt;if(e.hp<=0){kill(s,e);continue}}
-   let sl2=sl;for(const k of s.kr){const rr=tStats(s,k).range;if(inR(e,k.x,k.y,rr))sl2*=e.boss?0.8:(k.rar>=5?0.55:0.65)}
+   let sl2=sl;for(const k of s.kr){const rr=tStats(s,k).range;if(inOval(e,attackOval(k,rr)))sl2*=e.boss?0.8:(k.rar>=5?0.55:0.65)}
    e.d+=e.spd*sl2*Math.max(0.5,1-0.05*dk(s,'water'))*dt;const p=posAt(e.d);e.x=p.x;e.y=p.y;if(e.hit>0)e.hit-=dt;
    if(e.dotT>0){e.dotT-=dt;e.hp-=e.dotD*dt;if(e.hp<=0){kill(s,e);continue}}
    if(e.regen)e.hp=Math.min(e.maxhp,e.hp+e.regen*Math.max(0,1-0.25*dk(s,'water'))*dt);
@@ -603,7 +617,8 @@ function update(s,dt){
   s.gearT=(s.gearT||0)-dt;if(s.gearT<=0){s.gearT=1;autoGear(s)}
   for(const z of s.zones){z.t-=dt;for(const e of s.enemies)if(!e.dead&&inR(e,z.x,z.y,z.r)){hurt(s,e,z.dps*dt,null,true,elementRate(z.element,e));if(z.c==='poison')e.shredT=Math.max(e.shredT||0,0.5)}}s.zones=s.zones.filter(z=>z.t>0);
   for(const tw of s.towers){if(tw.rar>=3&&!tw.hero){tw.skCd=(tw.skCd??3)-dt;if(tw.skCd<=0&&s.enemies.length)(tw.m?castMyth:castUnique)(s,tw)}tw.cd-=dt;if(tw.cd>0)continue;const st=tStats(s,tw);
-   let tgt=null,bd=-1;for(const e of s.enemies){if(e.dead)continue;if((e.x-tw.x)**2+(e.y-tw.y)**2<=st.range*st.range&&e.d>bd){bd=e.d;tgt=e}}
+   const area=attackOval(tw,st.range);let tgt=null,bd=-1;
+   for(const e of s.enemies){if(!e.dead&&e.d>bd&&inOval(e,area)){bd=e.d;tgt=e}}
    if(tgt){towerFire(s,tw,st,tgt);tw.cd=1/st.rate;if(tw.reload){tw.cd+=tw.reload;tw.reload=0}tw.shot=s.t;tw.ax=tgt.x-tw.x;tw.ay=tgt.y-tw.y;if(st.it.echo&&tw.t===3&&!tw.hero&&rnd()<st.it.echo/100)towerFire(s,tw,st,tgt);tw.dir=((Math.round(Math.atan2(tw.ay,tw.ax)/(Math.PI/4))%8)+8)%8}else tw.cd=0.05}
   for(const sh of s.shots){if(sh.tgt&&!sh.tgt.dead){sh.tx=sh.tgt.x;sh.ty=sh.tgt.y}
    const dx=sh.tx-sh.x,dy=sh.ty-sh.y,d=Math.hypot(dx,dy),st=sh.sp*dt;
@@ -4715,8 +4730,6 @@ function ui(){
 /* ---------- quarter view ---------- */
 const QM={OW:CLOVER.w,OH:CLOVER.h},QS=3.7;const MW=QM.OW,MH=QM.OH,MX0=0,MY0=0;let VX0=MX0,VY0=MY0,VW=MW,VH=MH,camInit=false;
 const QCO=1,QSI=0,QK=1,DSH=[0,0];
-function PJ(x,y,h){const C=window.QMETA.cells,u=(x-8)/16,v=(y-8)/16,i=Math.max(0,Math.min(COLS-2,Math.floor(u))),j=Math.max(0,Math.min(ROWS-2,Math.floor(v))),fu=u-i,fv=v-j;
- const a=C[j*COLS+i],b=C[j*COLS+i+1],c=C[(j+1)*COLS+i],d=C[(j+1)*COLS+i+1];const L=(k)=>(a[k]*(1-fu)+b[k]*fu)*(1-fv)+(c[k]*(1-fu)+d[k]*fu)*fv;const sz=L(2)/16;return[L(0),L(1)-h*0.6*sz/3.7,sz]}
 function UNPJ(sx,sy,h){let x=(sx-54)*16/54.5+8,y=(sy-133)*16/42.1+8;for(let k=0;k<8;k++){const p=PJ(x,y,h),q=PJ(x+1,y,h),r=PJ(x,y+1,h);const a=q[0]-p[0],b=r[0]-p[0],c=q[1]-p[1],d=r[1]-p[1],ex=sx-p[0],ey=sy-p[1],det=a*d-b*c||1;x+=(d*ex-b*ey)/det;y+=(-c*ex+a*ey)/det}return{x,y}}
 function GTa(gx,gy,h){h=h||8;ST();const p=PJ(gx,gy,h),q=PJ(gx+1,gy,h),r=PJ(gx,gy+1,h);const a=q[0]-p[0],b=q[1]-p[1],c=r[0]-p[0],d=r[1]-p[1];ctx.transform(a,b,c,d,p[0]-a*gx-c*gy,p[1]-b*gx-d*gy)}
 function ST(){const z=K*CAM.z;ctx.setTransform(z,0,0,z,(-CAM.x-VX0+DSH[0])*z,(-CAM.y-VY0+DSH[1])*z)}
@@ -4724,14 +4737,8 @@ function GT(h){GTa(W/2,H/2,h)}
 const ALLY_SCALE=1.2;
 const ENEMY_SCALE=2;
 function drawAttackRange(tw){
- const radius=tStats(S,tw).range;
- ctx.save();ST();ctx.beginPath();
- // Project the logical radius at enemy foot level, including uneven road spacing.
- for(let i=0;i<160;i++){
-  const angle=i*Math.PI/80;
-  const [x,y]=PJ(tw.x+radius*Math.cos(angle),tw.y+radius*Math.sin(angle)+4,0);
-  if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
- }
+ const {x,y,rx,ry}=attackOval(tw,tStats(S,tw).range);
+ ctx.save();ST();ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
  ctx.closePath();ctx.fillStyle='rgba(88,218,255,0.12)';ctx.fill();
  ctx.lineJoin='round';ctx.strokeStyle='rgba(9,33,49,0.7)';ctx.lineWidth=5;ctx.stroke();
  ctx.strokeStyle='#a7f4ff';ctx.lineWidth=2.5;ctx.stroke();ctx.restore();
@@ -4965,7 +4972,7 @@ const PATCH=[{v:'26.12.23',d:'2026.12.21',items:[
  '물·불·풀·빛 몬스터 128종과 태초 등급이 등장해요.',
  '영웅 둘은 랜덤 전설, 초월 둘은 랜덤 태초가 돼요.',
  '끝자리 5는 부대장, 9는 암속성 무리, 0은 암속성 보스예요.',
- '클로버 정원에서 아군이 진화할 때마다 조금씩 커져요.',
+ '진화할수록 아군이 커지고, 사거리 타원 안에 적의 발이 들어오면 공격해요.',
  '마왕을 잡으면 51웨이브부터 무한 모드에 도전할 수 있어요.'
 ]},{v:'26.12.21',d:'2026.12.21',items:[
  '맵에 원근이 들어가 시안처럼 입체감이 생겼어요. 위쪽은 멀리, 아래쪽은 가까이 보여요.',
