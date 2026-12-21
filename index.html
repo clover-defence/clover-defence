@@ -4718,6 +4718,9 @@ function GTa(gx,gy,h){h=h||8;ST();const p=PJ(gx,gy,h),q=PJ(gx+1,gy,h),r=PJ(gx,gy
 function ST(){const z=K*CAM.z;ctx.setTransform(z,0,0,z,(-CAM.x-VX0+DSH[0])*z,(-CAM.y-VY0+DSH[1])*z)}
 function GT(h){GTa(W/2,H/2,h)}
 const ALLY_SCALE=1.2;
+// 진화 단계별 크기: 일반 → 태초로 갈수록 커짐(칸을 크게 넘지 않게)
+const EVO_SZ=[0.8,0.9,1.0,1.1,1.2,1.3,1.42];
+const allyScale=tw=>ALLY_SCALE*(tw.hero?1.1:EVO_SZ[Math.max(0,Math.min(EVO_SZ.length-1,tw.rar|0))]);
 const ENEMY_SCALE=2;
 function drawAttackRange(tw){
  const {x,y,rx,ry}=attackOval(tw,tStats(S,tw).range);
@@ -4748,10 +4751,10 @@ function draw(){
   let kick=0,lx=0,ly=0,sy=1;if(atk){const k=Math.sin(Math.min(1,since/0.18)*Math.PI);const d=Math.hypot(tw.ax||0,tw.ay||0)||1;lx=(tw.ax/d)*1.6*k;ly=(tw.ay/d)*1.2*k;sy=1-0.08*k;kick=-0.5*k}
   ctx.fillStyle='#00000055';ctx.beginPath();ctx.ellipse(px+8+lx*0.5,py+12.2,5,1.6,0,0,7);ctx.fill();
   const dv=DIR8[tw.dir??1];let spr=tw.hero?HSPR[tw.hid][atk?1:f]:(tw.m&&MSPR[tw.m]?MSPR[tw.m]:TSPR[TYPES[tw.t].id])[dv[0]][atk?1:f];if(born<0.25)spr=wht(spr);
-  const fc=dv[1];const tid=tw.m?'my_'+tw.m:TYPES[tw.t].id;const beast=!tw.hero&&beastSprite(tw),ns=!tw.hero&&(beast||NSP[tid]);if(ns){const sdx=QCO*(tw.ax||1)-QSI*(tw.ay||0);const sh=S.t-(tw.shot??-9);let im=beast||(sh>=0&&sh<0.15&&NSP[tid+'_a2'])||(sh>=0.15&&sh<0.28&&NSP[tid+'_a1'])||ns;if(born<0.25)im=wht(ns);ctx.save();ctx.translate(px+8+lx,py+13+ly+kick);ctx.scale(sdx<0?-1:1,sy);ctx.scale(ALLY_SCALE,ALLY_SCALE);ctx.drawImage(im,-im.dw/2,-im.dh,im.dw,im.dh);ctx.restore()}else{ctx.save();ctx.translate(px+8+lx,py+12.5+ly+kick);ctx.scale(tw.hero?((tw.ax||1)<0?-1:1):fc,sy);ctx.scale(ALLY_SCALE,ALLY_SCALE);ctx.drawImage(spr,-8,-15.5,16,16);ctx.restore()}
+  const fc=dv[1];const tid=tw.m?'my_'+tw.m:TYPES[tw.t].id;const beast=!tw.hero&&beastSprite(tw),ns=!tw.hero&&(beast||NSP[tid]);if(ns){const sdx=QCO*(tw.ax||1)-QSI*(tw.ay||0);const sh=S.t-(tw.shot??-9);let im=beast||(sh>=0&&sh<0.15&&NSP[tid+'_a2'])||(sh>=0.15&&sh<0.28&&NSP[tid+'_a1'])||ns;if(born<0.25)im=wht(ns);ctx.save();ctx.translate(px+8+lx,py+13+ly+kick);ctx.scale(sdx<0?-1:1,sy);{const z=allyScale(tw);ctx.scale(z,z)}ctx.drawImage(im,-im.dw/2,-im.dh,im.dw,im.dh);ctx.restore()}else{ctx.save();ctx.translate(px+8+lx,py+12.5+ly+kick);ctx.scale(tw.hero?((tw.ax||1)<0?-1:1):fc,sy);{const z=allyScale(tw);ctx.scale(z,z)}ctx.drawImage(spr,-8,-15.5,16,16);ctx.restore()}
   if(tw.hero){ctx.font='5px Galmuri11, monospace';ctx.textAlign='center';ctx.fillStyle=OL;ctx.fillRect(px+3,py+12.4,10,3);ctx.fillStyle='#ffd23f';ctx.fillText('Lv'+tw.lvl,px+8,py+15)}
   if(false){ctx.fillStyle=OL;ctx.fillRect(px+0.5,py+9.5,3,3);ctx.fillStyle=IRAR[tw.item.r].col;ctx.fillRect(px+1,py+10,2,2)}
-  if(!tw.hero&&tw.rar>=3){const nsT=ns;const cx=px+8+lx,cy=(nsT?py+13-nsT.dh*ALLY_SCALE-1.8:py-3.2-15.5*(ALLY_SCALE-1))+kick+ly;ctx.beginPath();ctx.moveTo(cx-2.6,cy+1.8);ctx.lineTo(cx-2.6,cy-0.8);ctx.lineTo(cx-1.3,cy+0.4);ctx.lineTo(cx,cy-1.4);ctx.lineTo(cx+1.3,cy+0.4);ctx.lineTo(cx+2.6,cy-0.8);ctx.lineTo(cx+2.6,cy+1.8);ctx.closePath();ctx.fillStyle=tw.rar>=5?'hsl('+((t*120)%360)+',90%,60%)':tw.rar===4?'#ff4d6d':'#ffd23f';ctx.fill();ctx.lineWidth=0.4;ctx.strokeStyle=OL;ctx.stroke()}
+  if(!tw.hero&&tw.rar>=3){const nsT=ns;const cx=px+8+lx,cy=(nsT?py+13-nsT.dh*allyScale(tw)-1.8:py-3.2-15.5*(allyScale(tw)-1))+kick+ly;ctx.beginPath();ctx.moveTo(cx-2.6,cy+1.8);ctx.lineTo(cx-2.6,cy-0.8);ctx.lineTo(cx-1.3,cy+0.4);ctx.lineTo(cx,cy-1.4);ctx.lineTo(cx+1.3,cy+0.4);ctx.lineTo(cx+2.6,cy-0.8);ctx.lineTo(cx+2.6,cy+1.8);ctx.closePath();ctx.fillStyle=tw.rar>=5?'hsl('+((t*120)%360)+',90%,60%)':tw.rar===4?'#ff4d6d':'#ffd23f';ctx.fill();ctx.lineWidth=0.4;ctx.strokeStyle=OL;ctx.stroke()}
   if(!tw.hero&&tw.rar>=3){for(let i=0;i<(tw.rar>=4?4:2);i++){const ang=t*2+i*(6.28/(tw.rar>=4?4:2))+tw.id;ctx.fillStyle=tw.rar>=4?['#ff4d6d','#ffd23f','#4fa3ff','#7ee04a'][i]:'#fff6b0';ctx.fillRect(px+8+Math.cos(ang)*7.5,py+6+Math.sin(ang)*6,0.75,0.75)}}
   if(pairs.has(tw)&&Math.floor(t*3)%2){ctx.fillStyle=OL;ctx.fillRect(px+11.5,py-0.5,4,4.5);ctx.fillStyle='#ffd23f';ctx.fillRect(px+13,py,1,3.5);ctx.fillRect(px+12,py+1,3,1);ctx.fillRect(px+12.5,py+0.5,2,0.5)}};
  const drawEn=e=>{const f=Math.floor(t*4+e.d*0.05)%2;const spr=e.dragon&&DSPR[e.dragon]?DSPR[e.dragon][f]:espr(e.kind,e.pal,f);const ek=ekey(e);const mob=!e.dragon&&!e.gold2&&sheets[7][['물','불','풀','암'].indexOf(e.element)+(e.captain||e.boss?4:0)];const ns=mob||NSP[ek];const bs=e.captain?1.65:e.boss?(e.big?2.5:2):1;
@@ -4953,7 +4956,7 @@ function previewRow(){
 const VER='26.12.23';
 const PATCH=[{v:'26.12.23',d:'2026.12.21',items:[
  '새 맵 "네 잎 클로버 정원"과 물·불·풀·빛 몬스터 128종, 태초 등급이 생겼어요.',
- '영웅 둘은 랜덤 전설, 초월 둘은 랜덤 태초로 진화해요. 직업 조합 보너스는 없앴어요.',
+ '진화할수록 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월 둘은 랜덤 태초가 돼요.',
  '끝자리 5는 부대장, 9는 암속성 무리, 0은 암속성 보스예요.',
  '타워 옮길 자리 위에 확정 버튼이 뜨고, 합성 문구는 화면 위쪽에 작게 떠요.',
  '헬 난이도를 클리어하면 51웨이브부터 무한 모드에 도전할 수 있어요.'
