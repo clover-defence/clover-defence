@@ -352,18 +352,20 @@ const BEASTS=[];
 function families(el,names,skills){
  names.split(' ').forEach((line,i)=>BEASTS.push({el,names:line.split('/'),skill:skills[i]}));
 }
-families('물','아기수달/파도수달/해루 꼬마펭귄/빙판펭귄/서리황제 꼬마상어/파도상어/청해포식자 물방울해파리/전류해파리/해파리여왕 꼬북돌/산호거북/암초수호자 먹물문어/소용돌이문어/팔손술사 꼬마고래/물보라고래/하늘고래',[2,0,5,3,4,6,1]);
-families('불','아기산양/불꽃산양/화르칸 불씨여우/홍염여우/화령여우 온돌도마뱀/붉은비늘/불길도마뱀 숯멧돼지/용암멧돼지/돌진대왕 불깃새/홍련독수리/태양매 불꼬리전갈/독화전갈/작열전갈 줄무늬호랑이/폭염호랑이/화염호왕',[1,2,3,5,0,4,6]);
-families('풀','새싹벌레/잎사귀기사/녹갑 풀토끼/꽃토끼/달맞이토끼 어린사슴/꽃뿔사슴/녹림사슴 송이/포자버섯/버섯대장 잎도마뱀/은신도마뱀/환영카멜레온 풀사마귀/칼잎사마귀/쌍검사마귀 새싹판다/대나무판다/죽림권사',[4,3,2,1,6,0,5]);
+families('물','아기수달/파도수달/해루 꼬마펭귄/빙판펭귄/서리황제 꼬마상어/파도상어/청해포식자 물방울해파리/전류해파리/해파리여왕 꼬북돌/산호거북/암초수호자 먹물문어/소용돌이문어/팔손술사 꼬마고래/물보라고래/하늘고래',[0,2,4,3,5,6,1]);
+families('불','아기산양/불꽃산양/화르칸 불씨여우/홍염여우/화령여우 온돌도마뱀/붉은비늘/불길도마뱀 숯멧돼지/용암멧돼지/돌진대왕 불깃새/홍련독수리/태양매 불꼬리전갈/독화전갈/작열전갈 줄무늬호랑이/폭염호랑이/화염호왕',[5,3,1,5,0,4,6]);
+families('풀','새싹벌레/잎사귀기사/녹갑 풀토끼/꽃토끼/달맞이토끼 어린사슴/꽃뿔사슴/녹림사슴 송이/포자버섯/버섯대장 잎도마뱀/은신도마뱀/환영카멜레온 풀사마귀/칼잎사마귀/쌍검사마귀 새싹판다/대나무판다/죽림권사',[4,2,3,1,6,0,5]);
 families('물','물방울세이렌/노래하는세이렌/심해의가희 먹물괴수/크라켄/심해군주 눈늑대/빙하늑대/설원의왕 바다뱀/파도뱀/해일의용제 구름가오리/폭풍가오리/창공해왕',['siren','volter','nocturn','kronos','seira']);
 families('불','불비룡/화룡/홍련용제 불씨새/불사조/태양의화신 잿빛사냥개/지옥견/명계파수꾼 용암거인/화산거인/분화의거신 태양전갈/황금전갈/작열의군주',['ignis','phoenix','rex','volk','scorp']);
-families('풀','숲의용/녹룡/삼림용제 어린정령/숲의수호신/세계수의지배자 고대사슴/천년사슴/숲의왕 자연골렘/이끼거인/대지파수꾼 새싹고릴라/나무주먹고릴라/밀림의거신',['silva','lulu','viper','gord','morgul']);
+families('풀','숲의용/녹룡/삼림용제 어린정령/숲의수호신/세계수의지배자 고대사슴/천년사슴/숲의왕 자연골렘/이끼거인/대지파수꾼 새싹고릴라/나무주먹고릴라/밀림의거신',['silva','lulu','viper','gord','volk']); // 고릴라: 근접 주먹 + 전투의 함성
 families('빛','성룡/광휘룡/천상의용제 천마/은하천마/별의수호자 백사자/빛갈기사자/천공사자',['toral','eluna','kairen']);
 families('물','해일의군주 영겁의빙하신 조류의지배자',['seira','seria','tidal']);
 families('불','화산의군주 불멸의태양조 종말의화룡',['ignis','solar','toral']);
 families('풀','원시림의군주 생명의모신 태초의세계수',['ragna','verdant','morgul']);
 families('빛','천상의수호신 창세의신룡',['aegis','eluna']);
 // 빠진 계열: 꽃이빨(풀 전설, 35)은 태초 계열과 안 맞아 더 이상 나오지 않음(옛 저장분은 그대로 동작)
+// 캐릭터 컨셉별 기본 사거리(칸). 가족 번호 순서. 등급이 오를 때마다 +0.25칸은 그대로
+const BEAST_RANGE=[1.8,2.4,1.6,3.0,1.5,2.2,3.2, 1.6,2.9,2.1,1.5,3.3,1.8,2.2, 1.6,2.3,2.9,2.1,3.0,1.6,1.5, 2.6,2.4,1.7,2.5,2.8, 2.7,2.6,1.6,1.6,2.0, 2.7,2.8,2.8,1.5,1.6, 2.9,2.5,1.7, 3.1,3.0,3.0, 2.4,3.0,3.0, 2.2,2.9,3.2, 2.5,3.3];
 const LOWFX=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches; // 휴대폰: 효과 가볍게
 const RETIRED=new Set();
 // 태초 변신 확률(같은 속성 안에서)
@@ -406,18 +408,18 @@ function hasRar(s,r){return s.towers.some(t=>!t.hero&&t.rar===r)}
 function capRar(s,r){return Math.min(r,5)}
 function towerName(tw){return tw.hero?'':BEASTS[tw.family].names[tw.rar%3]}
 const MYTH=[
- {id:'viper',name:'저격수 바이퍼',base:'arrow',dmg:34,rate:0.55,range:3.78,phys:1,sk:'헤드샷',cd:10,txt:'저격, 보스에게 2배'},
- {id:'nocturn',name:'암살자 녹턴',base:'stone',dmg:13,rate:1.5,range:1.6,phys:1,sk:'그림자 습격',cd:12,txt:'체력 15% 이하 적 처형'},
+ {id:'viper',name:'저격수 바이퍼',base:'arrow',dmg:34,rate:0.55,range:3.78,phys:1,sk:'숲의 뿔 화살',cd:10,txt:'저격, 보스에게 2배'},
+ {id:'nocturn',name:'암살자 녹턴',base:'stone',dmg:13,rate:1.5,range:1.6,phys:1,sk:'빙하 송곳니',cd:12,txt:'체력 15% 이하 적 처형'},
  {id:'kairen',name:'검성 카이렌',base:'stone',dmg:15,rate:1.1,range:1.7,phys:1,sk:'천검',cd:14,txt:'3번째 베기마다 4배 치명타'},
  {id:'ragna',name:'창기사 라그나',base:'stone',dmg:16,rate:0.85,range:1.98,phys:1,sk:'돌격창',cd:14,txt:'일직선 관통 찌르기'},
  {id:'rex',name:'총잡이 렉스',base:'arrow',dmg:6.5,rate:4,range:2.34,phys:1,sk:'난사',cd:12,txt:'초고속 연사, 6발마다 재장전'},
  {id:'ignis',name:'화산군주 이그니스',base:'fire',dmg:13,rate:0.8,range:2.34,sk:'운석 낙하',cd:16,txt:'범위 폭발 + 화상'},
  {id:'toral',name:'뇌신 토랄',base:'bolt',dmg:13,rate:0.9,range:2.52,sk:'천벌',cd:12,txt:'7연쇄 번개'},
- {id:'volter',name:'심연술사 볼테르',base:'fire',dmg:9,rate:0.9,range:2.34,sk:'심연 붕괴',cd:15,txt:'최대 체력 비례 피해'},
+ {id:'volter',name:'심연술사 볼테르',base:'fire',dmg:9,rate:0.9,range:2.34,sk:'심해 먹물',cd:15,txt:'최대 체력 비례 피해'},
  {id:'eluna',name:'별의 현자 엘루나',base:'bolt',dmg:10,rate:0.7,range:3.24,sk:'유성우',cd:14,txt:'공격마다 별 3개 낙하'},
  {id:'ifra',name:'화염정령 이프라',base:'fire',dmg:9,rate:1.0,range:2.16,sk:'업화',cd:15,txt:'맞은 자리에 불 장판'},
  {id:'seria',name:'빙결여제 세리아',base:'water',dmg:6,rate:0.8,range:2.34,sk:'절대영도',cd:16,txt:'강한 둔화, 필살기로 범위 빙결'},
- {id:'kronos',name:'시간술사 크로노스',base:'water',dmg:5,rate:0.8,range:3.06,sk:'시간 정지',cd:22,txt:'사거리 안 모든 적 35% 감속'},
+ {id:'kronos',name:'시간술사 크로노스',base:'water',dmg:5,rate:0.8,range:3.06,sk:'해일 소용돌이',cd:22,txt:'사거리 안 모든 적 35% 감속'},
  {id:'gord',name:'사슬집행자 고르드',base:'stone',dmg:12,rate:0.8,range:1.8,phys:1,sk:'심판의 사슬',cd:16,txt:'확률 속박, 보스도 묶음'},
  {id:'seira',name:'바람무희 세이라',base:'water',dmg:8,rate:1.0,range:2.34,sk:'회오리',cd:16,txt:'적을 뒤로 끌어당겨 모음'},
  {id:'volk',name:'광전사 볼크',base:'stone',dmg:14,rate:1.0,range:1.6,phys:1,sk:'전투의 함성',cd:18,txt:'주변 아군 공격력 +25%'},
@@ -714,7 +716,7 @@ function tStats(s,tw){
  let dmg,rate,range;
  if(tw.hero){const H=HEROES.find(x=>x.id===tw.hid);dmg=H.dmg*(1+0.4*(tw.lvl-1));rate=H.rate*(1+0.03*(tw.lvl-1));range=H.range*CS}
  else{const T=TYPES[tw.t],R=RAR[tw.rar],M=tw.m&&MY[tw.m],B=M||T;dmg=B.dmg*R.mul;if(tw.rar===TOP)dmg*=primalK(tw.family)*(PRIMAL_DMG[tw.family]||1);
-  rate=B.rate*(1+0.1*tw.rar);range=(B.range+0.25*tw.rar)*CS;
+  rate=B.rate*(1+0.1*tw.rar);range=((BEAST_RANGE[tw.family]??B.range)+0.25*tw.rar)*CS;
   const hid=s.hero&&s.hero.hid;
   if(hid==='paladin'&&Math.abs(s.hero.c-tw.c)<=1&&Math.abs(s.hero.r-tw.r)<=1)dmg*=1.15}
  {const bf=buffOf(s,tw);dmg*=bf.d*(1+0.06*dk(s,'fire'));rate*=bf.r*(1+0.06*dk(s,'wind'));if(soulOn(s,'wind'))range+=CS}
@@ -5436,7 +5438,7 @@ function previewRow(){
 const VER='26.12.24';
 const PATCH=[{v:'26.12.24',d:'2026.12.21',items:[
  '클로버 정원에 맞춰 메뉴와 전투 버튼을 꾸몄어요. 양쪽 도감에서 몬스터를 누르면 특성을 볼 수 있어요.',
- '고릴라·세이렌·풀용의 진화와 태초 가오리 그림을 추가했어요. 30웨이브 보스를 잡으면 태초 변신권을 받아요.',
+ '고릴라·세이렌·풀용·태초 가오리 그림 추가. 아군 공격 방식과 사거리를 캐릭터 컨셉에 맞췄어요.',
  '신화는 100G로 속성 변경에 도전해요. 50% 확률로 현재 몬스터가 그대로 남아요.',
  '속성은 4판씩 바뀌고 45~48라는 혼합이에요. 개인 미션 보스를 놓치면 생명 −5, 부대장은 −3이에요.',
  '강화 값·수입을 낮추고 그림을 줄여 렉을 덜었어요. 자동합성은 못 깬 수집 미션 종류를 1마리 남겨요.'
