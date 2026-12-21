@@ -335,7 +335,7 @@ function towerElement(tw){
 // 웨이브 속성: 9·0은 암. 나머지는 불4→풀4→물4 묶음(44라까지), 45~48라는 세 속성 혼합
 function waveElement(w){const v=(w-1)%50+1;if(v%10===0||v%10===9)return'암';if(v>=45&&v<=48)return'혼합';const k=(v-1)-2*Math.floor((v-1)/10);return['불','풀','물'][Math.floor(k/4)%3]}
 // 부대장: 4판 묶음의 마지막(4·8·14·18·24·28·34·38·44라), 48라는 불·풀·물 부대장 셋
-function captainWave(w){const v=(w-1)%50+1;return v%10===4||v%10===8}
+function captainWave(w){const v=(w-1)%50+1;return v%10===4||v%10===8||v%10===9} // 9라: 암 부대장
 function enemyElement(w){const el=waveElement(w);return el==='혼합'?pick(['불','풀','물']):el}
 function elementRate(a,e){
  if(e.boss||e.element==='암')return a==='빛'?1.5:1;
@@ -5097,7 +5097,7 @@ const PATCH=[{v:'26.12.23',d:'2026.12.21',items:[
  '새 맵 "네 잎 클로버 정원"과 몬스터 122종, 태초 등급이 생겼어요. 헬을 깨면 무한 모드가 열려요.',
  '진화하면 몸집이 커져요. 영웅 둘은 랜덤 전설, 초월은 종류별 1마리, 강화는 속성별(빛은 셋 다).',
  '30웨이브 보스면 태초 변신권! 태초·전설 줄마다 메즈·팀 버프·화상 광역 등 역할이 생겼어요.',
- '속성은 4판씩 불→풀→물, 4판째마다 부대장. 45~48라는 혼합, 48라 부대장 셋. 필살기는 보스부터.',
+ '속성은 4판씩 불→풀→물, 4판째·9라마다 부대장. 45~48라는 혼합, 48라 부대장 셋. 필살기는 보스부터.',
  '용·도박 대신 보스 미션 3종(5분 쿨, 자동)과 수집 미션. "현황"에서 확인, "모두 소환" 추가.'
 ]},{v:'26.12.21',d:'2026.12.21',items:[
  '맵에 원근이 들어가 시안처럼 입체감이 생겼어요. 위쪽은 멀리, 아래쪽은 가까이 보여요.',
@@ -5256,7 +5256,7 @@ function dbgMyth(){S=newGame();S.gold=5000;S.wave=31;freeSlots(S).slice(0,18).fo
 function startScreen(){
  card.innerHTML='<h1>운빨 디펜스</h1><h2 style="margin-top:-4px;color:#ff6b4a">마왕의 침공</h2><div class="ver">v'+VER+' · <a href="#" id="pnL">패치노트</a> · <a href="#" id="dexLink">진화 도감</a></div><p>몬스터 122종 · 7단계 진화<br>헬 난이도 클리어 후 무한 모드에 도전하세요.</p>';
  $('dexLink').onclick=e=>{e.preventDefault();showBeasts()};card.append(previewRow());
- const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 30웨이브 보스를 잡으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>속성은 4판씩 불→풀→물로 바뀌고, 4판째마다 부대장이 나와요. 45~48라는 세 속성이 섞이고 48라에는 부대장 셋. 9는 암속성 무리, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화를 모두 받음). <b>현황</b>에서 보스 미션과 수집 미션(같은 등급·속성 아군을 다 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
+ const p=document.createElement('div');p.innerHTML=oddsHTML()+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 30웨이브 보스를 잡으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>속성은 4판씩 불→풀→물로 바뀌고, 4판째마다 부대장이 나와요. 45~48라는 세 속성이 섞이고 48라에는 부대장 셋. 9는 암속성 무리와 암 부대장, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 타워는 나온 뒤 한 번만 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화를 모두 받음). <b>현황</b>에서 보스 미션과 수집 미션(같은 등급·속성 아군을 다 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
  $('pnL').onclick=e=>{e.preventDefault();showPatch(true)};showPatch(false);
  card.querySelectorAll('.dif').forEach(b=>b.onclick=()=>{selDif=+b.dataset.d;$('go').click()});
  ov.classList.add('on');$('go').onclick=()=>{clearSave();resumeData=null;S=newGame(selDif);loadAuto();ov.classList.remove('on');beep(660,0.06);try{AC&&AC.resume()}catch(e){}ui()};
