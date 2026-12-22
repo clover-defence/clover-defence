@@ -878,6 +878,125 @@ function fxImpact(k,X,Y,t,s,c1,c2,n){const ctx=fxCtx();const a=1-t;ctx.save();ct
  case'shockwave':ctx.beginPath();ctx.ellipse(X,Y+6*s,R*1.3,R*0.45,0,0,7);ctx.stroke();ctx.fillStyle=c2;for(let i=0;i<5;i++)ctx.fillRect(X+(i-2)*7*s,Y+4*s-t*10*s-(i%2)*3*s,2.5*s,2.5*s);break;
  case'bite':{const o=(1-Math.min(1,t*3))*8*s;for(const d of[-1,1]){ctx.beginPath();for(let i=0;i<4;i++){ctx.moveTo(X-9*s+i*6*s,Y+d*o);ctx.lineTo(X-6*s+i*6*s,Y+d*(o-6*s));ctx.lineTo(X-3*s+i*6*s,Y+d*o)}ctx.fillStyle=d<0?c1:c2;ctx.fill()}break}
  }ctx.restore()}
+// 태초 버프 받는 아군 표시(코덱스 시안): flame=몸 뒤 속성 불꽃, outline=그림 테두리 빛
+const PBX=(function(){
+// 시안 1 — 아군 그림을 그리기 직전에 호출합니다. t는 초 단위입니다.
+function drawPrimalBuffed(ctx, x, y, size, col, t, low) {
+  const phase = x * 0.173 + y * 0.117;
+  const beat = t * Math.PI * 2 * 1.4 + phase;
+  const left = -1.49 - Math.sin(beat) * 0.12;
+  const center = -1.53 - Math.sin(beat + 2.1) * 0.10;
+  const right = -1.49 - Math.sin(beat + 4.2) * 0.12;
+  const opacity = ctx.globalAlpha;
+  const auraSize = size * 0.8;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(auraSize, auraSize);
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 0.045;
+
+  ctx.beginPath();
+  ctx.moveTo(-0.67, 0.07);
+  ctx.bezierCurveTo(-0.89, -0.18, -0.83, -0.63, -0.70, -0.92);
+  ctx.quadraticCurveTo(-0.59, -0.72, -0.54, -1.02);
+  ctx.quadraticCurveTo(-0.51, left + 0.18, -0.61, left);
+  ctx.quadraticCurveTo(-0.36, left + 0.08, -0.24, -1.12);
+  ctx.quadraticCurveTo(-0.08, -1.24, 0.01, center);
+  ctx.quadraticCurveTo(0.23, center + 0.10, 0.30, -1.12);
+  ctx.quadraticCurveTo(0.50, right + 0.26, 0.56, right);
+  ctx.quadraticCurveTo(0.73, right + 0.16, 0.66, -0.86);
+  ctx.bezierCurveTo(0.82, -0.62, 0.88, -0.16, 0.65, 0.07);
+  ctx.quadraticCurveTo(0, 0.31, -0.67, 0.07);
+  ctx.closePath();
+
+  ctx.fillStyle = col;
+  ctx.globalAlpha = opacity * 0.24;
+  ctx.fill();
+
+  const rgb = Number.parseInt(col.slice(1), 16);
+  const red = Math.round((rgb >> 16) * 0.68);
+  const green = Math.round(((rgb >> 8) & 255) * 0.68);
+  const blue = Math.round((rgb & 255) * 0.68);
+  ctx.strokeStyle = `rgb(${red}, ${green}, ${blue})`;
+  ctx.globalAlpha = opacity * 0.78;
+  ctx.stroke();
+
+  if (!low) {
+    const sway = Math.sin(beat + 1.1) * 0.045;
+    ctx.beginPath();
+    ctx.moveTo(-0.66, -0.23);
+    ctx.quadraticCurveTo(-0.74, -0.48, -0.62 + sway, -0.76);
+    ctx.moveTo(0.66, -0.23);
+    ctx.quadraticCurveTo(0.74, -0.48, 0.62 - sway, -0.76);
+    ctx.lineCap = "round";
+    ctx.lineWidth = 0.032;
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = opacity * 0.42;
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+
+const PO_CACHE = new Map();
+
+function PO_getSilhouette(im, col) {
+  let colors = PO_CACHE.get(im);
+  if (!colors) {
+    colors = new Map();
+    PO_CACHE.set(im, colors);
+  }
+
+  let silhouette = colors.get(col);
+  if (!silhouette) {
+    silhouette = document.createElement("canvas");
+    silhouette.width = im.width;
+    silhouette.height = im.height;
+
+    const mask = silhouette.getContext("2d");
+    mask.drawImage(im, 0, 0);
+    mask.globalCompositeOperation = "source-in";
+    mask.fillStyle = col;
+    mask.fillRect(0, 0, silhouette.width, silhouette.height);
+    colors.set(col, silhouette);
+  }
+
+  return silhouette;
+}
+
+// 시안 2 — translate·scale 이후 원본 drawImage 직전에 호출합니다. t는 초 단위입니다.
+function drawPrimalOutline(ctx, im, col, t, low) {
+  if (!im.width || !im.height || !im.dw || !im.dh) return;
+
+  const silhouette = PO_getSilhouette(im, col);
+  const transform = ctx.getTransform();
+  const phase = transform.e * 0.173 + transform.f * 0.117;
+  const breath = (1 + Math.sin(t * Math.PI * 2 / 3.2 + phase)) * 0.5;
+  const offset = 1.25;
+  const left = -im.dw / 2;
+  const top = -im.dh;
+
+  ctx.save();
+  ctx.globalAlpha *= 0.28 + breath * 0.13;
+
+  if (low) {
+    const diagonal = offset * Math.SQRT1_2;
+    ctx.drawImage(silhouette, left - diagonal, top - diagonal, im.dw, im.dh);
+    ctx.drawImage(silhouette, left + diagonal, top + diagonal, im.dw, im.dh);
+  } else {
+    ctx.drawImage(silhouette, left - offset, top, im.dw, im.dh);
+    ctx.drawImage(silhouette, left + offset, top, im.dw, im.dh);
+    ctx.drawImage(silhouette, left, top - offset, im.dw, im.dh);
+    ctx.drawImage(silhouette, left, top + offset, im.dw, im.dh);
+  }
+
+  ctx.restore();
+}
+
+return {flame:drawPrimalBuffed,outline:drawPrimalOutline}})();
+let BUFF_STYLE='flame';
 // 태초 버프 표시: 코덱스 시안 그대로
 const PFX=(function(){
 // 버프 받는 아군(발 위치 x,y, 크기 size, 속성색 col, 경과 초 t)
@@ -5496,7 +5615,7 @@ function draw(){
   else if(tw.rar>=2){const a=0.22+0.18*Math.sin(t*4+tw.id);ctx.globalAlpha=tw.rar>=5?0.45:a;ctx.fillStyle=R.col;ctx.beginPath();ctx.ellipse(px+8,py+12,7.5,4,0,0,7);ctx.fill();ctx.globalAlpha=1}
   ctx.strokeStyle=OL;ctx.lineWidth=1.1;ctx.beginPath();ctx.ellipse(px+8,py+13,6.2,2.5,0,0,7);ctx.stroke();ctx.strokeStyle=R.col;ctx.lineWidth=0.6;ctx.beginPath();ctx.ellipse(px+8,py+13,6.2,2.5,0,0,7);ctx.stroke();
   if(!tw.hero)for(let i=0;i<=tw.rar;i++){const xx=px+8-tw.rar*1.1+i*2.2;ctx.fillStyle=OL;ctx.fillRect(xx-0.8,py+15.1,1.6,1.3);ctx.fillStyle=R.col;ctx.fillRect(xx-0.5,py+15.35,1,0.8)}
-  if(S.prEl&&S.prEl.size){const el=towerElement(tw);if(S.prEl.has(el)&&EL_COLOR[el]){const sz=15*(tw.hero?1:allyScale(tw));if(!tw.hero&&tw.rar===TOP)PFX.drawPrimalSource(ctx,px+8,py+13,sz,EL_COLOR[el],t,LOWFX);else PFX.drawPrimalBuffed(ctx,px+8,py+13,sz,EL_COLOR[el],t,LOWFX)}}
+  if(S.prEl&&S.prEl.size){const el=towerElement(tw);if(S.prEl.has(el)&&EL_COLOR[el]){const sz=15*(tw.hero?1:allyScale(tw));if(!tw.hero&&tw.rar===TOP)PFX.drawPrimalSource(ctx,px+8,py+13,sz,EL_COLOR[el],t,LOWFX);else if(BUFF_STYLE==='flame')PBX.flame(ctx,px+8,py+13,sz,EL_COLOR[el],t,LOWFX)}}
   const born=S.t-tw.born;const f=Math.floor(t*2+tw.id*0.37)%2;const since=S.t-(tw.shot??-9);const atk=S.phase==='wave'&&since<0.18;
   let kick=0,lx=0,ly=0,sy=1;if(atk){const k=Math.sin(Math.min(1,since/0.18)*Math.PI);const d=Math.hypot(tw.ax||0,tw.ay||0)||1;lx=(tw.ax/d)*1.6*k;ly=(tw.ay/d)*1.2*k;sy=1-0.08*k;kick=-0.5*k}
   ctx.fillStyle='#00000055';ctx.beginPath();ctx.ellipse(px+8+lx*0.5,py+12.2,5,1.6,0,0,7);ctx.fill();
@@ -5512,7 +5631,7 @@ function draw(){
    ctx.save();ctx.globalCompositeOperation='lighter';const n=LOWFX?3:tw.rar===4?6:tw.rar===5?9:12;for(let i=0;i<n;i++){const ph=(t*0.55+i/n+tw.id*0.13)%1,ang=i*2.4+tw.id,x=cx+Math.cos(ang)*h*0.5*(1-ph*0.35),y=py+13-ph*h*1.2;
     ctx.globalAlpha=Math.sin(ph*Math.PI);ctx.fillStyle=i%3?R.col:'#ffffff';const sz=1.1+0.9*(1-ph);if(!LOWFX){ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=3}ctx.beginPath();ctx.arc(x,y,sz/2,0,7);ctx.fill()}ctx.restore()}
   const dv=DIR8[tw.dir??1];let spr=tw.hero?HSPR[tw.hid][atk?1:f]:(tw.m&&MSPR[tw.m]?MSPR[tw.m]:TSPR[TYPES[tw.t].id])[dv[0]][atk?1:f];if(born<0.25)spr=wht(spr);
-  const fc=dv[1];const tid=tw.m?'my_'+tw.m:TYPES[tw.t].id;const beast=!tw.hero&&beastSprite(tw),ns=!tw.hero&&(beast||NSP[tid]);if(ns){const sdx=QCO*(tw.ax||1)-QSI*(tw.ay||0);const sh=S.t-(tw.shot??-9);let im=beast||(sh>=0&&sh<0.15&&NSP[tid+'_a2'])||(sh>=0.15&&sh<0.28&&NSP[tid+'_a1'])||ns;if(born<0.25)im=wht(ns);ctx.save();ctx.translate(px+8+lx,py+13+ly+kick);ctx.scale(sdx<0?-1:1,sy);{const z=allyScale(tw);ctx.scale(z,z)}ctx.drawImage(im,-im.dw/2,-im.dh,im.dw,im.dh);ctx.restore()}else{ctx.save();ctx.translate(px+8+lx,py+12.5+ly+kick);ctx.scale(tw.hero?((tw.ax||1)<0?-1:1):fc,sy);{const z=allyScale(tw);ctx.scale(z,z)}ctx.drawImage(spr,-8,-15.5,16,16);ctx.restore()}
+  const fc=dv[1];const tid=tw.m?'my_'+tw.m:TYPES[tw.t].id;const beast=!tw.hero&&beastSprite(tw),ns=!tw.hero&&(beast||NSP[tid]);if(ns){const sdx=QCO*(tw.ax||1)-QSI*(tw.ay||0);const sh=S.t-(tw.shot??-9);let im=beast||(sh>=0&&sh<0.15&&NSP[tid+'_a2'])||(sh>=0.15&&sh<0.28&&NSP[tid+'_a1'])||ns;if(born<0.25)im=wht(ns);ctx.save();ctx.translate(px+8+lx,py+13+ly+kick);ctx.scale(sdx<0?-1:1,sy);{const z=allyScale(tw);ctx.scale(z,z)}if(BUFF_STYLE==='outline'&&S.prEl&&!(tw.rar===TOP)){const el_=towerElement(tw);if(S.prEl.has(el_)&&EL_COLOR[el_])PBX.outline(ctx,im,EL_COLOR[el_],t,LOWFX)}ctx.drawImage(im,-im.dw/2,-im.dh,im.dw,im.dh);ctx.restore()}else{ctx.save();ctx.translate(px+8+lx,py+12.5+ly+kick);ctx.scale(tw.hero?((tw.ax||1)<0?-1:1):fc,sy);{const z=allyScale(tw);ctx.scale(z,z)}ctx.drawImage(spr,-8,-15.5,16,16);ctx.restore()}
   auraFront();
   if(tw.hero){ctx.font='5px Galmuri11, monospace';ctx.textAlign='center';ctx.fillStyle=OL;ctx.fillRect(px+3,py+12.4,10,3);ctx.fillStyle='#ffd23f';ctx.fillText('Lv'+tw.lvl,px+8,py+15)}
   if(false){ctx.fillStyle=OL;ctx.fillRect(px+0.5,py+9.5,3,3);ctx.fillStyle=IRAR[tw.item.r].col;ctx.fillRect(px+1,py+10,2,2)}
@@ -5940,7 +6059,7 @@ const PATCH=[{v:'26.12.25',d:'2026.12.23',items:[
  '태초가 초월의 약 2배로 강해지고, 태초가 있으면 같은 속성 아군 전체 피해 +20%(발 옆 속성 표시, 태초는 머리 위 왕관).',
  '스킬 쓸 때 화면 가운데 희뿌연 네모가 보이던 문제와 적 부대장 머리 위 글씨를 없앴어요.',
  '헬 밸런스: 초반은 소환 위주로 돈을 줄이고, 40라부터 돈이 늘어 강화·속성 변경에 써요. 개인 미션은 8·13·18라쯤 깰 수 있게. 속성 변경이 전설(60G)·신화(100G)·초월(200G) 모두 돼요.',
- '태초와 같은 속성 아군 옆 표시를 더 크게 바꿔서 일반·희귀·영웅·전설에서도 잘 보여요.',
+ '태초와 같은 속성 아군은 몸 뒤로 속성색 불꽃이 일렁여요(일반~초월 모두).',
  '헬: 초반 돈을 더 줄이고 그만큼 적 체력도 낮췄어요(10라쯤 전설 3·신화 1 목표).'
 ]},{v:'26.12.24',d:'2026.12.21',items:[
  '왼쪽 위 아군·몹 수 현황(몹 45 노랑·70 빨강 경고). 적 몬스터가 10라마다 새 종류로 바뀌고 점점 강해 보여요. 개인 미션 보스도 단계마다 달라요.',
