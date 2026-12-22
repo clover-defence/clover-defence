@@ -86,6 +86,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 #sprite-preview canvas{display:block;width:100%;height:auto;border:0;box-shadow:none;filter:brightness(0) drop-shadow(0 0 1px #fff1b9) drop-shadow(0 0 4px #ffbc5388)}
 .auto{display:grid;grid-template-columns:auto repeat(6,minmax(0,1fr));gap:4px;align-items:center;font-size:12px;color:var(--dim)}
 .auto span{padding:0 4px}
+.auto button i{display:block;font-style:normal;font-weight:700;font-size:13px;line-height:1.1}
 .auto button{font:inherit;font-size:12px;color:var(--dim);background:#24182a;border:2px solid var(--edge);min-height:36px;padding:0 2px;cursor:pointer}
 .auto button[aria-pressed=true]{color:#1a0f16;background:var(--c);font-weight:700;box-shadow:inset 0 -3px 0 #00000044}
 #sumAll{--c:#ffd23f;font-size:11px;line-height:1.1}
@@ -275,7 +276,7 @@ button.b small{color:inherit;opacity:.9}
       <button class="b" id="bSell" disabled>판매 <small id="seC">-</small></button>
       <button class="b" id="bMove" disabled>이동 <small id="mvC">-</small></button>
     </div>
-    <div class="auto" id="auto"><span>자동</span><button data-r="0">일반</button><button data-r="1">희귀</button><button data-r="2">영웅</button><button data-r="3">전설</button><button data-r="4">신화</button><button id="sumAll" aria-pressed="false" title="켜면 소환 한 번에 돈을 다 쓸 때까지 소환">모두 소환</button></div>
+    <div class="auto" id="auto"><span>자동</span><button data-r="0">일반<i>0</i></button><button data-r="1">희귀<i>0</i></button><button data-r="2">영웅<i>0</i></button><button data-r="3">전설<i>0</i></button><button data-r="4">신화<i>0</i></button><button id="sumAll" aria-pressed="false" title="켜면 소환 한 번에 돈을 다 쓸 때까지 소환">모두 소환</button></div>
   </div>
 </div>
 <div id="ov"><div id="card"></div></div>
@@ -5522,13 +5523,14 @@ function handleEvents(){
   if(e.k==='reroll')tune([440,550,660],0.04)}
  S.ev=[]}
 
-// 왼쪽 위 현황판: 등급별 아군 수 + 몹 수, 45 넘으면 노랑·70 넘으면 빨강 경고
+// 왼쪽 위 현황판: 등급별 아군 수 + 몹 수(일반~신화 수는 아래 자동 버튼에도 표시), 45 넘으면 노랑·70 넘으면 빨강 경고
 let rsLv=0,rsBeepT=0;
 function rosterUI(){
  const c=RAR.map(()=>0);for(const t of S.towers)if(!t.hero&&c[t.rar]!==undefined)c[t.rar]++;
  const n=S.enemies.filter(e=>!e.dead&&!e.mission).length,lv=n>=70?2:n>=45?1:0;
  const k=c.join(',')+'|'+n+'|'+(S.endless?1:0),R=$('roster');
  if(R.dataset.k!==k){R.dataset.k=k;
+  document.querySelectorAll('#auto button[data-r] i').forEach(e=>{e.textContent=c[+e.parentNode.dataset.r]});
   $('rsT').innerHTML=c.some(x=>x)?c.map((x,i)=>x?'<span><b style="color:'+RAR[i].col+'">'+RAR[i].name[0]+'</b>'+x+'</span>':'').join(''):'<span>아군 없음</span>';
   $('rsM').textContent=(lv===2?'⚠ ':lv===1?'! ':'')+'몹 '+n+(S.endless?'/'+ENDLESS_MAX:'')}
  R.classList.toggle('wy',lv===1);R.classList.toggle('wr',lv===2);$('stage').classList.toggle('wy',lv===1);$('stage').classList.toggle('wr',lv===2);
@@ -6064,7 +6066,7 @@ const PATCH=[{v:'26.12.25',d:'2026.12.23',items:[
  '태초와 같은 속성 아군은 몸 뒤로 속성색 불꽃이 일렁여요(일반~초월 모두).',
  '헬: 초반 돈을 더 줄이고 그만큼 적 체력도 낮췄어요(10라쯤 전설 3·신화 1 목표).',
  '헬 개인 미션 보스가 훨씬 단단해졌어요(특히 2단계). 강한 아군을 좋은 자리에 모아야 유리해요.',
- '게임 중에도 멈춤을 누르면 패치노트를 볼 수 있어요.'
+ '게임 중에도 멈춤을 누르면 패치노트를 볼 수 있어요. 일반~신화 아군 수가 아래 자동 버튼에도 나와요.'
 ]},{v:'26.12.24',d:'2026.12.21',items:[
  '왼쪽 위 아군·몹 수 현황(몹 45 노랑·70 빨강 경고). 적 몬스터가 10라마다 새 종류로 바뀌고 점점 강해 보여요. 개인 미션 보스도 단계마다 달라요.',
  '캐릭터 컨셉에 맞춘 공격·필살기 이펙트 추가(등급이 오를수록 화려). 공격 방식·사거리도 컨셉에 맞췄고, 기본 폭발·총알·처치 효과도 새 시안으로 바꿨어요.',
