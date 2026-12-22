@@ -735,7 +735,7 @@ function tStats(s,tw){
  range*=(1+0.1*(s.bless.lens||0))*(1+(it.rng||0)/100);
  return{dmg,rate,range,it}}
 
-function makeEnemy(s,o){const e=Object.assign({sh:0,vt:'basic',d:0,x:WP[0].x,y:WP[0].y,slowT:0,slowA:0,dotT:0,dotD:0,wetT:0,vineT:0,stunT:0,burnT:0,burnD:0,armor:0,evade:0,regen:0,life:1,gold:BAL.killG,kind:'imp',pal:0,boss:false,shieldT:0,bonusG:0,gold2:false,split:false,child:false,hit:0,dead:false},o);e.element=e.boss?'암':e.dragon?null:o.element||enemyElement(Math.max(1,s.wave));e.maxhp=e.hp;e.shMax=e.sh||0;return e}
+function makeEnemy(s,o){const e=Object.assign({sh:0,vt:'basic',d:0,x:WP[0].x,y:WP[0].y,slowT:0,slowA:0,dotT:0,dotD:0,wetT:0,vineT:0,stunT:0,burnT:0,burnD:0,armor:0,evade:0,regen:0,life:1,gold:BAL.killG,kind:'imp',pal:0,boss:false,shieldT:0,bonusG:0,gold2:false,split:false,child:false,hit:0,dead:false},o);e.element=e.boss?'암':e.dragon?null:o.element||enemyElement(Math.max(1,s.wave));e.maxhp=e.hp;e.shMax=e.sh||0;e.lvl=Math.min(5,Math.floor((Math.max(1,s.wave)-1)/10));return e}
 function startWave(s){
  s.wave++;const w=s.wave,boss=w%10===0;
  const B=boss?BOSSES[bossStage(w)]:null;let mod=boss?{id:'boss',name:B.name,txt:B.txt}:(w<=2?MODS[0]:pick(MODS));s.mod=mod;
@@ -5141,13 +5141,25 @@ function draw(){
   if(!tw.hero&&tw.rar===3){for(let i=0;i<2;i++){const ang=t*2+i*3.14+tw.id;ctx.fillStyle='#fff6b0';ctx.fillRect(px+8+Math.cos(ang)*7.5,py+6+Math.sin(ang)*6,0.75,0.75)}}
   if(pairs.has(tw)&&Math.floor(t*3)%2){ctx.fillStyle=OL;ctx.fillRect(px+11.5,py-0.5,4,4.5);ctx.fillStyle='#ffd23f';ctx.fillRect(px+13,py,1,3.5);ctx.fillRect(px+12,py+1,3,1);ctx.fillRect(px+12.5,py+0.5,2,0.5)}};
  const manyEn=S.enemies.length>40;
- const drawEn=e=>{const f=Math.floor(t*4+e.d*0.05)%2;const spr=e.dragon&&DSPR[e.dragon]?DSPR[e.dragon][f]:espr(e.kind,e.pal,f);const ek=ekey(e);const mob=!e.dragon&&!e.gold2&&enemySprite(e.element,e.captain||e.boss);const ns=mob||NSP[ek];const bs=e.captain?1.65:e.boss?(e.big?2.5:2):1;
+ // 적 외관 강화: 라운드가 지날수록(10라마다) 커지고 기운·테두리·불꽃이 붙음. 개인 미션 몹은 1·2·3단계마다 색·별 개수가 다름
+ const EN_AURA={물:'#4aa8ff',불:'#ff7a30',풀:'#7ee04a',암:'#b070ff'},EN_OUT=['','','#7a1020','#c0182c','#ffb020','#c040ff'],MS_COL=['','#a8d8ff','#ffd23f','#ff3b5c'];
+ const tintC=window._tintC||(window._tintC=new Map());
+ const tintIm=(im,col)=>{let m=tintC.get(im);if(!m){m={};tintC.set(im,m)}if(!m[col]){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,c.width,c.height);m[col]=c}return m[col]};
+ const enOut=e=>e.mission?MS_COL[e.mission]:e.boss||e.dragon||e.gold2?'':EN_OUT[e.lvl||0];
+ const enAura=(e,feet,w)=>{const col=e.mission?MS_COL[e.mission]:e.boss||e.dragon||e.gold2||!(e.lvl>=1)?'':EN_AURA[e.element]||'#c070ff';if(!col)return;const lv=e.mission?e.mission+2:e.lvl;
+  ctx.save();ctx.globalAlpha=Math.min(0.75,0.3+0.09*lv)*(0.75+0.25*Math.sin(t*4+(e.id||0)));ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(e.x,feet-0.5,w*(0.42+0.04*lv),2+0.5*lv,0,0,7);ctx.fill();ctx.restore()};
+ const enDeco=(e,x,y,w,h)=>{
+  if(e.mission){const n=e.mission,col=MS_COL[n];for(let k=0;k<n;k++){const px=e.x+(k-(n-1)/2)*4.6,py=y-7;ctx.fillStyle='#2a1020';ctx.beginPath();ctx.moveTo(px,py-2.6);ctx.lineTo(px+2.6,py);ctx.lineTo(px,py+2.6);ctx.lineTo(px-2.6,py);ctx.fill();ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(px,py-1.7);ctx.lineTo(px+1.7,py);ctx.lineTo(px,py+1.7);ctx.lineTo(px-1.7,py);ctx.fill()}
+   if(n===3){ctx.strokeStyle=col;ctx.lineWidth=0.6;ctx.globalAlpha=0.35+0.25*Math.sin(t*6);ctx.beginPath();ctx.arc(e.x,y+h*0.55,w*0.62,0,7);ctx.stroke();ctx.globalAlpha=1}return}
+  const lv=e.lvl||0;if(lv<3||e.boss||e.dragon||e.gold2||(manyEn&&typeof LOWFX!=='undefined'&&LOWFX))return;
+  const col=EN_OUT[lv],np=lv-1;ctx.fillStyle=col;for(let k=0;k<np;k++){const ph=(t*0.9+k/np+(e.id||0)*0.37)%1;ctx.globalAlpha=1-ph;ctx.fillRect(x+((k*0.37+(e.id||0)*0.13)%1)*w,y+h*(0.9-ph),0.9,0.9)}ctx.globalAlpha=1};
+ const drawEn=e=>{const f=Math.floor(t*4+e.d*0.05)%2;const spr=e.dragon&&DSPR[e.dragon]?DSPR[e.dragon][f]:espr(e.kind,e.pal,f);const ek=ekey(e);const mob=!e.dragon&&!e.gold2&&enemySprite(e.element,e.captain||e.boss);const ns=mob||NSP[ek];const bs=(e.mission?[1,1.7,2.05,2.45][e.mission]||2:e.captain?1.65:e.boss?(e.big?2.5:2):1)*(e.boss||e.dragon||e.gold2?1:1+0.06*(e.lvl||0));
   const baseW=ns?ns.dw*bs:e.boss?(e.big?24:20):e.dragon?17:11;
   const baseH=ns?ns.dh*bs:baseW,feet=e.y+(ns?4:baseH/2-2);
   const w=baseW*ENEMY_SCALE,h=baseH*ENEMY_SCALE,x=e.x-w/2,y=feet-h;
   if(!manyEn||e.boss||e.captain){ctx.fillStyle='#00000040';ctx.beginPath();ctx.ellipse(e.x,feet-0.5,w*0.35,1.2,0,0,7);ctx.fill();} // 적이 많으면 일반 적 그림자 생략
   if(e.evade)ctx.globalAlpha=0.7;
-  const np=posAt(e.d+3),fl=(QCO*(np.x-e.x)-QSI*(np.y-e.y))<-0.3?-1:1;const wk=ek;const fly=mob?e.element==='불':e.dragon||EFLY[ek];const wf=fly?Math.floor(t*1000/(e.dragon?110:180)+(e.id||0))%4:Math.floor(e.d/(e.kind==='hound'?5:3.5)+(e.id||0))%4;const wim=!mob&&NSP[wk+'_w'+(wf+1)];const im=wim||ns||spr;const hasW=!!wim;const ph=e.d*(e.kind==='hound'?0.9:0.55)+(e.id||0);let yb,rot=0,sx2=1,sy2=1;if(hasW){yb=fly?-3:0}else if(fly){yb=-3-Math.sin(ph*0.5+t*3)*1.3;rot=Math.sin(ph*0.5)*0.04}else{const st=Math.abs(Math.sin(ph));yb=-st*(e.boss?0.9:1.4);rot=Math.sin(ph)*(e.kind==='hound'?0.05:0.09);sy2=1-0.06*(1-st);sx2=1+0.04*(1-st)}ctx.save();ctx.translate(e.x,y+h+yb);ctx.rotate(rot*fl);ctx.scale(fl*sx2,sy2);ctx.drawImage(e.hit>0?wht(im):im,-w/2,-h,w,h);ctx.restore();ctx.globalAlpha=1;
+  const np=posAt(e.d+3),fl=(QCO*(np.x-e.x)-QSI*(np.y-e.y))<-0.3?-1:1;const wk=ek;const fly=mob?e.element==='불':e.dragon||EFLY[ek];const wf=fly?Math.floor(t*1000/(e.dragon?110:180)+(e.id||0))%4:Math.floor(e.d/(e.kind==='hound'?5:3.5)+(e.id||0))%4;const wim=!mob&&NSP[wk+'_w'+(wf+1)];const im=wim||ns||spr;const hasW=!!wim;const ph=e.d*(e.kind==='hound'?0.9:0.55)+(e.id||0);let yb,rot=0,sx2=1,sy2=1;if(hasW){yb=fly?-3:0}else if(fly){yb=-3-Math.sin(ph*0.5+t*3)*1.3;rot=Math.sin(ph*0.5)*0.04}else{const st=Math.abs(Math.sin(ph));yb=-st*(e.boss?0.9:1.4);rot=Math.sin(ph)*(e.kind==='hound'?0.05:0.09);sy2=1-0.06*(1-st);sx2=1+0.04*(1-st)}enAura(e,feet,w);ctx.save();ctx.translate(e.x,y+h+yb);ctx.rotate(rot*fl);ctx.scale(fl*sx2,sy2);{const oc=enOut(e);if(oc){const ga=ctx.globalAlpha,ti=tintIm(im,oc),o=Math.max(0.8,w*0.045);ctx.globalAlpha=ga*(0.75+0.25*Math.sin(t*5+(e.id||0)));for(const [ox,oy] of [[o,0],[-o,0],[0,o],[0,-o]])ctx.drawImage(ti,-w/2+ox,-h+oy,w,h);ctx.globalAlpha=ga}}ctx.drawImage(e.hit>0?wht(im):im,-w/2,-h,w,h);if(e.mission&&!(e.hit>0)){const ga=ctx.globalAlpha;ctx.globalAlpha=ga*0.32;ctx.drawImage(tintIm(im,MS_COL[e.mission]),-w/2,-h,w,h);ctx.globalAlpha=ga}ctx.restore();enDeco(e,x,y,w,h);ctx.globalAlpha=1;
   if(e.shieldT>0){ctx.strokeStyle='#c8a0ff';ctx.lineWidth=0.75;ctx.globalAlpha=0.6+0.3*Math.sin(t*20);ctx.beginPath();ctx.arc(e.x,y+h/2,w*0.55,0,7);ctx.stroke();ctx.globalAlpha=1}
   if(S.stopT>0){ctx.fillStyle='#c8a0ff55';ctx.fillRect(x,y,w,h)}
   if(e.slowT>0){ctx.fillStyle='#7ad7ff88';ctx.fillRect(x+1,y+h-2,w-2,1.5)}
@@ -5540,7 +5552,7 @@ function previewRow(){
 }
 const VER='26.12.24';
 const PATCH=[{v:'26.12.24',d:'2026.12.21',items:[
- '클로버 정원 메뉴·도감 특성 보기. 왼쪽 위에 아군 등급별·몹 수 현황, 몹 45마리면 노랑·70마리면 빨강 경고.',
+ '왼쪽 위 아군·몹 수 현황(몹 45 노랑·70 빨강 경고). 적은 10라마다 커지고 빛·테두리가 강해지고, 개인 미션 몹은 단계마다 색·별이 달라요.',
  '캐릭터 컨셉에 맞춘 공격·필살기 이펙트 추가(등급이 오를수록 화려). 공격 방식·사거리도 컨셉에 맞췄어요.',
  '수집 미션 개편(등급마다 하나만 성공, 보상↑), 태초 변신권은 초월 3종 모으면. 신화는 100G로 속성 변경 도전.',
  '속성은 4판씩 바뀌고 45~48라는 혼합이에요. 개인 미션 보스를 놓치면 생명 −5, 부대장은 −3이에요.',
