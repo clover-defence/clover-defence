@@ -868,6 +868,314 @@ function fxImpact(k,X,Y,t,s,c1,c2,n){const ctx=fxCtx();const a=1-t;ctx.save();ct
  case'shockwave':ctx.beginPath();ctx.ellipse(X,Y+6*s,R*1.3,R*0.45,0,0,7);ctx.stroke();ctx.fillStyle=c2;for(let i=0;i<5;i++)ctx.fillRect(X+(i-2)*7*s,Y+4*s-t*10*s-(i%2)*3*s,2.5*s,2.5*s);break;
  case'bite':{const o=(1-Math.min(1,t*3))*8*s;for(const d of[-1,1]){ctx.beginPath();for(let i=0;i<4;i++){ctx.moveTo(X-9*s+i*6*s,Y+d*o);ctx.lineTo(X-6*s+i*6*s,Y+d*(o-6*s));ctx.lineTo(X-3*s+i*6*s,Y+d*o)}ctx.fillStyle=d<0?c1:c2;ctx.fill()}break}
  }ctx.restore()}
+// 기본 효과 4종(폭발·총알·맞음·처치): 코덱스 시안 그대로
+const OFX=(function(){
+// 피해 반경 r에 가는 불빛 테두리를 남기고, 안쪽의 불씨가 테두리까지 번집니다.
+function drawBoom(ctx,x,y,r,t,c1,c2){
+  if (r <= 0 || t < 0 || t >= 0.4) return;
+  const p = t / 0.4;
+  const low = typeof LOWFX !== 'undefined' && LOWFX;
+  const reach = 1 - (1 - p) * (1 - p);
+  const rim = Math.min(0.65, r * 0.14);
+  const fade = (1 - p) * (1 - p);
+  const count = low ? 4 : 6;
+
+  ctx.save();
+  const alpha = ctx.globalAlpha;
+
+  if (!low) {
+    const halo = Math.min(1.8, r * 0.3);
+    ctx.globalAlpha = alpha * 0.18 * (1 - p);
+    ctx.strokeStyle = c1;
+    ctx.lineWidth = halo;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(x, y, r - halo / 2, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.globalAlpha = alpha * (1 - p) * (0.9 - 0.25 * p);
+  ctx.strokeStyle = c2;
+  ctx.lineWidth = rim;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(x, y, r - rim / 2, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const distance = r * (0.25 + 0.59 * reach);
+  const length = Math.min(3.8, r * 0.34) * (1 - 0.55 * p);
+  const width = Math.min(1.1, r * 0.11) * (1 - 0.5 * p);
+  ctx.globalAlpha = alpha * 0.95 * fade;
+  for (let i = 0; i < count; i++) {
+    const a = i * Math.PI * 2 / count + 0.27;
+    const dx = Math.cos(a);
+    const dy = Math.sin(a);
+    const px = x + dx * distance;
+    const py = y + dy * distance;
+    ctx.fillStyle = i % 3 === 0 ? c2 : c1;
+    ctx.beginPath();
+    ctx.moveTo(px + dx * length * 0.4, py + dy * length * 0.4);
+    ctx.lineTo(px - dy * width, py + dx * width);
+    ctx.lineTo(px - dx * length * 0.6 + dy * width * 0.35,
+               py - dy * length * 0.6 - dx * width * 0.35);
+    ctx.lineTo(px - dx * length * 0.25 + dy * width * 0.65,
+               py - dy * length * 0.25 - dx * width * 0.65);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (!low) {
+    ctx.globalAlpha = alpha * 0.8 * fade;
+    ctx.fillStyle = c2;
+    const size = Math.min(0.75, r * 0.12) * (1 - 0.4 * p);
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3 + 0.76;
+      const d = r * (0.42 + 0.43 * reach);
+      const px = x + Math.cos(a) * d;
+      const py = y + Math.sin(a) * d;
+      ctx.beginPath();
+      ctx.moveTo(px, py - size);
+      ctx.lineTo(px + size * 0.55, py);
+      ctx.lineTo(px, py + size);
+      ctx.lineTo(px - size * 0.55, py);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+}
+
+// 진행 방향을 향해 불씨, 화살, 조약돌, 별씨앗, 기본 구슬을 그립니다.
+function drawShot(ctx,x,y,ang,ty,c){
+  const low = typeof LOWFX !== 'undefined' && LOWFX;
+  let main = c || '#ffffff';
+  let light = '#ffffff';
+
+  ctx.save();
+  const alpha = ctx.globalAlpha;
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+
+  switch (ty) {
+    case 'fire':
+      main = '#ff6a20';
+      light = '#ffe060';
+      break;
+    case 'arrow':
+      main = '#c8b088';
+      break;
+    case 'stone':
+      main = '#b8ada4';
+      break;
+    case 'hero':
+      main = '#ffe14a';
+      break;
+  }
+
+  if (!low && (ty === 'fire' || ty === 'hero')) {
+    ctx.globalAlpha = alpha * 0.17;
+    ctx.fillStyle = main;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 2, 1.45, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = main;
+  ctx.beginPath();
+  switch (ty) {
+    case 'fire':
+      ctx.moveTo(-2, 0.55);
+      ctx.lineTo(-0.9, -0.15);
+      ctx.lineTo(-1.35, -0.95);
+      ctx.lineTo(-0.1, -0.72);
+      ctx.quadraticCurveTo(1.45, -1.35, 1.8, 0);
+      ctx.quadraticCurveTo(1.45, 1.3, 0.05, 1.05);
+      break;
+    case 'arrow':
+      ctx.moveTo(-1.9, -0.85);
+      ctx.lineTo(-1, -0.4);
+      ctx.lineTo(0.45, -0.4);
+      ctx.lineTo(0.45, -1);
+      ctx.lineTo(1.95, 0);
+      ctx.lineTo(0.45, 1);
+      ctx.lineTo(0.45, 0.4);
+      ctx.lineTo(-1, 0.4);
+      ctx.lineTo(-1.9, 0.85);
+      ctx.lineTo(-1.55, 0);
+      break;
+    case 'stone':
+      ctx.moveTo(-1.6, -0.3);
+      ctx.lineTo(-0.8, -1.3);
+      ctx.lineTo(0.65, -1.15);
+      ctx.lineTo(1.55, -0.25);
+      ctx.lineTo(1.15, 0.85);
+      ctx.lineTo(0.15, 1.3);
+      ctx.lineTo(-1.15, 0.85);
+      break;
+    case 'hero':
+      ctx.moveTo(1.95, 0);
+      ctx.lineTo(0.45, 0.42);
+      ctx.lineTo(0, 1.45);
+      ctx.lineTo(-0.48, 0.43);
+      ctx.lineTo(-1.95, 0);
+      ctx.lineTo(-0.48, -0.43);
+      ctx.lineTo(0, -1.45);
+      ctx.lineTo(0.45, -0.42);
+      break;
+    default:
+      ctx.ellipse(0, 0, 1.5, 1.05, 0, 0, Math.PI * 2);
+      break;
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = light;
+  ctx.beginPath();
+  switch (ty) {
+    case 'arrow':
+      ctx.moveTo(0.62, -0.62);
+      ctx.lineTo(1.65, 0);
+      ctx.lineTo(0.62, 0.3);
+      break;
+    case 'stone':
+      ctx.globalAlpha = alpha * 0.5;
+      ctx.moveTo(-1.05, -0.38);
+      ctx.lineTo(-0.68, -0.92);
+      ctx.lineTo(0.4, -0.8);
+      ctx.lineTo(0.02, -0.36);
+      break;
+    case 'hero':
+      ctx.moveTo(0.72, 0);
+      ctx.lineTo(0, 0.39);
+      ctx.lineTo(-0.53, 0);
+      ctx.lineTo(0, -0.51);
+      break;
+    default:
+      ctx.globalAlpha = alpha * (ty === 'fire' ? 1 : 0.78);
+      ctx.ellipse(0.54, -0.2, 0.65, 0.36, 0, 0, Math.PI * 2);
+      break;
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// 피격점의 짧은 섬광에서 총알 색의 작은 조각이 튀어나갑니다.
+function drawSpark(ctx,x,y,t,c){
+  if (t < 0 || t >= 0.3) return;
+  const p = t / 0.3;
+  const low = typeof LOWFX !== 'undefined' && LOWFX;
+  const reach = 1 - (1 - p) * (1 - p);
+  const count = low ? 3 : 5;
+
+  ctx.save();
+  const alpha = ctx.globalAlpha;
+  ctx.fillStyle = c;
+
+  if (p < 0.34) {
+    const flash = 1 - p / 0.34;
+    const size = 1.45 * flash;
+    ctx.globalAlpha = alpha * flash;
+    ctx.beginPath();
+    ctx.moveTo(x, y - size);
+    ctx.lineTo(x + size * 0.7, y);
+    ctx.lineTo(x, y + size);
+    ctx.lineTo(x - size * 0.7, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.globalAlpha = alpha * (1 - p) * (1 - p);
+  for (let i = 0; i < count; i++) {
+    const a = i * Math.PI * 2 / count - 0.52;
+    const dx = Math.cos(a);
+    const dy = Math.sin(a);
+    const d = 0.85 + (i % 2 === 0 ? 3.4 : 2.5) * reach;
+    const px = x + dx * d;
+    const py = y + dy * d;
+    const length = 1.1 * (1 - 0.65 * p);
+    const width = 0.48 * (1 - 0.6 * p);
+
+    ctx.beginPath();
+    ctx.moveTo(px + dx * length, py + dy * length);
+    ctx.lineTo(px - dy * width, py + dx * width);
+    ctx.lineTo(px - dx * length * 0.55, py - dy * length * 0.55);
+    ctx.lineTo(px + dy * width, py - dx * width);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+// 적이 사라진 자리에 둥근 먼지 송이가 위로 흩어집니다.
+function drawPoof(ctx,x,y,t,c){
+  if (t < 0 || t >= 0.4) return;
+  const p = t / 0.4;
+  const low = typeof LOWFX !== 'undefined' && LOWFX;
+  const reach = 1 - (1 - p) * (1 - p);
+  const fade = (1 - p) * (1 - p);
+  const count = low ? 3 : 5;
+
+  ctx.save();
+  const alpha = ctx.globalAlpha;
+  ctx.fillStyle = c;
+
+  if (p < 0.28) {
+    ctx.globalAlpha = alpha * 0.65 * (1 - p / 0.28);
+    ctx.beginPath();
+    ctx.ellipse(x, y, 2.8 + p * 4, 2.2 + p * 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.globalAlpha = alpha * 0.9 * fade;
+  for (let i = 0; i < count; i++) {
+    const a = i * Math.PI * 2 / count - Math.PI / 2;
+    const d = 2.1 + reach * (i % 2 === 0 ? 5.9 : 4.75);
+    const px = x + Math.cos(a) * d;
+    const py = y + Math.sin(a) * d - 1.7 * p;
+    const s = (i % 2 === 0 ? 2.3 : 1.8) * (1 - 0.55 * p);
+
+    ctx.beginPath();
+    ctx.moveTo(px - s, py + s * 0.26);
+    ctx.quadraticCurveTo(px - s * 1.12, py - s * 0.45,
+                         px - s * 0.51, py - s * 0.56);
+    ctx.quadraticCurveTo(px - s * 0.27, py - s * 1.14,
+                         px + s * 0.28, py - s * 0.83);
+    ctx.quadraticCurveTo(px + s * 0.95, py - s * 0.81,
+                         px + s * 0.92, py - s * 0.17);
+    ctx.quadraticCurveTo(px + s * 1.08, py + s * 0.55,
+                         px + s * 0.32, py + s * 0.6);
+    ctx.quadraticCurveTo(px - s * 0.48, py + s * 0.77,
+                         px - s, py + s * 0.26);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (!low) {
+    ctx.globalAlpha = alpha * 0.63 * fade;
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3 + 0.25;
+      const d = 4.1 + 5.6 * reach;
+      const px = x + Math.cos(a) * d;
+      const py = y + Math.sin(a) * d - p;
+      const s = 0.85 * (1 - 0.5 * p);
+
+      ctx.beginPath();
+      ctx.moveTo(px, py - s);
+      ctx.lineTo(px + s * 0.55, py);
+      ctx.lineTo(px, py + s);
+      ctx.lineTo(px - s * 0.55, py);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+}
+return{drawBoom,drawShot,drawSpark,drawPoof}})();
 // 투사체: 등급이 오를수록 크기·개수·꼬리·빛이 늘어남
 function fxShot(sh){const ctx=fxCtx();const sp=FXS[sh.tw.family],T=fxTier(sh.rar);if(!sp||sp.proj==='none')return true;
  const s=(sp.size||1)*(T.sizeMul||1)*0.3,c1=sp.c1,c2=FXC3[T.c3]||sp.c2,ang=Math.atan2(sh.ty-sh.y,sh.tx-sh.x),cx=Math.cos(ang),cy=Math.sin(ang);
@@ -5182,7 +5490,7 @@ function draw(){
  if(sel&&pendMove){const gx=pendMove.c*CS+8,gy=pendMove.r*CS+8;ctx.save();ctx.setLineDash([2,1.5]);ctx.strokeStyle='#9cc4ff';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(sel.x,sel.y);ctx.lineTo(gx,gy);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ffd23f';ctx.strokeRect(gx-7.5,gy-7.5,15,15);const sp=beastSprite(sel)||(sel.m&&MSPR[sel.m]?MSPR[sel.m]:TSPR[TYPES[sel.t].id]).SE[0];ctx.globalAlpha=0.55+0.2*Math.sin(t*8);ctx.translate(gx,gy+5);ctx.scale(ALLY_SCALE,ALLY_SCALE);const sw=sp.dw||16,sh=sp.dh||16;ctx.drawImage(sp,-sw/2,-sh,sw,sh);ctx.restore()}
  const SC={arrow:'#f4e0b0',fire:'#ff8a20',water:'#7ad7ff',wood:'#7ee04a',stone:'#b8ada4',dice:'#ffffff',hero:'#ffe14a'};
  for(const s of S.shots){GTa(s.x,s.y);if(s.tw&&!s.tw.hero&&FXS[s.tw.family]&&fxShot(s))continue;const c=SC[s.ty_]||'#fff';
-  const an_=Math.atan2(s.ty-s.y,s.tx-s.x);if(s.ty_==='arrow'){fxShape('arrow',s.x,s.y,an_,0.27,'#c8b088','#fff')}
+  const an_=Math.atan2(s.ty-s.y,s.tx-s.x);if(s.ty_!=='dice'&&s.ty_!=='myth'){OFX.drawShot(ctx,s.x,s.y,an_,s.ty_,c);continue}
   else if(s.ty_==='fire'){if(!LOWFX){ctx.globalAlpha=0.28;ctx.fillStyle='#ff6a20';ctx.beginPath();ctx.arc(s.x,s.y,2.4,0,7);ctx.fill();ctx.globalAlpha=1}fxShape('orb',s.x,s.y,an_,0.3,'#ff6a20','#ffe060')}
   else if(s.ty_==='stone'){fxShape('rock',s.x,s.y,an_,0.3,c,'#f4efe8')}
   else if(s.ty_==='dice'){ctx.fillStyle=OL;ctx.fillRect(s.x-1.3,s.y-1.3,2.6,2.6);ctx.fillStyle='#fff';ctx.fillRect(s.x-1,s.y-1,2,2);ctx.fillStyle='#e0304a';ctx.fillRect(s.x-0.25,s.y-0.25,0.5,0.5)}
@@ -5192,10 +5500,10 @@ function draw(){
  for(const f of S.fx){GTa(f.x??f.x1??W/2,f.y??f.y1??H/2);if(f.k==='imp'){fxHit(f);continue}if(f.k==='ult'){fxUlt(f);continue}
   if(f.k==='star'){ctx.globalAlpha=Math.max(0,1-f.t/0.4);ctx.fillStyle='#ffe98a';const yy=f.y-12*(1-Math.min(1,f.t/0.15));ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?1:2.4;ctx.lineTo(f.x+Math.cos(a)*r,yy+Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.globalAlpha=1}
   if(f.k==='bolt'){ctx.strokeStyle=f.t<0.08?'#ffffff':f.c;ctx.globalAlpha=Math.max(0,1-f.t/0.2);ctx.lineWidth=0.75;ctx.beginPath();ctx.moveTo(f.x1,f.y1);const n=5;for(let i=1;i<n;i++){ctx.lineTo(f.x1+(f.x2-f.x1)*i/n+(Math.random()-.5)*5,f.y1+(f.y2-f.y1)*i/n+(Math.random()-.5)*5)}ctx.lineTo(f.x2,f.y2);ctx.stroke();ctx.globalAlpha=1}
-  if(f.k==='boom'){const k=Math.min(1,f.t/0.4),e=1-(1-k)*(1-k),r=f.r*(0.35+0.65*e),a=Math.max(0,1-k),c1=f.c||'#ff8a20',c2=f.c2||'#ffe060';ctx.globalAlpha=a*0.22;ctx.fillStyle=c1;ctx.beginPath();ctx.arc(f.x,f.y,r,0,7);ctx.fill();ctx.globalAlpha=a*0.9;ctx.strokeStyle=c1;ctx.lineWidth=1.4*a+0.2;ctx.beginPath();ctx.arc(f.x,f.y,r,0,7);ctx.stroke();ctx.strokeStyle=c2;ctx.lineWidth=0.6;ctx.beginPath();ctx.arc(f.x,f.y,r*0.62,0,7);ctx.stroke();if(!LOWFX){ctx.fillStyle=c2;for(let i=0;i<8;i++){const an=i*0.785+0.3,rr=r*(0.5+0.45*e);ctx.beginPath();ctx.arc(f.x+Math.cos(an)*rr,f.y+Math.sin(an)*rr-k*3,0.7*a+0.15,0,7);ctx.fill()}}ctx.globalAlpha=1}
-  if(f.k==='spark'){ctx.fillStyle=SC[f.c]||'#fff';const r=1+f.t*20;ctx.globalAlpha=Math.max(0,1-f.t/0.3);for(let k=0;k<6;k++){const a=k*1.05;ctx.beginPath();ctx.arc(f.x+Math.cos(a)*r,f.y+Math.sin(a)*r,0.55,0,7);ctx.fill()}ctx.globalAlpha=1}
+  if(f.k==='boom'){OFX.drawBoom(ctx,f.x,f.y,f.r,f.t,f.c||'#ff8a20',f.c2||(f.c?'#ffffff':'#ffe060'))}
+  if(f.k==='spark'){OFX.drawSpark(ctx,f.x,f.y,f.t,SC[f.c]||'#fff')}
   if(f.k==='flash'){ctx.globalAlpha=Math.max(0,0.5-f.t*1.3);ctx.fillStyle=f.c;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
-  if(f.k==='poof'){ctx.fillStyle=f.c;ctx.strokeStyle=f.c;const r=2+f.t*25,a=Math.max(0,1-f.t/0.4);ctx.globalAlpha=a*0.7;ctx.lineWidth=0.5;ctx.beginPath();ctx.arc(f.x,f.y,r*0.8,0,7);ctx.stroke();ctx.globalAlpha=a;for(let k=0;k<8;k++){const q=k*0.785;ctx.beginPath();ctx.arc(f.x+Math.cos(q)*r*.7,f.y+Math.sin(q)*r*.7-f.t*4,1.1*a+0.2,0,7);ctx.fill()}ctx.globalAlpha=1}}
+  if(f.k==='poof'){OFX.drawPoof(ctx,f.x,f.y,f.t,f.c)}}
  ctx.font='7px Galmuri9, Galmuri11, monospace';ctx.textAlign='center';
  for(const tx of S.texts){const y=tx.y-(1.2-tx.life)*10;const pp=PJ(tx.x,y,18);ST();ctx.translate(pp[0],pp[1]);ctx.scale(pp[2],pp[2]);ctx.fillStyle=OL;ctx.fillText(tx.t,0.6,0.6);ctx.fillStyle=tx.c;ctx.fillText(tx.t,0,0)}
  ST();ctx.scale(QS,QS);
@@ -5560,7 +5868,7 @@ function previewRow(){
 const VER='26.12.24';
 const PATCH=[{v:'26.12.24',d:'2026.12.21',items:[
  '왼쪽 위 아군·몹 수 현황(몹 45 노랑·70 빨강 경고). 적 몬스터가 10라마다 새 종류로 바뀌고 점점 강해 보여요. 개인 미션 보스도 단계마다 달라요.',
- '캐릭터 컨셉에 맞춘 공격·필살기 이펙트 추가(등급이 오를수록 화려). 공격 방식·사거리도 컨셉에 맞췄고, 옛 네모 총알·주황 폭발도 새 효과로 바꿨어요.',
+ '캐릭터 컨셉에 맞춘 공격·필살기 이펙트 추가(등급이 오를수록 화려). 공격 방식·사거리도 컨셉에 맞췄고, 기본 폭발·총알·처치 효과도 새 시안으로 바꿨어요.',
  '수집 미션 개편(등급마다 하나만 성공, 보상↑), 태초 변신권은 초월 3종 모으면. 신화는 100G로 속성 변경 도전.',
  '속성은 4판씩 바뀌고 45~48라는 혼합이에요. 개인 미션 보스를 놓치면 생명 −5, 부대장은 −3이에요.',
  '수입↑·10라 보스↓·고수/헬 후반↑. 몹이 남으면 다음 라운드 대기(무한은 70마리 쌓이면 패배), 자동합성은 못 깬 수집 종류 1마리 남겨요.'
