@@ -5502,7 +5502,7 @@ function draw(){
   if(f.k==='bolt'){ctx.strokeStyle=f.t<0.08?'#ffffff':f.c;ctx.globalAlpha=Math.max(0,1-f.t/0.2);ctx.lineWidth=0.75;ctx.beginPath();ctx.moveTo(f.x1,f.y1);const n=5;for(let i=1;i<n;i++){ctx.lineTo(f.x1+(f.x2-f.x1)*i/n+(Math.random()-.5)*5,f.y1+(f.y2-f.y1)*i/n+(Math.random()-.5)*5)}ctx.lineTo(f.x2,f.y2);ctx.stroke();ctx.globalAlpha=1}
   if(f.k==='boom'){OFX.drawBoom(ctx,f.x,f.y,f.r,f.t,f.c||'#ff8a20',f.c2||(f.c?'#ffffff':'#ffe060'))}
   if(f.k==='spark'){OFX.drawSpark(ctx,f.x,f.y,f.t,SC[f.c]||'#fff')}
-  if(f.k==='flash'){ctx.globalAlpha=Math.max(0,0.5-f.t*1.3);ctx.fillStyle=f.c;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
+  if(f.k==='flash'){}// 스킬 번쩍임: 원근 맵에서 가운데 네모로 찌그러져 보여서 그리지 않음
   if(f.k==='poof'){OFX.drawPoof(ctx,f.x,f.y,f.t,f.c)}}
  ctx.font='7px Galmuri9, Galmuri11, monospace';ctx.textAlign='center';
  for(const tx of S.texts){const y=tx.y-(1.2-tx.life)*10;const pp=PJ(tx.x,y,18);ST();ctx.translate(pp[0],pp[1]);ctx.scale(pp[2],pp[2]);ctx.fillStyle=OL;ctx.fillText(tx.t,0.6,0.6);ctx.fillStyle=tx.c;ctx.fillText(tx.t,0,0)}
