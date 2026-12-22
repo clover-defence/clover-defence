@@ -6063,7 +6063,8 @@ const PATCH=[{v:'26.12.25',d:'2026.12.23',items:[
  '헬 밸런스: 초반은 소환 위주로 돈을 줄이고, 40라부터 돈이 늘어 강화·속성 변경에 써요. 개인 미션은 8·13·18라쯤 깰 수 있게. 속성 변경이 전설(60G)·신화(100G)·초월(200G) 모두 돼요.',
  '태초와 같은 속성 아군은 몸 뒤로 속성색 불꽃이 일렁여요(일반~초월 모두).',
  '헬: 초반 돈을 더 줄이고 그만큼 적 체력도 낮췄어요(10라쯤 전설 3·신화 1 목표).',
- '헬 개인 미션 보스가 훨씬 단단해졌어요(특히 2단계). 강한 아군을 좋은 자리에 모아야 유리해요.'
+ '헬 개인 미션 보스가 훨씬 단단해졌어요(특히 2단계). 강한 아군을 좋은 자리에 모아야 유리해요.',
+ '게임 중에도 멈춤을 누르면 패치노트를 볼 수 있어요.'
 ]},{v:'26.12.24',d:'2026.12.21',items:[
  '왼쪽 위 아군·몹 수 현황(몹 45 노랑·70 빨강 경고). 적 몬스터가 10라마다 새 종류로 바뀌고 점점 강해 보여요. 개인 미션 보스도 단계마다 달라요.',
  '캐릭터 컨셉에 맞춘 공격·필살기 이펙트 추가(등급이 오를수록 화려). 공격 방식·사거리도 컨셉에 맞췄고, 기본 폭발·총알·처치 효과도 새 시안으로 바꿨어요.',
@@ -6311,7 +6312,8 @@ function pauseScreen(){paused=true;saveGame();
   S=newGame();checkpoint=null;paused=false;
   syncAutomation();ui();startScreen();
  };
- card.append(go,mainBtn,nw);ov.classList.add('on')}
+ const pnb=document.createElement('button');pnb.className='b go';pnb.style.background='var(--btn)';pnb.textContent='패치노트';pnb.onclick=()=>showPatch(true);
+ card.append(go,pnb,mainBtn,nw);ov.classList.add('on')}
 $('pz').onclick=()=>{if(!ov.classList.contains('on'))pauseScreen()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){saveGame();if(!ov.classList.contains('on')&&S.phase==='wave')pauseScreen()}});
 addEventListener('pagehide',saveGame);
