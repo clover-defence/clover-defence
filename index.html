@@ -881,41 +881,33 @@ function fxImpact(k,X,Y,t,s,c1,c2,n){const ctx=fxCtx();const a=1-t;ctx.save();ct
 // 태초 버프 표시: 코덱스 시안 그대로
 const PFX=(function(){
 // 버프 받는 아군(발 위치 x,y, 크기 size, 속성색 col, 경과 초 t)
-function drawPrimalBuffed(ctx,x,y,size,col,t,low) {
-  ctx.save();
-  ctx.translate(x - size * 0.47, y - size * 0.30);
-  const unit = Math.max(0.75, size / 22);
-  ctx.scale(unit, unit);
-  ctx.globalAlpha *= low ? 0.78 : 0.78 + 0.06 * Math.sin(t * 2);
-  ctx.fillStyle = col;
-  ctx.beginPath();
+function drawPrimalBuffed(ctx,x,y,size,col,t,low){
+  const left = x + Math.max(7, size * 0.5) + 1;
+  const height = Math.max(9, Math.round(size * 0.48));
+  const top = y - Math.max(size * 0.55, height / 2 + 5);
 
-  switch (col.toLowerCase()) {
-    case "#68d6ff":
-      ctx.moveTo(0, -3);
-      ctx.quadraticCurveTo(2.5, 0, 2.5, 1);
-      ctx.quadraticCurveTo(2.5, 3, 0, 3);
-      ctx.quadraticCurveTo(-2.5, 3, -2.5, 1);
-      ctx.quadraticCurveTo(-2.5, 0, 0, -3);
-      break;
-    case "#ff8461":
-      ctx.moveTo(0, -3);
-      ctx.lineTo(2.5, 0);
-      ctx.lineTo(1.5, 3);
-      ctx.lineTo(-1.5, 3);
-      ctx.lineTo(-2.5, 0);
-      ctx.lineTo(-0.5, 1);
-      break;
-    case "#abed6a":
-      ctx.moveTo(3, -2.5);
-      ctx.lineTo(2, 1);
-      ctx.lineTo(-2, 3);
-      ctx.lineTo(-3, 1);
-      ctx.lineTo(-1, -1.5);
-      break;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(left, top);
+  ctx.lineTo(left + 6, top);
+  ctx.lineTo(left + 6, top + height);
+  ctx.lineTo(left, top + height);
+  ctx.lineTo(left, top + height - 2);
+  ctx.lineTo(left + 3, top + height - 2);
+  ctx.lineTo(left + 3, top + 2);
+  ctx.lineTo(left, top + 2);
+  ctx.closePath();
+
+  if (!low) {
+    ctx.globalAlpha = 0.65;
+    ctx.strokeStyle = "#39283a";
+    ctx.lineWidth = 2;
+    ctx.lineJoin = "miter";
+    ctx.stroke();
   }
 
-  ctx.closePath();
+  ctx.globalAlpha = 0.88;
+  ctx.fillStyle = col;
   ctx.fill();
   ctx.restore();
 }
@@ -5947,7 +5939,8 @@ const VER='26.12.25';
 const PATCH=[{v:'26.12.25',d:'2026.12.23',items:[
  '태초가 초월의 약 2배로 강해지고, 태초가 있으면 같은 속성 아군 전체 피해 +20%(발 옆 속성 표시, 태초는 머리 위 왕관).',
  '스킬 쓸 때 화면 가운데 희뿌연 네모가 보이던 문제와 적 부대장 머리 위 글씨를 없앴어요.',
- '헬 밸런스: 초반은 소환 위주로 돈을 줄이고, 40라부터 돈이 늘어 강화·속성 변경에 써요. 개인 미션은 8·13·18라쯤 깰 수 있게. 속성 변경이 전설(60G)·신화(100G)·초월(200G) 모두 돼요.'
+ '헬 밸런스: 초반은 소환 위주로 돈을 줄이고, 40라부터 돈이 늘어 강화·속성 변경에 써요. 개인 미션은 8·13·18라쯤 깰 수 있게. 속성 변경이 전설(60G)·신화(100G)·초월(200G) 모두 돼요.',
+ '태초와 같은 속성 아군 옆 표시를 더 크게 바꿔서 일반·희귀·영웅·전설에서도 잘 보여요.'
 ]},{v:'26.12.24',d:'2026.12.21',items:[
  '왼쪽 위 아군·몹 수 현황(몹 45 노랑·70 빨강 경고). 적 몬스터가 10라마다 새 종류로 바뀌고 점점 강해 보여요. 개인 미션 보스도 단계마다 달라요.',
  '캐릭터 컨셉에 맞춘 공격·필살기 이펙트 추가(등급이 오를수록 화려). 공격 방식·사거리도 컨셉에 맞췄고, 기본 폭발·총알·처치 효과도 새 시안으로 바꿨어요.',
