@@ -22,6 +22,7 @@ body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:14p
 #gd i{background:var(--gold);border-radius:0;box-shadow:inset -2px -2px 0 #c58b00}
 #top .sp{flex:1}
 #mute,#spd,#pz,#odb{font:inherit;color:var(--ink);background:var(--btn);border:2px solid var(--edge);padding:2px 7px;min-height:34px}
+#roster{position:absolute;left:6px;top:6px;z-index:3;pointer-events:none;background:#120b14d9;border:2px solid #6a5a4a;border-radius:6px;padding:3px 6px;font-size:11px;line-height:1.4;color:#f3e9d8;max-width:46%}#roster b{font-weight:bold;margin-right:1px}#roster span{margin-right:5px;white-space:nowrap}#rsM{font-weight:bold}#roster.wy{border-color:#ffd23f}#roster.wy #rsM{color:#ffd23f}#roster.wr{border-color:#ff3b3b;animation:rsBl .5s steps(2) infinite}#roster.wr #rsM{color:#ff5a5a}@keyframes rsBl{50%{border-color:#ffd0d0;background:#5a0b10e6}}#stage.wy{box-shadow:inset 0 0 0 3px #ffd23faa}#stage.wr{animation:stBl .8s ease-in-out infinite}@keyframes stBl{0%,100%{box-shadow:inset 0 0 0 3px #ff3b3b66}50%{box-shadow:inset 0 0 18px 6px #ff3b3bcc}}
 #cam{position:absolute;right:6px;top:6px;display:flex;gap:4px;z-index:3}#cam button{height:32px;min-width:40px;border:3px solid var(--edge);background:#2f2131e6;color:var(--ink);font:inherit;font-size:12px;padding:0 6px}#cam button.on{background:#7a5a2a;color:#ffd23f}
 #stage{flex:1;position:relative;display:block;margin:3px 0;min-height:0;overflow:hidden}#stage>canvas{position:absolute;left:0;top:0;border:0!important;box-shadow:none!important}
 canvas{display:block;border:2px solid var(--edge);touch-action:none}
@@ -248,6 +249,7 @@ button.b small{color:inherit;opacity:.9}
   </div>
   <div id="stage">
     <canvas id="cv" width="144" height="208" aria-label="게임 화면"></canvas>
+    <div id="roster"><div id="rsT"></div><div id="rsM"></div></div>
     <div id="cam"><button id="camFit">전체</button><button id="camLock">시점 고정</button></div>
     <div id="toast"></div>
     <div id="flash"></div>
@@ -5022,7 +5024,21 @@ function handleEvents(){
   if(e.k==='reroll')tune([440,550,660],0.04)}
  S.ev=[]}
 
-function ui(){
+// 왼쪽 위 현황판: 등급별 아군 수 + 몹 수, 45 넘으면 노랑·70 넘으면 빨강 경고
+let rsLv=0,rsBeepT=0;
+function rosterUI(){
+ const c=RAR.map(()=>0);for(const t of S.towers)if(!t.hero&&c[t.rar]!==undefined)c[t.rar]++;
+ const n=S.enemies.filter(e=>!e.dead&&!e.mission).length,lv=n>=70?2:n>=45?1:0;
+ const k=c.join(',')+'|'+n+'|'+(S.endless?1:0),R=$('roster');
+ if(R.dataset.k!==k){R.dataset.k=k;
+  $('rsT').innerHTML=c.some(x=>x)?c.map((x,i)=>x?'<span><b style="color:'+RAR[i].col+'">'+RAR[i].name[0]+'</b>'+x+'</span>':'').join(''):'<span>아군 없음</span>';
+  $('rsM').textContent=(lv===2?'⚠ ':lv===1?'! ':'')+'몹 '+n+(S.endless?'/'+ENDLESS_MAX:'')}
+ R.classList.toggle('wy',lv===1);R.classList.toggle('wr',lv===2);$('stage').classList.toggle('wy',lv===1);$('stage').classList.toggle('wr',lv===2);
+ const now=performance.now(),run=S.phase==='wave';
+ if(run&&lv>rsLv){if(lv===2){beep(880,0.12,'square',0.06,440);setTimeout(()=>beep(880,0.12,'square',0.06,440),180)}else beep(660,0.15,'triangle',0.05,520);rsBeepT=now}
+ else if(run&&lv===2&&now-rsBeepT>2500){beep(880,0.1,'square',0.05,440);rsBeepT=now}
+ rsLv=lv}
+function ui(){ rosterUI();
  $('wv').textContent=S.endless?'∞ '+S.wave:S.wave+'/'+MAXW;$('lv').textContent=S.lives;$('gl').textContent=S.gold;
  const sc=sumCost(S),fs=freeSlots(S).length;$('sumC').textContent=fs?sc+'G':'자리 없음';$('bSum').disabled=S.gold<sc||!fs||S.phase==='over'||S.phase==='win';if($('bSum').disabled)sumArm=false;$('bSum').classList.toggle('arm',sumArm);
  $('bagN').textContent=S.inv.length;skillUI();
@@ -5524,7 +5540,7 @@ function previewRow(){
 }
 const VER='26.12.24';
 const PATCH=[{v:'26.12.24',d:'2026.12.21',items:[
- '클로버 정원에 맞춰 메뉴와 전투 버튼을 꾸몄어요. 양쪽 도감에서 몬스터를 누르면 특성을 볼 수 있어요.',
+ '클로버 정원 메뉴·도감 특성 보기. 왼쪽 위에 아군 등급별·몹 수 현황, 몹 45마리면 노랑·70마리면 빨강 경고.',
  '캐릭터 컨셉에 맞춘 공격·필살기 이펙트 추가(등급이 오를수록 화려). 공격 방식·사거리도 컨셉에 맞췄어요.',
  '수집 미션 개편(등급마다 하나만 성공, 보상↑), 태초 변신권은 초월 3종 모으면. 신화는 100G로 속성 변경 도전.',
  '속성은 4판씩 바뀌고 45~48라는 혼합이에요. 개인 미션 보스를 놓치면 생명 −5, 부대장은 −3이에요.',
