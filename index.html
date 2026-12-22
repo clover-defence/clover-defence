@@ -563,7 +563,7 @@ const BLESS=[
  {id:'ticket',name:'영웅 소환권',txt:'희귀 이상 타워 1개 즉시 소환'},
  {id:'lucky7',name:'행운의 7',txt:'강화 성공 확률 +7%p'}];
 // 헬 전용 라운드 구간별 돈 배수(1~10, 11~20, 21~30, 31~40, 41~50, 51~): 적 처치·미션 보스·라운드·수집 보상에 곱함
-let GOLD_K=[0.7,0.2,0.22,0.5,1.2,1.2];function goldK(s){if(s.dif!==3)return 1;return GOLD_K[Math.min(5,Math.floor((Math.max(1,s.wave)-1)/10))]}
+let GOLD_K=[0.5,0.14,0.17,0.3,1.2,1.2];function goldK(s){if(s.dif!==3)return 1;return GOLD_K[Math.min(5,Math.floor((Math.max(1,s.wave)-1)/10))]}
 const BAL={drop:0.012,xp:1,hp0:18,gr:1.206,gold0:110,lives:20,killG:2,waveG:40,waveW:5,killW:6,n0:34,nw:0.7,brk:15,gap:1,bm:70,bmf:32,rt:60,bl:5,sc:20,dcd:300,dh:30,awk:500,awkS:800,bmE:[0.7,6,4.2,1.1]};
 let RNG=Math.random;
 const rnd=()=>RNG(),ri=n=>Math.floor(rnd()*n),pick=a=>a[ri(a.length)];
@@ -574,7 +574,7 @@ const DIFF=[{n:'초보',fm:1.0,hm:0.8,dg:-0.010,lives:30,txt:'클리어율 약 5
 function dSt(s){return s.drg||(s.drg={n:0,k:{fire:0,earth:0,wind:0,tech:0,water:0},soul:null,cd:BAL.dcd,elderT:0,alive:false})}
 function canDragon(s){const d=dSt(s);return d.cd<=0&&s.phase==='wave'&&!s.bossR&&!d.alive}
 // 헬 전용 라운드별 적 체력 배수(0·10·20·30·40·50라 기준점, 사이는 부드럽게 이어짐): 돈 배수에 맞춰 조절
-let HP_K=[1,1.5,5,32,120,180];function hpK(w){const x=Math.min(50,Math.max(0,w))/10,i=Math.floor(x),f=x-i;return HP_K[Math.min(5,i)]*(1-f)+HP_K[Math.min(5,i+1)]*f}
+let HP_K=[1,0.6,1.8,12,48,75];function hpK(w){const x=Math.min(50,Math.max(0,w))/10,i=Math.floor(x),f=x-i;return HP_K[Math.min(5,i)]*(1-f)+HP_K[Math.min(5,i+1)]*f}
 function waveGrowth(s,w){
  const normal=Math.pow(s.gr||BAL.gr,Math.min(w,MAXW)-1);
  return normal*Math.pow(1.08,Math.max(0,w-MAXW))*(s.dif===3?hpK(w):1);
@@ -5940,7 +5940,8 @@ const PATCH=[{v:'26.12.25',d:'2026.12.23',items:[
  '태초가 초월의 약 2배로 강해지고, 태초가 있으면 같은 속성 아군 전체 피해 +20%(발 옆 속성 표시, 태초는 머리 위 왕관).',
  '스킬 쓸 때 화면 가운데 희뿌연 네모가 보이던 문제와 적 부대장 머리 위 글씨를 없앴어요.',
  '헬 밸런스: 초반은 소환 위주로 돈을 줄이고, 40라부터 돈이 늘어 강화·속성 변경에 써요. 개인 미션은 8·13·18라쯤 깰 수 있게. 속성 변경이 전설(60G)·신화(100G)·초월(200G) 모두 돼요.',
- '태초와 같은 속성 아군 옆 표시를 더 크게 바꿔서 일반·희귀·영웅·전설에서도 잘 보여요.'
+ '태초와 같은 속성 아군 옆 표시를 더 크게 바꿔서 일반·희귀·영웅·전설에서도 잘 보여요.',
+ '헬: 초반 돈을 더 줄이고 그만큼 적 체력도 낮췄어요(10라쯤 전설 3·신화 1 목표).'
 ]},{v:'26.12.24',d:'2026.12.21',items:[
  '왼쪽 위 아군·몹 수 현황(몹 45 노랑·70 빨강 경고). 적 몬스터가 10라마다 새 종류로 바뀌고 점점 강해 보여요. 개인 미션 보스도 단계마다 달라요.',
  '캐릭터 컨셉에 맞춘 공격·필살기 이펙트 추가(등급이 오를수록 화려). 공격 방식·사거리도 컨셉에 맞췄고, 기본 폭발·총알·처치 효과도 새 시안으로 바꿨어요.',
