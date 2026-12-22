@@ -32,7 +32,7 @@ canvas{display:block;border:2px solid var(--edge);touch-action:none}
 #banner span{font:700 34px/1 Galmuri11,monospace;padding:10px 18px;background:#120b14d9;border:3px solid currentColor;text-shadow:3px 3px 0 #000}
 #banner.on{animation:pop 1.3s ease-out}
 #banner.top{place-items:start center;padding-top:46px}#banner.top span{font-size:22px;padding:6px 12px}
-#mvOk{position:absolute;z-index:4;transform:translate(-50%,-100%);min-width:56px;min-height:34px;padding:2px 10px;font:700 14px/1 Galmuri11,monospace;color:#1a140e;background:#ffd23f;border:3px solid #120b14;box-shadow:0 0 0 2px #ffd23f88,0 3px 0 #000;cursor:pointer}
+#mvOk{position:absolute;z-index:4;transform:translate(-50%,-50%);min-width:56px;min-height:34px;padding:2px 10px;font:700 14px/1 Galmuri11,monospace;color:#1a140e;background:#ffd23f;border:3px solid #120b14;box-shadow:0 0 0 2px #ffd23f88,0 3px 0 #000;cursor:pointer}
 #mvOk[hidden]{display:none}
 #upPop{position:absolute;left:6px;right:6px;bottom:6px;z-index:5;background:#120b14ee;border:3px solid #b8883a;padding:6px;display:grid;gap:5px}#upPop[hidden]{display:none}
 #msPop{position:absolute;left:6px;right:6px;bottom:6px;z-index:5;background:#120b14ee;border:3px solid #8a5cc0;padding:6px;display:grid;gap:5px}#msPop[hidden]{display:none}
@@ -5305,8 +5305,8 @@ $('mvOk').onclick=ev=>{ev.stopPropagation();if(sel&&pendMove)doMove();ui()};
 // 옮길 자리 바로 위에 확정 버튼을 띄움
 function placeMvOk(){const b=$('mvOk');if(!(sel&&pendMove)){if(!b.hidden)b.hidden=true;return}
  const swap=S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r);const lab=swap?'교체':'확정';if(b.textContent!==lab)b.textContent=lab;
- const p=PJ(pendMove.c*CS+8,pendMove.r*CS+8,22);const x=(p[0]-VX0-CAM.x)*CAM.z*CAM.sc,y=(p[1]-VY0-CAM.y)*CAM.z*CAM.sc;
- const st=$('stage');b.style.left=Math.max(30,Math.min(st.clientWidth-30,x))+'px';b.style.top=Math.max(40,Math.min(st.clientHeight-4,y-4))+'px';b.hidden=false}
+ const p=PJ(pendMove.c*CS+8,pendMove.r*CS+8,7);const x=(p[0]-VX0-CAM.x)*CAM.z*CAM.sc,y=(p[1]-VY0-CAM.y)*CAM.z*CAM.sc;
+ const st=$('stage');b.style.left=Math.max(30,Math.min(st.clientWidth-30,x))+'px';b.style.top=Math.max(20,Math.min(st.clientHeight-20,y))+'px';b.hidden=false}
 $('bSell').onclick=()=>{if(pendMove||moveArm){pendMove=null;moveArm=false;ui();return}if(sel){sell(S,sel);sel=null}ui()};
 $('odb').onclick=()=>showOdds();
 $('bDrg').onclick=()=>{$('upPop').hidden=true;$('msPop').hidden=!$('msPop').hidden;ui()};
