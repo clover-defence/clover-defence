@@ -597,8 +597,10 @@ function mSt(s){if(!s.ms)s.ms={cd:[0,0,0]};return s.ms}
 function autoMission(s){for(let i=0;i<3;i++)if(s.msAuto[i]&&canMission(s,i))startMission(s,i)}
 function missionAlive(s,i){return s.enemies.some(e=>e.mission===i+1&&!e.dead)}
 function canMission(s,i){return mSt(s).cd[i]<=0&&s.phase==='wave'&&!missionAlive(s,i)}
+// 헬 개인 미션 보스 체력(고정값): 라운드 체력 배수(HP_K)를 바꿔도 미션이 같이 쉬워지지 않게 따로 둠
+const HELL_MS_HP=[10000,120000,200000];
 function startMission(s,i){if(!canMission(s,i))return false;const M=MISSIONS[i],B=BOSSES[M.a]||{},w=(M.a+M.b)/2;
- const hp=BAL.hp0*(s.hm||1)*waveGrowth(s,M.hw)*BAL.bm*M.hpm; // 개인 미션: hw라쯤 깰 수 있는 체력
+ const hp=s.dif===3?HELL_MS_HP[i]:BAL.hp0*(s.hm||1)*waveGrowth(s,M.hw)*BAL.bm*M.hpm; // 개인 미션: hw라쯤 깰 수 있는 체력
  s.enemies.push(makeEnemy(s,{hp,spd:22,gold:M.g,life:MISSION_LEAK_LIVES,kind:'boss',boss:true,mission:i+1,pal:B.pal,big:B.big,shield:B.shield,abT:3,armor:w*0.3}));
  mSt(s).cd[i]=BAL.dcd;s.ev.push({k:'mission',i});return true}
 function soulOn(s,el){return s.drg&&s.drg.soul===el&&s.drg.k[el]>=1&&s.drg.n>=3}
@@ -6060,7 +6062,8 @@ const PATCH=[{v:'26.12.25',d:'2026.12.23',items:[
  '스킬 쓸 때 화면 가운데 희뿌연 네모가 보이던 문제와 적 부대장 머리 위 글씨를 없앴어요.',
  '헬 밸런스: 초반은 소환 위주로 돈을 줄이고, 40라부터 돈이 늘어 강화·속성 변경에 써요. 개인 미션은 8·13·18라쯤 깰 수 있게. 속성 변경이 전설(60G)·신화(100G)·초월(200G) 모두 돼요.',
  '태초와 같은 속성 아군은 몸 뒤로 속성색 불꽃이 일렁여요(일반~초월 모두).',
- '헬: 초반 돈을 더 줄이고 그만큼 적 체력도 낮췄어요(10라쯤 전설 3·신화 1 목표).'
+ '헬: 초반 돈을 더 줄이고 그만큼 적 체력도 낮췄어요(10라쯤 전설 3·신화 1 목표).',
+ '헬 개인 미션 보스가 훨씬 단단해졌어요(특히 2단계). 강한 아군을 좋은 자리에 모아야 유리해요.'
 ]},{v:'26.12.24',d:'2026.12.21',items:[
  '왼쪽 위 아군·몹 수 현황(몹 45 노랑·70 빨강 경고). 적 몬스터가 10라마다 새 종류로 바뀌고 점점 강해 보여요. 개인 미션 보스도 단계마다 달라요.',
  '캐릭터 컨셉에 맞춘 공격·필살기 이펙트 추가(등급이 오를수록 화려). 공격 방식·사거리도 컨셉에 맞췄고, 기본 폭발·총알·처치 효과도 새 시안으로 바꿨어요.',
