@@ -562,18 +562,22 @@ const BLESS=[
  {id:'sale',name:'떨이 시장',txt:'소환 비용 -15%'},
  {id:'ticket',name:'영웅 소환권',txt:'희귀 이상 타워 1개 즉시 소환'},
  {id:'lucky7',name:'행운의 7',txt:'강화 성공 확률 +7%p'}];
+// 헬 전용 라운드 구간별 돈 배수(1~10, 11~20, 21~30, 31~40, 41~50, 51~): 적 처치·미션 보스·라운드·수집 보상에 곱함
+let GOLD_K=[0.7,0.2,0.22,0.5,1.2,1.2];function goldK(s){if(s.dif!==3)return 1;return GOLD_K[Math.min(5,Math.floor((Math.max(1,s.wave)-1)/10))]}
 const BAL={drop:0.012,xp:1,hp0:18,gr:1.206,gold0:110,lives:20,killG:2,waveG:40,waveW:5,killW:6,n0:34,nw:0.7,brk:15,gap:1,bm:70,bmf:32,rt:60,bl:5,sc:20,dcd:300,dh:30,awk:500,awkS:800,bmE:[0.7,6,4.2,1.1]};
 let RNG=Math.random;
 const rnd=()=>RNG(),ri=n=>Math.floor(rnd()*n),pick=a=>a[ri(a.length)];
 
 const DRG={fire:{name:'불의 용',col:'#ff6a3d',buf:'모든 타워 공격력 +6%',soul:'공격에 화상'},earth:{name:'대지의 용',col:'#c89a5a',buf:'보스·쉴드형에게 주는 피해 +8%',soul:'보스 방어력 50% 감소'},wind:{name:'바람의 용',col:'#9af0e0',buf:'모든 타워 공격속도 +6%',soul:'사거리 +1칸'},tech:{name:'마공학 용',col:'#4fd0ff',buf:'치명타 확률 +5%, 치명타 피해 +10%',soul:'필살기 쿨타임 -15%'},water:{name:'물의 용',col:'#4a8cff',buf:'적 이동속도 -5%, 재생형 회복량 -25%',soul:'공격에 짧은 둔화'},elder:{name:'장로용',col:'#b070ff',buf:'2분 동안 체력 15% 이하 적 즉시 처형',soul:''}};
 const DEL=['fire','earth','wind','tech','water'];
-const DIFF=[{n:'초보',fm:1.0,hm:0.8,dg:-0.010,lives:30,txt:'클리어율 약 50%'},{n:'중수',fm:1.3,hm:1.0,dg:-0.008,lives:20,txt:'클리어율 약 25%'},{n:'고수',fm:1.25,hm:1.0,dg:0.084,lives:15,bl:10,txt:'클리어율 약 12.5%'},{n:'헬',fm:1.1,hm:1.0,dg:0.089,lives:10,bl:10,txt:'클리어율 약 6.25%'}];
+const DIFF=[{n:'초보',fm:1.0,hm:0.8,dg:-0.010,lives:30,txt:'클리어율 약 50%'},{n:'중수',fm:1.3,hm:1.0,dg:-0.008,lives:20,txt:'클리어율 약 25%'},{n:'고수',fm:1.25,hm:1.0,dg:0.084,lives:15,bl:10,txt:'클리어율 약 12.5%'},{n:'헬',fm:1.1,hm:1.0,dg:-0.106,lives:10,bl:10,txt:'클리어율 약 6.25%'}];
 function dSt(s){return s.drg||(s.drg={n:0,k:{fire:0,earth:0,wind:0,tech:0,water:0},soul:null,cd:BAL.dcd,elderT:0,alive:false})}
 function canDragon(s){const d=dSt(s);return d.cd<=0&&s.phase==='wave'&&!s.bossR&&!d.alive}
+// 헬 전용 라운드별 적 체력 배수(0·10·20·30·40·50라 기준점, 사이는 부드럽게 이어짐): 돈 배수에 맞춰 조절
+let HP_K=[1,1.5,5,32,120,180];function hpK(w){const x=Math.min(50,Math.max(0,w))/10,i=Math.floor(x),f=x-i;return HP_K[Math.min(5,i)]*(1-f)+HP_K[Math.min(5,i+1)]*f}
 function waveGrowth(s,w){
  const normal=Math.pow(s.gr||BAL.gr,Math.min(w,MAXW)-1);
- return normal*Math.pow(1.08,Math.max(0,w-MAXW));
+ return normal*Math.pow(1.08,Math.max(0,w-MAXW))*(s.dif===3?hpK(w):1);
 }
 function bossStage(w){return (w-1)%MAXW+1}
 function summonDragon(s){if(!canDragon(s))return false;const d=dSt(s);const n=d.n+1;let el;
@@ -584,16 +588,17 @@ function dragonKill(s,e){const d=dSt(s);d.alive=false;d.n++;const el=e.dragon;if
 function dk(s,el){return s.drg?s.drg.k[el]:0}
 const MISSION_LEAK_LIVES=5;
 const CAPTAIN_LEAK_LIVES=3;
-// 개인 미션은 두 보스 사이 체력의 보스를 불러요.
-const MISSIONS=[{n:'미션 1',a:10,b:20,g:80},{n:'미션 2',a:20,b:30,g:160},{n:'미션 3',a:30,b:40,g:260}];
-function bossHp(s,w){return BAL.hp0*(s.hm||1)*waveGrowth(s,w)*BAL.bm*(BAL.bmE[Math.floor(w/10)-1]||1)}
+// 개인 미션 보스는 hw라 보스 수준 체력(hpm 배)이에요.
+const MISSIONS=[{n:'미션 1',a:10,b:20,hw:8,hpm:1.2,g:80},{n:'미션 2',a:20,b:30,hw:13,hpm:3,g:160},{n:'미션 3',a:30,b:40,hw:18,hpm:4.5,g:260}];
+let HELL_BME=[0.7,1.2,1.2,1.1]; // 헬 전용 10·20·30·40라 보스 배수(없으면 공통 BAL.bmE)
+function bossHp(s,w){const E=s.dif===3&&HELL_BME?HELL_BME:BAL.bmE;return BAL.hp0*(s.hm||1)*waveGrowth(s,w)*BAL.bm*(E[Math.floor(w/10)-1]||1)}
 function mSt(s){if(!s.ms)s.ms={cd:[0,0,0]};return s.ms}
 // 미션 자동 도전(미션별 켜기). 설정이라 판이 바뀌어도 유지
 function autoMission(s){for(let i=0;i<3;i++)if(s.msAuto[i]&&canMission(s,i))startMission(s,i)}
 function missionAlive(s,i){return s.enemies.some(e=>e.mission===i+1&&!e.dead)}
 function canMission(s,i){return mSt(s).cd[i]<=0&&s.phase==='wave'&&!missionAlive(s,i)}
 function startMission(s,i){if(!canMission(s,i))return false;const M=MISSIONS[i],B=BOSSES[M.a]||{},w=(M.a+M.b)/2;
- const hp=(bossHp(s,M.a)+bossHp(s,M.b))/2;
+ const hp=BAL.hp0*(s.hm||1)*waveGrowth(s,M.hw)*BAL.bm*M.hpm; // 개인 미션: hw라쯤 깰 수 있는 체력
  s.enemies.push(makeEnemy(s,{hp,spd:22,gold:M.g,life:MISSION_LEAK_LIVES,kind:'boss',boss:true,mission:i+1,pal:B.pal,big:B.big,shield:B.shield,abT:3,armor:w*0.3}));
  mSt(s).cd[i]=BAL.dcd;s.ev.push({k:'mission',i});return true}
 function soulOn(s,el){return s.drg&&s.drg.soul===el&&s.drg.k[el]>=1&&s.drg.n>=3}
@@ -607,16 +612,19 @@ function upMul(s,el){return 1+0.15*upLvOf(s,el)}
 function upCost(s,el){return 20+5*((s.upEl||{})[el]||0)}
 function reCost(tw){return 10*(tw.rar+1)}
 const MYTH_ELEMENT_COST=100;
+// 속성 변경 비용: 전설 60G, 신화 100G, 초월 200G
+const ELEM_COST={3:60,4:100,5:200};function elemCost(tw){return ELEM_COST[tw&&tw.rar]||MYTH_ELEMENT_COST}
+function canElemChange(tw){return !!tw&&!tw.hero&&tw.rar>=3&&tw.rar<=TOP-1}
 function mythElementOdds(element){
  if(element==='빛')return [['빛',50],['불',50/3],['풀',50/3],['물',50/3]];
  return [[element,50],...['불','풀','물'].filter(el=>el!==element).map(el=>[el,20]),['빛',10]];
 }
 function canChangeMythElement(s,tw){
- return tw&&!tw.hero&&tw.rar===TOP-2&&s.towers.includes(tw)&&s.gold>=MYTH_ELEMENT_COST;
+ return canElemChange(tw)&&s.towers.includes(tw)&&s.gold>=elemCost(tw);
 }
 function changeMythElement(s,tw){
  if(!canChangeMythElement(s,tw))return null;
- const original=towerElement(tw);
+ const original=towerElement(tw),cost=elemCost(tw);
  const odds=mythElementOdds(original);
  let roll=rnd()*100,target=odds[odds.length-1][0];
  for(const [element,chance] of odds){
@@ -624,15 +632,15 @@ function changeMythElement(s,tw){
   if(roll<0){target=element;break}
  }
  if(target===original){
-  s.gold-=MYTH_ELEMENT_COST;
+  s.gold-=cost;
   return {changed:false};
  }
  const pool=[];
  for(let family=21;family<39;family++){
-  if(!RETIRED.has(family)&&BEASTS[family].el===target)pool.push(family);
+  if(!RETIRED.has(family)&&BEASTS[family].el===target&&!(tw.rar===TOP-1&&hasTrans(s,family)))pool.push(family); // 초월은 이미 가진 종류 제외
  }
  if(!pool.length)return null;
- s.gold-=MYTH_ELEMENT_COST;
+ s.gold-=cost;
  const cooldown=tw.skCd??0;
  for(const shot of s.shots)if(shot.tw===tw)shot.tw={...tw};
  setFamily(tw,pick(pool));
@@ -660,7 +668,7 @@ function colElN(s,r,fams){return fams.filter(f=>s.col&&s.col[r+'_'+f]).length}
 function colCount(s,set){if(set.kind==='mix')return set.els.reduce((a,el)=>a+Math.min(set.k,colElN(s,set.r,set.by[el])),0);const n=colElN(s,set.r,set.fams);return set.kind==='light'?Math.min(set.k,n):n}
 function colTotal(set){return set.kind==='mix'?set.k*3:set.kind==='light'?set.k:set.fams.length}
 function colMark(s,tw){if(tw.hero||tw.rar>5)return;if(!s.col)s.col={};if(!s.colDone)s.colDone={};const k=tw.rar+'_'+tw.family;if(s.col[k])return;s.col[k]=1;
- for(const set of colSets())if(set.r===tw.rar&&!colRankDone(s,set.r)&&colCount(s,set)>=colTotal(set)){s.colDone[set.key]=1;s.gold+=COL_G[set.r];s.ev.push({k:'collect',r:set.r,el:set.kind==='mix'?'삼속성':set.el,g:COL_G[set.r]})}
+ for(const set of colSets())if(set.r===tw.rar&&!colRankDone(s,set.r)&&colCount(s,set)>=colTotal(set)){s.colDone[set.key]=1;s.gold+=Math.round(COL_G[set.r]*goldK(s));s.ev.push({k:'collect',r:set.r,el:set.kind==='mix'?'삼속성':set.el,g:Math.round(COL_G[set.r]*goldK(s))})}
  if(tw.rar===5&&!s.ptGot&&Object.keys(s.col).filter(x=>x.startsWith('5_')).length>=3){s.ptGot=true;s.ptTk=(s.ptTk||0)+1;s.ev.push({k:'primalTk'})}} // 초월 3종 모으면 태초 변신권
 function summon(s,forceMin,at){
  const cost=forceMin!=null?0:sumCost(s);let fs=freeSlots(s);if(at){fs=fs.filter(p=>p.c===at.c&&p.r===at.r)}
@@ -753,7 +761,7 @@ function startWave(s){
   case'ghost':base.evade=0.3;break;
   case'giant':base.hp*=1.8;base.spd*=0.85;base.life=2;break}
  const q=[];
- if(boss){q.push({...base,hp:hp*(w>=MAXW?BAL.bmf*(DIFF[s.dif].fm||1):BAL.bm*(BAL.bmE[Math.floor(w/10)-1]||1)),spd:22,boss:true,bw:w,life:(DIFF[s.dif]&&DIFF[s.dif].bl)||BAL.bl,gold:90,kind:'boss',pal:B.pal,big:B.big,enrage:B.enrage,summon:B.summon,shield:B.shield,abT:3,armor:w*0.3});n=0}
+ if(boss){q.push({...base,hp:hp*(w>=MAXW?BAL.bmf*(DIFF[s.dif].fm||1):BAL.bm*(((s.dif===3&&HELL_BME)||BAL.bmE)[Math.floor(w/10)-1]||1)),spd:22,boss:true,bw:w,life:(DIFF[s.dif]&&DIFF[s.dif].bl)||BAL.bl,gold:90,kind:'boss',pal:B.pal,big:B.big,enrage:B.enrage,summon:B.summon,shield:B.shield,abT:3,armor:w*0.3});n=0}
  const VT=[['fast',3,12],['regen',5,11],['shield',7,12],['armor',9,10]];
  for(let i=0;i<n;i++){const o={...base,vt:'basic'};if(w>=3&&rnd()<0.45){const ok=VT.filter(v=>w>=v[1]);let x=rnd()*ok.reduce((a,v)=>a+v[2],0);for(const v of ok){x-=v[2];if(x<0){o.vt=v[0];break}}}
   if(o.vt==='fast'){o.spd*=1.6;o.hp*=0.6}else if(o.vt==='regen'){o.regen=Math.max(o.regen||0,o.hp*0.04)}else if(o.vt==='shield'){o.sh=o.hp*0.5}else if(o.vt==='armor'){o.armor=(o.armor||0)+2+w*0.6;o.hp*=0.9}
@@ -765,7 +773,7 @@ function startWave(s){
  s.ev.push({k:'wave',w,mod,boss})}
 const ENDLESS_MAX=70;
 function endWave(s){
- s.gold+=BAL.waveG+BAL.waveW*s.wave;
+ s.gold+=Math.round((BAL.waveG+BAL.waveW*s.wave)*goldK(s));
  if(s.bless.interest)s.gold+=Math.min(30,Math.floor(s.gold*0.05*s.bless.interest));
  s.ev.push({k:'clear',w:s.wave});
  if(!s.endless&&s.wave===MAXW){s.phase='win';s.ev.push({k:'win'});return}
@@ -791,7 +799,7 @@ function hurt(s,e,dmg,it,mag,rate=1){
  if(e.sh>0){const m=mag?1.5:1,ab=Math.min(e.sh,dmg*m);e.sh-=ab;dmg-=ab/m;if(dmg<=0.0001){e.hit=0.08;return}}
  e.hp-=dmg;if(s.drg&&s.drg.elderT>0&&!e.boss&&!e.dragon&&e.hp>0&&e.hp<e.maxhp*0.15){e.hp=0;s.texts.push({x:e.x,y:e.y-8,t:'처형',c:'#b070ff',life:0.5})}e.hit=0.08;
  if(e.hp<=0)kill(s,e)}
-function kill(s,e){e.dead=true;if(e.dragon)dragonKill(s,e);const g=(e.gold+(e.bonusG||0))*(s.lootT>0?3:1);s.gold+=g;s.kills++;heroXp(s,e.boss?25:e.gold2?5:1);
+function kill(s,e){e.dead=true;if(e.dragon)dragonKill(s,e);const g=Math.round((e.gold+(e.bonusG||0))*(s.lootT>0?3:1)*goldK(s));s.gold+=g;s.kills++;heroXp(s,e.boss?25:e.gold2?5:1);
  if(false){const hb=s.hero&&s.hero.hid==='rogue'?1.5:1;let n=0,min=0;if(e.boss){n=3;min=2}else if(e.gold2){n=1;min=1}else if(rnd()<BAL.drop*hb)n=1;for(let i=0;i<n;i++)gainItem(s,makeItem(s,rollItemRar(s,min)))}
  // 태초 변신권은 초월 3종 수집 때 받음(colMark)
  s.fx.push({k:'poof',x:e.x,y:e.y,t:0,c:e.gold2?'#ffd23f':'#fff'});
@@ -5426,7 +5434,7 @@ function ui(){ rosterUI();
   const rdy=[0,1,2].filter(i=>canMission(S,i)).length;b.classList.toggle('rdy',rdy>0);
   $('drC').textContent=rdy?'도전 '+rdy:[0,1,2].some(i=>missionAlive(S,i))?'전투 중':S.phase!=='wave'?'대기':fmt(Math.min(...m.cd));
   document.querySelectorAll('#msPop .msb').forEach(x=>{const i=+x.dataset.i,M=MISSIONS[i],al=missionAlive(S,i),ok=canMission(S,i);
-   const st=al?'전투 중':m.cd[i]>0?fmt(m.cd[i]):S.phase!=='wave'?'웨이브 중에':'도전!';const k=M.n+st;if(x.dataset.k!==k){x.dataset.k=k;x.innerHTML=M.n+'<small>'+M.a+'~'+M.b+'라 보스급 · '+M.g+'G</small><small>'+st+'</small>'}x.disabled=!ok})}
+   const st=al?'전투 중':m.cd[i]>0?fmt(m.cd[i]):S.phase!=='wave'?'웨이브 중에':'도전!';const k=M.n+st;if(x.dataset.k!==k){x.dataset.k=k;x.innerHTML=M.n+'<small>'+M.hw+'라쯤 깰 수 있어요 · '+M.g+'G</small><small>'+st+'</small>'}x.disabled=!ok})}
  if(sel&&!S.towers.includes(sel))sel=null;if(!sel){pendMove=null;moveArm=false}
  const nb=$('bNext');
  const nbs=(a,b2)=>{nb.innerHTML='';nb.append(a);const sm=document.createElement('small');sm.textContent=b2;nb.append(sm)};
@@ -5448,10 +5456,10 @@ function ui(){ rosterUI();
    else if(transLock(sel,S))tx.textContent+=' · 이 종류 초월은 이미 있어요';
    else if(sel.rar<TOP)tx.textContent+=(pr?' · '+towerName(pr)+'와':' · '+(random?'같은 등급과':'같은 종류와'))+(random?' 합성 → 랜덤 '+RAR[sel.rar+1].name:' 진화 → '+BEASTS[sel.family].names[sel.rar%3+1]);
    {const mv=(sel.mv??1)>0;$('bMove').disabled=!pendMove;$('bMove').firstChild.textContent=pendMove?'확정 ':'이동 ';$('mvC').textContent=pendMove?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'교체':'이동'):mv?'1회':'완료';$('bMove').classList.toggle('arm',moveArm&&mv)}
-   const changeElement=sel.rar===TOP-2;
+   const changeElement=canElemChange(sel);
    $('bRe').firstChild.textContent=changeElement?'속성 변경 ':'리롤 ';
    $('bRe').disabled=changeElement?!canChangeMythElement(S,sel):sel.rar>=4||S.gold<reCost(sel);
-   $('reC').textContent=changeElement?MYTH_ELEMENT_COST+'G':sel.rar<4?reCost(sel)+'G':'-';
+   $('reC').textContent=changeElement?elemCost(sel)+'G':sel.rar<4?reCost(sel)+'G':'-';
    $('bSell').disabled=false;$('seC').textContent='+'+R.sell+'G'}
    if(pendMove||moveArm){$('bSell').firstChild.textContent='취소 ';$('seC').textContent='';$('bSell').disabled=false}else $('bSell').firstChild.textContent='판매 ';
   info.append(tg,tx)}
@@ -5632,7 +5640,7 @@ function showMissions(){document.getElementById('pn')?.remove();const m=document
  const h=document.createElement('h2');h.textContent='미션 현황';b.append(h);
  const ms=mSt(S),clr=S.msClr||[0,0,0],fmt=c=>{c=Math.max(0,Math.ceil(c));return Math.floor(c/60)+':'+String(c%60).padStart(2,'0')};
  const h3=t=>{const x=document.createElement('h3');x.textContent=t;b.append(x)};
- h3('보스 미션');const ul=document.createElement('ul');MISSIONS.forEach((M,i)=>{const li=document.createElement('li');li.textContent=M.n+' ('+M.a+'~'+M.b+'라 보스급, '+M.g+'G) · 클리어 '+clr[i]+'번 · '+(missionAlive(S,i)?'전투 중':ms.cd[i]>0?'쿨 '+fmt(ms.cd[i]):'도전 가능')+(S.msAuto[i]?' · 자동':'');ul.append(li)});b.append(ul);
+ h3('보스 미션');const ul=document.createElement('ul');MISSIONS.forEach((M,i)=>{const li=document.createElement('li');li.textContent=M.n+' ('+M.hw+'라쯤 깰 수 있어요, '+M.g+'G) · 클리어 '+clr[i]+'번 · '+(missionAlive(S,i)?'전투 중':ms.cd[i]>0?'쿨 '+fmt(ms.cd[i]):'도전 가능')+(S.msAuto[i]?' · 자동':'');ul.append(li)});b.append(ul);
  const cs=colSets(),dn=[0,1,2,3,4,5].filter(r=>colRankDone(S,r)).length;
  h3('수집 미션 '+dn+'/6 · 등급마다 하나만 성공하면 골드');{const p=document.createElement('p');p.style.cssText='font-size:12px;margin:2px 0;color:#8a6a4a';p.textContent='못 깬 미션은 자동합성이 종류별로 1마리를 남겨요. 줄을 누르면 끄고 켤 수 있어요.';b.append(p)}
  const EC={물:'#2f7fd8',불:'#e0502a',풀:'#3f9a1f',빛:'#c49a10'};
@@ -5649,23 +5657,23 @@ function showMythElementChange(tw){
  const state=S,originalFamily=tw.family,element=towerElement(tw);
  const panel=document.createElement('div');panel.id='pn';
  const box=document.createElement('div');box.className='pnc';
- const title=document.createElement('h2');title.textContent='신화 속성 변경';
+ const title=document.createElement('h2');title.textContent=RAR[tw.rar].name+' 속성 변경';
  const description=document.createElement('p');
- description.textContent=towerName(tw)+' · '+element+' 신화';
+ description.textContent=towerName(tw)+' · '+element+' '+RAR[tw.rar].name;
  const list=document.createElement('ul');
  for(const [outcome,chance] of mythElementOdds(element)){
   const item=document.createElement('li');
   const percent=Number.isInteger(chance)?chance+'%':'약 '+chance.toFixed(2)+'%';
-  item.textContent=outcome+' '+percent+' · '+(outcome===element?'현재 몬스터 유지':'무작위 신화');
+  item.textContent=outcome+' '+percent+' · '+(outcome===element?'현재 몬스터 유지':'무작위 '+RAR[tw.rar].name);
   list.append(item);
  }
  const confirm=document.createElement('button');
- confirm.className='b go';confirm.textContent=MYTH_ELEMENT_COST+'G로 변경 시도';
+ confirm.className='b go';confirm.textContent=elemCost(tw)+'G로 변경 시도';
  confirm.onclick=()=>{
   const result=S===state&&tw.family===originalFamily?changeMythElement(S,tw):null;
   panel.remove();
-  if(!result){toast('선택한 신화 또는 골드가 달라졌어요.');ui();return}
-  toast(result.changed?towerElement(tw)+' 신화 · '+towerName(tw):'현재 신화 유지 · '+towerName(tw));
+  if(!result){toast('선택한 아군 또는 골드가 달라졌어요.');ui();return}
+  toast(result.changed?towerElement(tw)+' '+RAR[tw.rar].name+' · '+towerName(tw):'현재 '+RAR[tw.rar].name+' 유지 · '+towerName(tw));
   saveGame();ui();
  };
  const cancel=document.createElement('button');
@@ -5674,7 +5682,7 @@ function showMythElementChange(tw){
 }
 $('bRe').onclick=()=>{
  if(!sel)return;
- if(sel.rar===TOP-2)showMythElementChange(sel);
+ if(canElemChange(sel))showMythElementChange(sel);
  else{reroll(S,sel);ui()}
 };
 function doMove(){if(!sel||!pendMove)return;const {c,r}=pendMove;const ok=S.towers.some(t=>t.c===c&&t.r===r)?swapTower(S,sel,c,r):((sel.mv??1)>0&&moveTower(S,sel,c,r)&&(sel.mv=0,true));beep(ok?560:200,0.05);moveArm=false;pendMove=null}
@@ -5938,7 +5946,8 @@ function previewRow(){
 const VER='26.12.25';
 const PATCH=[{v:'26.12.25',d:'2026.12.23',items:[
  '태초가 초월의 약 2배로 강해지고, 태초가 있으면 같은 속성 아군 전체 피해 +20%(발 옆 속성 표시, 태초는 머리 위 왕관).',
- '스킬 쓸 때 화면 가운데 희뿌연 네모가 보이던 문제와 적 부대장 머리 위 글씨를 없앴어요.'
+ '스킬 쓸 때 화면 가운데 희뿌연 네모가 보이던 문제와 적 부대장 머리 위 글씨를 없앴어요.',
+ '헬 밸런스: 초반은 소환 위주로 돈을 줄이고, 40라부터 돈이 늘어 강화·속성 변경에 써요. 개인 미션은 8·13·18라쯤 깰 수 있게. 속성 변경이 전설(60G)·신화(100G)·초월(200G) 모두 돼요.'
 ]},{v:'26.12.24',d:'2026.12.21',items:[
  '왼쪽 위 아군·몹 수 현황(몹 45 노랑·70 빨강 경고). 적 몬스터가 10라마다 새 종류로 바뀌고 점점 강해 보여요. 개인 미션 보스도 단계마다 달라요.',
  '캐릭터 컨셉에 맞춘 공격·필살기 이펙트 추가(등급이 오를수록 화려). 공격 방식·사거리도 컨셉에 맞췄고, 기본 폭발·총알·처치 효과도 새 시안으로 바꿨어요.',
@@ -6089,13 +6098,13 @@ function showOdds(){const m=document.createElement('div');m.id='pn';const b=docu
  const o=odds(S),tot=o.reduce((a,c)=>a+c);
  sec('소환 등급 (지금 기준)',RAR.map((r,i)=>r.name+' '+pc((o[i]||0)/tot)).concat(['일반~영웅은 각 21종, 전설~초월은 각 18종 중 균등 추첨','비용: '+BAL.sc+'G 고정']));
  sec('진화와 합성',['일반 → 희귀 → 영웅, 전설 → 신화 → 초월은 같은 종류와 등급 2마리로 진화해요.','영웅 2마리는 종류와 무관하게 전설 18종 중 하나로 합성돼요. 초월은 종류별로 한 마리만 가질 수 있어요.','태초는 합성으로 못 만들어요. 초월을 3종 모으면 태초 변신권 1장을 받고, 초월 1마리를 같은 속성 태초로 바꿔요. 태초는 초월보다 약 1.2배 강하고 한 마리만 가질 수 있어요.','물·불·풀은 도감 순서로 60% / 30% / 10%, 빛은 80% / 20%예요.']);
- sec('신화 속성 변경',['1회 '+MYTH_ELEMENT_COST+'G. 현재 속성 50%는 몬스터를 그대로 유지해요.','불·풀·물 신화는 다른 기본 속성 각각 20%, 빛 10%.','빛 신화는 불·풀·물 각각 약 16.67%. 다른 속성이 나오면 그 속성의 무작위 신화로 바뀌어요.']);
+ sec('속성 변경(전설·신화·초월)',['1회 전설 60G · 신화 100G · 초월 200G. 현재 속성 50%는 몬스터를 그대로 유지해요.','불·풀·물 신화는 다른 기본 속성 각각 20%, 빛 10%.','빛 신화는 불·풀·물 각각 약 16.67%. 다른 속성이 나오면 그 속성의 무작위 신화로 바뀌어요.']);
  sec('속성 강화 (물 +'+upLvOf(S,'물')+' · 불 +'+upLvOf(S,'불')+' · 풀 +'+upLvOf(S,'풀')+')',['물·불·풀을 따로 강화해요. 실패 없이 누를 때마다 1단계씩 올라요','비용: 물 '+upCost(S,'물')+'G · 불 '+upCost(S,'불')+'G · 풀 '+upCost(S,'풀')+'G (단계마다 +30G)','1단계마다 그 속성 아군 피해 +15%','빛 속성은 세 강화를 모두 더해서 받아요 (지금 +'+upLvOf(S,'빛')+')']);
  sec('수집 미션 (판마다 한 번씩)',['일반~영웅: 물·불·풀 각 3종, 또는 한 속성 전부. 전설~초월: 물·불·풀 각 2종, 한 속성 전부, 또는 빛 2종. 등급마다 하나만 성공하면 나머지는 비활성. 얻은 적만 있어도 인정','보상: '+RAR.slice(0,6).map((r,i)=>r.name+' '+COL_G[i]+'G').join(' · '),'초월 3종을 모으면 태초 변신권 1장']);
  const iw=IRAR.reduce((a,c)=>a+c.w,0);
  sec('적과 보상',['끝자리 4·8·9에는 부대장이 나와요. 부대장이 지나가면 생명 −'+CAPTAIN_LEAK_LIVES+'예요.','10라운드마다 보스: 남은 적은 사라지고 보스만 나와요. 보스가 끝까지 가면 생명 -'+BAL.bl+', 50라운드 마왕이 끝까지 가면 패배','3라운드부터 적의 45%가 특수형: 이속형(3라~, 체력 60%, 속도 1.6배), 재생형(5라~, 초당 4% 회복), 쉴드형(7라~, 체력 50% 보호막, 관통 공격은 보호막에 1.5배), 철갑형(9라~, 방어력)','3라운드부터 일반 라운드에 30% 확률로 황금 적 등장','라운드가 끝나면 '+BAL.waveG+'G + 라운드×2G','라운드 특성 '+(MODS.length-1)+'종 중 무작위 (1~2라운드는 평범)']);
  //장비 삭제
- sec('개인 미션 (미션마다 쿨타임 5분)',MISSIONS.map(M=>M.n+': '+M.a+'라와 '+M.b+'라 보스의 중간 체력 보스 · 잡으면 '+M.g+'G').concat(['웨이브 중에만 부를 수 있어요. 보스가 끝까지 가면 생명 −'+MISSION_LEAK_LIVES+'예요.']));
+ sec('개인 미션 (미션마다 쿨타임 5분)',MISSIONS.map(M=>M.n+': '+M.hw+'라쯤 깰 수 있는 보스 · 잡으면 '+M.g+'G').concat(['웨이브 중에만 부를 수 있어요. 보스가 끝까지 가면 생명 −'+MISSION_LEAK_LIVES+'예요.']));
  sec('난이도',DIFF.map(d=>d.n+': 생명 '+d.lives+', 적 체력 성장 '+((BAL.gr+d.dg-1)*100).toFixed(1)+'%/라운드 · '+d.txt));
  const ok=document.createElement('button');ok.className='b go';ok.textContent='닫기';ok.onclick=()=>m.remove();b.append(ok);m.append(b);document.body.append(m)}
 let resumeData=null,selDif=2;
