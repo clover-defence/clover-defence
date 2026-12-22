@@ -814,7 +814,7 @@ function shotHit(s,sh){
  if(sh.ty_==='myth'){if(e&&!e.dead&&sh.tw)mythHit(s,sh.tw,e,sh.dmg,sh);return}
  if(sh.ty_==='hero'){if(e&&!e.dead){hurt(s,e,sh.dmg,sh.it);s.ev.push({k:'hit',ty:'arrow'})}s.fx.push({k:'spark',x:sh.x,y:sh.y,t:0,c:'hero'});return}
  const T=TYPES.find(t=>t.id===sh.ty_);
- if(T.id==='fire'){const R=CS*T.splash*(1+0.12*sh.rar);s.fx.push({k:'boom',x:sh.x,y:sh.y,r:R,t:0});
+ if(T.id==='fire'){const R=CS*T.splash*(1+0.12*sh.rar),sp_=sh.tw&&FXS[sh.tw.family];s.fx.push({k:'boom',x:sh.x,y:sh.y,r:R,t:0,c:sp_?sp_.c1:'#ff8a20',c2:sp_?(FXC3[fxTier(sh.rar).c3]||sp_.c2):'#ffe060'});if(sp_&&s.fx.length<150)s.fx.push({k:'imp',x:sh.x,y:sh.y,t:0,f:sh.tw.family,r:sh.rar,life:0.35});
   for(const o of s.enemies){if(o.dead)continue;const d=Math.hypot(o.x-sh.x,o.y-sh.y);if(d>R)continue;let dm=o===e?sh.dmg:sh.dmg*0.7;
    hurt(s,o,dm,o===e?sh.it:null,true)}
   s.ev.push({k:'hit',ty:'fire'});return}
@@ -5182,20 +5182,20 @@ function draw(){
  if(sel&&pendMove){const gx=pendMove.c*CS+8,gy=pendMove.r*CS+8;ctx.save();ctx.setLineDash([2,1.5]);ctx.strokeStyle='#9cc4ff';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(sel.x,sel.y);ctx.lineTo(gx,gy);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ffd23f';ctx.strokeRect(gx-7.5,gy-7.5,15,15);const sp=beastSprite(sel)||(sel.m&&MSPR[sel.m]?MSPR[sel.m]:TSPR[TYPES[sel.t].id]).SE[0];ctx.globalAlpha=0.55+0.2*Math.sin(t*8);ctx.translate(gx,gy+5);ctx.scale(ALLY_SCALE,ALLY_SCALE);const sw=sp.dw||16,sh=sp.dh||16;ctx.drawImage(sp,-sw/2,-sh,sw,sh);ctx.restore()}
  const SC={arrow:'#f4e0b0',fire:'#ff8a20',water:'#7ad7ff',wood:'#7ee04a',stone:'#b8ada4',dice:'#ffffff',hero:'#ffe14a'};
  for(const s of S.shots){GTa(s.x,s.y);if(s.tw&&!s.tw.hero&&FXS[s.tw.family]&&fxShot(s))continue;const c=SC[s.ty_]||'#fff';
-  if(s.ty_==='arrow'){const a=Math.atan2(s.ty-s.y,s.tx-s.x);ctx.fillStyle='#c8b088';for(let i=0;i<4;i++)ctx.fillRect(s.x-Math.cos(a)*i*0.75-0.25,s.y-Math.sin(a)*i*0.75-0.25,0.5,0.5);ctx.fillStyle='#fff';ctx.fillRect(s.x-0.4,s.y-0.4,0.8,0.8)}
-  else if(s.ty_==='fire'){ctx.fillStyle='#ff6a20';ctx.fillRect(s.x-1.5,s.y-1.5,3,3);ctx.fillStyle='#ffe060';ctx.fillRect(s.x-0.75,s.y-0.75,1.5,1.5)}
-  else if(s.ty_==='stone'){ctx.fillStyle=OL;ctx.fillRect(s.x-1.6,s.y-1.6,3.2,3.2);ctx.fillStyle=c;ctx.fillRect(s.x-1.25,s.y-1.25,2.5,2.5)}
+  const an_=Math.atan2(s.ty-s.y,s.tx-s.x);if(s.ty_==='arrow'){fxShape('arrow',s.x,s.y,an_,0.27,'#c8b088','#fff')}
+  else if(s.ty_==='fire'){if(!LOWFX){ctx.globalAlpha=0.28;ctx.fillStyle='#ff6a20';ctx.beginPath();ctx.arc(s.x,s.y,2.4,0,7);ctx.fill();ctx.globalAlpha=1}fxShape('orb',s.x,s.y,an_,0.3,'#ff6a20','#ffe060')}
+  else if(s.ty_==='stone'){fxShape('rock',s.x,s.y,an_,0.3,c,'#f4efe8')}
   else if(s.ty_==='dice'){ctx.fillStyle=OL;ctx.fillRect(s.x-1.3,s.y-1.3,2.6,2.6);ctx.fillStyle='#fff';ctx.fillRect(s.x-1,s.y-1,2,2);ctx.fillStyle='#e0304a';ctx.fillRect(s.x-0.25,s.y-0.25,0.5,0.5)}
   else if(s.ty_==='myth'){ctx.fillStyle=OL;ctx.beginPath();ctx.arc(s.x,s.y,1.6,0,7);ctx.fill();ctx.fillStyle=EL_COLOR[towerElement(s.tw)];ctx.beginPath();ctx.arc(s.x,s.y,1.2,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(s.x-0.4,s.y-0.4,0.8,0.8)}
-  else{ctx.fillStyle=c;ctx.fillRect(s.x-1,s.y-1,2,2);ctx.fillStyle='#ffffff';ctx.fillRect(s.x-0.5,s.y-0.5,0.75,0.75)}}
+  else{if(!LOWFX){ctx.globalAlpha=0.28;ctx.fillStyle=c;ctx.beginPath();ctx.arc(s.x,s.y,2.2,0,7);ctx.fill();ctx.globalAlpha=1}fxShape('orb',s.x,s.y,an_,0.26,c,'#ffffff')}}
  for(const z of S.zones||[]){GTa(z.x,z.y);ctx.globalAlpha=0.3*Math.min(1,z.t);ctx.fillStyle=z.c==='poison'?'#7ee04a':'#ff6a20';ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,7);ctx.fill();ctx.globalAlpha=0.6*Math.min(1,z.t);ctx.lineWidth=0.5;ctx.strokeStyle=z.c==='poison'?'#c8ff9a':'#ffd060';ctx.stroke();ctx.globalAlpha=1}
  for(const f of S.fx){GTa(f.x??f.x1??W/2,f.y??f.y1??H/2);if(f.k==='imp'){fxHit(f);continue}if(f.k==='ult'){fxUlt(f);continue}
   if(f.k==='star'){ctx.globalAlpha=Math.max(0,1-f.t/0.4);ctx.fillStyle='#ffe98a';const yy=f.y-12*(1-Math.min(1,f.t/0.15));ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?1:2.4;ctx.lineTo(f.x+Math.cos(a)*r,yy+Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.globalAlpha=1}
   if(f.k==='bolt'){ctx.strokeStyle=f.t<0.08?'#ffffff':f.c;ctx.globalAlpha=Math.max(0,1-f.t/0.2);ctx.lineWidth=0.75;ctx.beginPath();ctx.moveTo(f.x1,f.y1);const n=5;for(let i=1;i<n;i++){ctx.lineTo(f.x1+(f.x2-f.x1)*i/n+(Math.random()-.5)*5,f.y1+(f.y2-f.y1)*i/n+(Math.random()-.5)*5)}ctx.lineTo(f.x2,f.y2);ctx.stroke();ctx.globalAlpha=1}
-  if(f.k==='boom'){const r=f.r*Math.min(1,f.t/0.12);ctx.globalAlpha=Math.max(0,1-f.t/0.4);ctx.fillStyle='#ff6a20';ctx.beginPath();ctx.arc(f.x,f.y,r,0,7);ctx.fill();ctx.fillStyle='#ffe060';ctx.beginPath();ctx.arc(f.x,f.y,r*0.6,0,7);ctx.fill();ctx.globalAlpha=1}
-  if(f.k==='spark'){ctx.fillStyle=SC[f.c]||'#fff';const r=f.t*22;for(let k=0;k<6;k++){const a=k*1.05;ctx.fillRect(f.x+Math.cos(a)*r-0.4,f.y+Math.sin(a)*r-0.4,0.8,0.8)}}
+  if(f.k==='boom'){const k=Math.min(1,f.t/0.4),e=1-(1-k)*(1-k),r=f.r*(0.35+0.65*e),a=Math.max(0,1-k),c1=f.c||'#ff8a20',c2=f.c2||'#ffe060';ctx.globalAlpha=a*0.22;ctx.fillStyle=c1;ctx.beginPath();ctx.arc(f.x,f.y,r,0,7);ctx.fill();ctx.globalAlpha=a*0.9;ctx.strokeStyle=c1;ctx.lineWidth=1.4*a+0.2;ctx.beginPath();ctx.arc(f.x,f.y,r,0,7);ctx.stroke();ctx.strokeStyle=c2;ctx.lineWidth=0.6;ctx.beginPath();ctx.arc(f.x,f.y,r*0.62,0,7);ctx.stroke();if(!LOWFX){ctx.fillStyle=c2;for(let i=0;i<8;i++){const an=i*0.785+0.3,rr=r*(0.5+0.45*e);ctx.beginPath();ctx.arc(f.x+Math.cos(an)*rr,f.y+Math.sin(an)*rr-k*3,0.7*a+0.15,0,7);ctx.fill()}}ctx.globalAlpha=1}
+  if(f.k==='spark'){ctx.fillStyle=SC[f.c]||'#fff';const r=1+f.t*20;ctx.globalAlpha=Math.max(0,1-f.t/0.3);for(let k=0;k<6;k++){const a=k*1.05;ctx.beginPath();ctx.arc(f.x+Math.cos(a)*r,f.y+Math.sin(a)*r,0.55,0,7);ctx.fill()}ctx.globalAlpha=1}
   if(f.k==='flash'){ctx.globalAlpha=Math.max(0,0.5-f.t*1.3);ctx.fillStyle=f.c;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
-  if(f.k==='poof'){ctx.fillStyle=f.c;const r=2+f.t*25;ctx.globalAlpha=Math.max(0,1-f.t/0.4);for(let k=0;k<8;k++){const a=k*0.785;ctx.fillRect(f.x+Math.cos(a)*r*.7-0.75,f.y+Math.sin(a)*r*.7-0.75,1.5,1.5)}ctx.globalAlpha=1}}
+  if(f.k==='poof'){ctx.fillStyle=f.c;ctx.strokeStyle=f.c;const r=2+f.t*25,a=Math.max(0,1-f.t/0.4);ctx.globalAlpha=a*0.7;ctx.lineWidth=0.5;ctx.beginPath();ctx.arc(f.x,f.y,r*0.8,0,7);ctx.stroke();ctx.globalAlpha=a;for(let k=0;k<8;k++){const q=k*0.785;ctx.beginPath();ctx.arc(f.x+Math.cos(q)*r*.7,f.y+Math.sin(q)*r*.7-f.t*4,1.1*a+0.2,0,7);ctx.fill()}ctx.globalAlpha=1}}
  ctx.font='7px Galmuri9, Galmuri11, monospace';ctx.textAlign='center';
  for(const tx of S.texts){const y=tx.y-(1.2-tx.life)*10;const pp=PJ(tx.x,y,18);ST();ctx.translate(pp[0],pp[1]);ctx.scale(pp[2],pp[2]);ctx.fillStyle=OL;ctx.fillText(tx.t,0.6,0.6);ctx.fillStyle=tx.c;ctx.fillText(tx.t,0,0)}
  ST();ctx.scale(QS,QS);
@@ -5560,7 +5560,7 @@ function previewRow(){
 const VER='26.12.24';
 const PATCH=[{v:'26.12.24',d:'2026.12.21',items:[
  '왼쪽 위 아군·몹 수 현황(몹 45 노랑·70 빨강 경고). 적 몬스터가 10라마다 새 종류로 바뀌고 점점 강해 보여요. 개인 미션 보스도 단계마다 달라요.',
- '캐릭터 컨셉에 맞춘 공격·필살기 이펙트 추가(등급이 오를수록 화려). 공격 방식·사거리도 컨셉에 맞췄어요.',
+ '캐릭터 컨셉에 맞춘 공격·필살기 이펙트 추가(등급이 오를수록 화려). 공격 방식·사거리도 컨셉에 맞췄고, 옛 네모 총알·주황 폭발도 새 효과로 바꿨어요.',
  '수집 미션 개편(등급마다 하나만 성공, 보상↑), 태초 변신권은 초월 3종 모으면. 신화는 100G로 속성 변경 도전.',
  '속성은 4판씩 바뀌고 45~48라는 혼합이에요. 개인 미션 보스를 놓치면 생명 −5, 부대장은 −3이에요.',
  '수입↑·10라 보스↓·고수/헬 후반↑. 몹이 남으면 다음 라운드 대기(무한은 70마리 쌓이면 패배), 자동합성은 못 깬 수집 종류 1마리 남겨요.'
