@@ -6039,32 +6039,33 @@ function showMissions(){document.getElementById('pn')?.remove();const m=document
 $('bMerge').onclick=()=>{if(!sel)return;if(sel.rar===TOP-1){const n=primalize(S,sel);if(n)sel=n;ui();return}const p=pairOf(S,sel);if(p)sel=merge(S,p,sel);ui()};
 // 속성 변경 창: 결과를 창 안에 보여주고, 닫지 않고 이어서 시도
 function showMythElementChange(tw){
- if(!canChangeMythElement(S,tw))return;
- const state=S,originalFamily=tw.family,element=towerElement(tw);
- const panel=document.createElement('div');panel.id='pn';
- const box=document.createElement('div');box.className='pnc';
- const title=document.createElement('h2');title.textContent=RAR[tw.rar].name+' 속성 변경';
- const description=document.createElement('p');
- description.textContent=towerName(tw)+' · '+element+' '+RAR[tw.rar].name;
- const list=document.createElement('ul');
- for(const [outcome,chance] of mythElementOdds(element)){
-  const item=document.createElement('li');
-  const percent=Number.isInteger(chance)?chance+'%':'약 '+chance.toFixed(2)+'%';
-  item.textContent=outcome+' '+percent+' · '+(outcome===element?'현재 몬스터 유지':'무작위 '+RAR[tw.rar].name);
-  list.append(item);
- }
- const confirm=document.createElement('button');
- confirm.className='b go';confirm.textContent=elemCost(tw)+'G로 변경 시도';
- confirm.onclick=()=>{
-  const result=S===state&&tw.family===originalFamily?changeMythElement(S,tw):null;
-  panel.remove();
-  if(!result){toast('선택한 아군 또는 골드가 달라졌어요.');ui();return}
-  toast(result.changed?towerElement(tw)+' '+RAR[tw.rar].name+' · '+towerName(tw):'현재 '+RAR[tw.rar].name+' 유지 · '+towerName(tw));
-  saveGame();ui();
- };
- const cancel=document.createElement('button');
- cancel.className='b go';cancel.textContent='취소';cancel.onclick=()=>panel.remove();
- box.append(title,description,list,confirm,cancel);panel.append(box);document.body.append(panel);
+ if(!canElemChange(tw))return;
+ document.getElementById('pn')?.remove();
+ const state=S,mk=(t,c)=>{const x=document.createElement(t);if(c)x.className=c;return x};
+ const elB=el=>'<b style="color:'+({물:'#2f7fd8',불:'#e0502a',풀:'#3f9a1f',빛:'#c49a10'}[el]||'inherit')+'">'+el+'</b>';
+ const panel=mk('div');panel.id='pn';const box=mk('div','pnc');
+ const title=mk('h2'),now=mk('p'),res=mk('p'),list=mk('ul'),gold=mk('p'),go=mk('button','b go'),close=mk('button','b go');
+ res.id='elRes';res.style.cssText='min-height:3em;font-weight:bold';close.textContent='닫기';
+ let tries=0,spent=0,lock=0,last='';
+ const alive=()=>S===state&&S.towers.includes(tw)&&canElemChange(tw);
+ const refresh=()=>{ // 창을 연 동안에도 골드·버튼 상태를 맞춤
+  if(!panel.isConnected){clearInterval(iv);return}
+  const ok=alive(),cost=elemCost(tw),k=[ok,S.gold,cost,tries,lock>performance.now()].join();if(k===last)return;last=k;
+  gold.textContent='보유 골드 '+S.gold+'G'+(tries?' · '+tries+'번 시도, '+spent+'G 사용':'');
+  go.disabled=!ok||S.gold<cost||lock>performance.now();
+  go.textContent=!ok?'변경할 수 없어요':S.gold<cost?cost+'G 필요 (골드 부족)':cost+'G로 '+(tries?'다시 시도':'변경 시도')};
+ const paint=()=>{const el=towerElement(tw);title.textContent=RAR[tw.rar].name+' 속성 변경';
+  now.innerHTML='현재 '+elB(el)+' · '+towerName(tw);list.replaceChildren();
+  for(const [out,ch] of mythElementOdds(el)){const li=mk('li');li.innerHTML=elB(out)+' '+(Number.isInteger(ch)?ch+'%':'약 '+ch.toFixed(2)+'%')+' · '+(out===el?'그대로':'무작위 '+RAR[tw.rar].name);list.append(li)}
+  last='';refresh()};
+ go.onclick=()=>{if(go.disabled||!alive())return;const from=towerElement(tw),cost=elemCost(tw),r=changeMythElement(S,tw);
+  if(!r){res.textContent='바꿀 수 있는 종류가 없거나 골드가 모자라요. 골드는 쓰지 않았어요.';refresh();return}
+  tries++;spent+=cost;lock=performance.now()+350; // 연달아 눌려 골드가 새는 것 방지
+  res.innerHTML=r.changed?'결과: '+elB(from)+' → '+elB(towerElement(tw))+' · '+towerName(tw)+'(으)로 바뀌었어요!':'결과: '+elB(from)+' 그대로예요.';
+  saveGame();ui();paint();setTimeout(refresh,370)};
+ close.onclick=()=>{panel.remove();ui()};
+ box.append(title,now,res,list,gold,go,close);panel.append(box);document.body.append(panel);
+ const iv=setInterval(refresh,250);paint();
 }
 $('bRe').onclick=()=>{
  if(!sel)return;
