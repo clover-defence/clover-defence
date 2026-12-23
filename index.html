@@ -843,7 +843,7 @@ const rnd=()=>RNG(),ri=n=>Math.floor(rnd()*n),pick=a=>a[ri(a.length)];
 
 const DRG={fire:{name:'불의 용',col:'#ff6a3d',buf:'모든 타워 공격력 +6%',soul:'공격에 화상'},earth:{name:'대지의 용',col:'#c89a5a',buf:'보스·쉴드형에게 주는 피해 +8%',soul:'보스 방어력 50% 감소'},wind:{name:'바람의 용',col:'#9af0e0',buf:'모든 타워 공격속도 +6%',soul:'사거리 +1칸'},tech:{name:'마공학 용',col:'#4fd0ff',buf:'치명타 확률 +5%, 치명타 피해 +10%',soul:'필살기 쿨타임 -15%'},water:{name:'물의 용',col:'#4a8cff',buf:'적 이동속도 -5%, 재생형 회복량 -25%',soul:'공격에 짧은 둔화'},elder:{name:'장로용',col:'#b070ff',buf:'2분 동안 체력 15% 이하 적 즉시 처형',soul:''}};
 const DEL=['fire','earth','wind','tech','water'];
-const DIFF=[{n:'초보',fm:1.0,hm:0.8,dg:-0.010,lives:30,txt:'클리어율 약 50%'},{n:'중수',fm:1.3,hm:1.0,dg:-0.008,lives:20,txt:'클리어율 약 25%'},{n:'고수',fm:1.25,hm:1.0,dg:0.084,lives:15,bl:10,txt:'클리어율 약 12.5%'},{n:'헬',fm:1.1,hm:1.0,dg:-0.106,lives:10,bl:10,txt:'클리어율 약 5%'}];
+const DIFF=[{n:'초보',fm:1.0,hm:0.8,dg:-0.010,lives:30,txt:'클리어율 약 50%'},{n:'중수',fm:1.3,hm:1.0,dg:-0.008,lives:20,txt:'클리어율 약 25%'},{n:'고수',fm:1.25,hm:1.0,dg:0.084,lives:15,bl:10,txt:'클리어율 약 12.5%'},{n:'헬',fm:4,fmE:1.1,hm:1.0,dg:-0.106,lives:10,bl:10,txt:'클리어율 약 5%'}];
 function dSt(s){return s.drg||(s.drg={n:0,k:{fire:0,earth:0,wind:0,tech:0,water:0},soul:null,cd:BAL.dcd,elderT:0,alive:false})}
 function canDragon(s){const d=dSt(s);return d.cd<=0&&s.phase==='wave'&&!s.bossR&&!d.alive}
 // 헬 전용 라운드별 적 체력 배수(0·10·20·30·40·50라 기준점, 사이는 부드럽게 이어짐): 돈 배수에 맞춰 조절
@@ -864,8 +864,8 @@ const CAPTAIN_LEAK_LIVES=3;
 // 개인 미션 보스는 hw라 보스 수준 체력(hpm 배)이에요.
 const MISSIONS=[{n:'미션 1',a:10,b:20,hw:8,hpm:1.2,g:80},{n:'미션 2',a:20,b:30,hw:13,hpm:3,g:160},{n:'미션 3',a:30,b:40,hw:18,hpm:4.5,g:260}];
 // 헬 일반 몹만의 체력 배수(0·10·20·30·40·50라, 사이는 비례). 보스는 그대로 두고 몹이 너무 빨리 죽지 않게 함
-let HELL_MOB=[1,6,7.5,5,3.5,3];function hellMob(s,w){if(s.dif!==3||w%10===0)return 1;const x=Math.min(50,w)/10,i=Math.min(4,Math.floor(x)),f=x-i;return HELL_MOB[i]*(1-f)+HELL_MOB[i+1]*f}
-let HELL_BME=[0.7,1.2,1.3,1.2]; // 헬 전용 10·20·30·40라 보스 배수(없으면 공통 BAL.bmE)
+let HELL_MOB=[1,2,2.5,2,1.6,1.4];function hellMob(s,w){if(s.dif!==3||w%10===0)return 1;const x=Math.min(50,w)/10,i=Math.min(4,Math.floor(x)),f=x-i;return HELL_MOB[i]*(1-f)+HELL_MOB[i+1]*f}
+let HELL_BME=[0.7,1.2,1.5,2]; // 헬 전용 10·20·30·40라 보스 배수(없으면 공통 BAL.bmE)
 function bossHp(s,w){const E=s.dif===3&&HELL_BME?HELL_BME:BAL.bmE;return BAL.hp0*(s.hm||1)*waveGrowth(s,w)*BAL.bm*(E[Math.floor(w/10)-1]||1)}
 function mSt(s){if(!s.ms)s.ms={cd:[0,0,0]};return s.ms}
 // 미션 자동 도전(미션별 켜기). 설정이라 판이 바뀌어도 유지
@@ -1036,7 +1036,7 @@ function startWave(s){
   case'ghost':base.evade=0.3;break;
   case'giant':base.hp*=1.8;base.spd*=0.85;base.life=2;break}
  const q=[];
- if(boss){q.push({...base,hp:hp*(w>=MAXW?BAL.bmf*(DIFF[s.dif].fm||1):BAL.bm*(((s.dif===3&&HELL_BME)||BAL.bmE)[Math.floor(w/10)-1]||1)),spd:22,boss:true,bw:w,life:(DIFF[s.dif]&&DIFF[s.dif].bl)||BAL.bl,gold:90,kind:'boss',pal:B.pal,big:B.big,enrage:B.enrage,summon:B.summon,shield:B.shield,abT:3,armor:w*0.3});n=0}
+ if(boss){q.push({...base,hp:hp*(w>=MAXW?BAL.bmf*((w>MAXW&&DIFF[s.dif].fmE)||DIFF[s.dif].fm||1):BAL.bm*(((s.dif===3&&HELL_BME)||BAL.bmE)[Math.floor(w/10)-1]||1)),spd:22,boss:true,bw:w,life:(DIFF[s.dif]&&DIFF[s.dif].bl)||BAL.bl,gold:90,kind:'boss',pal:B.pal,big:B.big,enrage:B.enrage,summon:B.summon,shield:B.shield,abT:3,armor:w*0.3});n=0}
  const VT=[['fast',3,12],['regen',5,11],['shield',7,12],['armor',9,10]];
  for(let i=0;i<n;i++){const o={...base,vt:'basic'};if(w>=3&&rnd()<0.45){const ok=VT.filter(v=>w>=v[1]);let x=rnd()*ok.reduce((a,v)=>a+v[2],0);for(const v of ok){x-=v[2];if(x<0){o.vt=v[0];break}}}
   if(o.vt==='fast'){o.spd*=1.6;o.hp*=0.6}else if(o.vt==='regen'){o.regen=Math.max(o.regen||0,o.hp*0.04)}else if(o.vt==='shield'){o.sh=o.hp*0.5}else if(o.vt==='armor'){o.armor=(o.armor||0)+2+w*0.6;o.hp*=0.9}
