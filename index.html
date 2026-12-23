@@ -1,3 +1,5 @@
+3
+3
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -765,9 +767,11 @@ function mythHit(s,tw,e,dmg,sh){const M=MY[tw.m],mag=!M.phys,st=sh.it,live=()=>s
  case'morgul':hurt(s,e,dmg,st,mag);if(!e.dead){e.dotD=Math.max(e.dotT>0?e.dotD:0,dmg*0.6*elementRate(attackEl,e));e.dotT=3;e.shredT=3}break;
  case'lulu':hurt(s,e,dmg,st,mag);if(!e.dead){e.curseT=4;e.curseA=Math.max(e.curseT>0&&e.curseA||0,0.3)}break}
  s.ev.push({k:'hit',ty:M.base});s.fx.push(FXS[tw.family]&&s.fx.length<150?{k:'imp',x:e.x,y:e.y,t:0,f:tw.family,r:tw.rar,life:0.35}:{k:'spark',x:e.x,y:e.y,t:0,c:M.base})}
-// 필살기 대상: 공격 사거리 안에 적이 있을 때만. 보스 → 개인 미션 몹 → 일반 몹 순으로 노림
+// 때리는 순서(평타·필살기 공통): 보스 → 개인 미션 보스 → 부대장 → 일반 몹. 같은 순위면 가장 멀리 간 적
+function foeRank(e){return e.mission?2:e.boss?3:e.captain?1:0}
+// 필살기 대상: 공격 사거리 안에 적이 있을 때만
 function skillTargets(s,tw){const area=attackOval(tw,tStats(s,tw).range),inr=s.enemies.filter(e=>!e.dead&&inOval(e,area));if(!inr.length)return null;
- const boss=inr.filter(e=>e.boss&&!e.mission),mis=inr.filter(e=>e.mission);return{inr,grp:boss.length?boss:mis.length?mis:inr}}
+ const top=Math.max(...inr.map(foeRank));return{inr,grp:top?inr.filter(e=>foeRank(e)===top):inr}}
 function castMyth(s,tw){const M=MY[tw.m],mag=!M.phys,st=tStats(s,tw),P=st.dmg*(tw.rar>=5?2.5:1),R=st.range;let live=s.enemies.filter(e=>!e.dead);if(!live.length)return false;
  const SG=skillTargets(s,tw);if(!SG)return false;const grp=SG.grp;
  const attackEl=towerElement(tw),hurt=elementalHit(attackEl);
@@ -1710,8 +1714,8 @@ function update(s,dt){
   s.gearT=(s.gearT||0)-dt;if(s.gearT<=0){s.gearT=1;autoGear(s)}
   for(const z of s.zones){z.t-=dt;for(const e of s.enemies)if(!e.dead&&inR(e,z.x,z.y,z.r)){hurt(s,e,z.dps*dt,null,true,elementRate(z.element,e));if(z.c==='poison')e.shredT=Math.max(e.shredT||0,0.5)}}s.zones=s.zones.filter(z=>z.t>0);
   for(const tw of s.towers){if(tw.rar>=3&&!tw.hero){tw.skCd=(tw.skCd??3)-dt;if(tw.skCd<=0&&s.enemies.length&&!(tw.m?castMyth:castUnique)(s,tw))tw.skCd=0.15}tw.cd-=dt;if(tw.cd>0)continue;const st=tStats(s,tw);
-   const area=attackOval(tw,st.range);let tgt=null,bd=-1;
-   for(const e of s.enemies){if(!e.dead&&e.d>bd&&inOval(e,area)){bd=e.d;tgt=e}}
+   const area=attackOval(tw,st.range);let tgt=null,bd=-1,br=-1;
+   for(const e of s.enemies){if(e.dead)continue;const rk=foeRank(e);if((rk>br||rk===br&&e.d>bd)&&inOval(e,area)){br=rk;bd=e.d;tgt=e}}
    if(tgt){towerFire(s,tw,st,tgt);tw.cd=1/st.rate;if(tw.reload){tw.cd+=tw.reload;tw.reload=0}tw.shot=s.t;tw.ax=tgt.x-tw.x;tw.ay=tgt.y-tw.y;if(st.it.echo&&tw.t===3&&!tw.hero&&rnd()<st.it.echo/100)towerFire(s,tw,st,tgt);tw.dir=((Math.round(Math.atan2(tw.ay,tw.ax)/(Math.PI/4))%8)+8)%8}else tw.cd=0.05}
   for(const sh of s.shots){if(sh.tgt&&!sh.tgt.dead){sh.tx=sh.tgt.x;sh.ty=sh.tgt.y}
    const dx=sh.tx-sh.x,dy=sh.ty-sh.y,d=Math.hypot(dx,dy),st=sh.sp*dt;
@@ -6334,7 +6338,7 @@ const VER='26.12.25';
 const PATCH=[{v:'26.12.25',d:'2026.12.23',items:[
  '태초: 초월의 약 2배로 강해지고 속성이 랜덤이에요. 같은 속성 아군 피해 +20%, 초월 1마리당 +3%, 태초와 같은 속성 신화 1마리당 +2%.',
  '수집 미션이 등급마다 하나로 간단해졌고, 현황에 태초 변신권 미션이 보여요. 스킵하면 개인 미션 대기시간도 줄어요.',
- '헬: 몹 처치 돈(2~6G)과 미션 보상(개인 100~300G, 수집 100~600G)이 고정으로 바뀌고, 몹이 쉽게 안 죽게 훨씬 단단해졌어요(20판에 1판 목표).',
+ '헬: 몹 처치 돈(2~6G)과 미션 보상(개인 100~300G, 수집 100~600G)이 고정으로 바뀌고, 적이 단단해졌어요(20판에 1판 목표). 아군은 보스, 개인 미션, 부대장, 일반 몹 순으로 때려요.',
  '속성 변경이 전설·신화·초월 모두 되고, 결과를 보면서 한 창에서 이어서 시도할 수 있어요. 빛 속성은 물·불·풀 강화 합계의 3분의 1만큼 강해져요.',
  '화면이 이끼 돌 신전 모습으로 바뀌었어요. 아군을 누르면 등급과 속성이 색으로 구분되고, 무한 모드는 무너진 용암 폐허에서 싸워요.'
 ]},{v:'26.12.24',d:'2026.12.21',items:[
