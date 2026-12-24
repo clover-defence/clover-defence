@@ -772,8 +772,8 @@ function castMyth(s,tw){const M=MY[tw.m],mag=!M.phys,st=tStats(s,tw),P=st.dmg*(t
  const area=attackOval(tw,R*1.3),inr=live.filter(e=>inOval(e,area));const far=grp.reduce((a,e)=>e.d>a.d?e:a);
  switch(M.id){
  case'viper':{const e=grp.reduce((a,e)=>e.hp>a.hp?e:a);s.fx.push({k:'bolt',x1:tw.x,y1:tw.y-4,x2:e.x,y2:e.y,t:0,c:'#ffffff'});hurt(s,e,P*25*(e.boss?2:1),null,mag)}break;
- case'nocturn':for(const e of [...grp,...live.filter(e=>!grp.includes(e))].sort((a,b)=>grp.includes(b)-grp.includes(a)||a.hp-b.hp).slice(0,6).sort((a,b)=>a.hp-b.hp).slice(0,6)){hurt(s,e,P*6,null,mag);if(!e.dead&&!e.boss&&e.hp<e.maxhp*0.25)kill(s,e);s.fx.push({k:'spark',x:e.x,y:e.y,t:0,c:'wood'})}break;
- case'kairen':for(const e of live)if(inOval(e,attackOval(tw,R*1.5)))hurt(s,e,P*10,null,mag);s.fx.push({k:'boom',x:tw.x,y:tw.y,r:R*1.5,t:0,c:'#bfe6ff'});break;
+ case'nocturn':for(const [e,k] of [...grp,...live.filter(e=>!grp.includes(e))].sort((a,b)=>grp.includes(b)-grp.includes(a)||a.hp-b.hp).slice(0,6).map((e,i)=>[e,i&&s.dif===3?0.3:1])){hurt(s,e,P*6*k,null,mag);if(!e.dead&&!e.boss&&e.hp<e.maxhp*0.25)kill(s,e);s.fx.push({k:'spark',x:e.x,y:e.y,t:0,c:'wood'})}break;
+ case'kairen':for(const e of live)if(inOval(e,attackOval(tw,R*1.5)))hurt(s,e,P*10*(e===far||s.dif!==3?1:0.3),null,mag);s.fx.push({k:'boom',x:tw.x,y:tw.y,r:R*1.5,t:0,c:'#bfe6ff'});break;
  case'ragna':for(const e of inr){hurt(s,e,P*8,null,mag);if(!e.dead&&!e.boss)e.d=Math.max(0,e.d-20)}s.fx.push({k:'flash',c:'#e8e8f0',t:0});break;
  case'rex':if(!inr.length)return false;for(let i=0;i<12;i++){const e=pick(inr);if(!e.dead){s.fx.push({k:'bolt',x1:tw.x,y1:tw.y-4,x2:e.x,y2:e.y,t:0,c:'#ffd080'});hurt(s,e,P*3,null,mag)}}break;
  case'ignis':{const x=far.x,y=far.y;for(const e of live)if(inR(e,x,y,CS*2.2)){hurt(s,e,P*12,null,mag);if(!e.dead){e.burnT=4;e.burnD=Math.max(e.burnD||0,P*elementRate(attackEl,e))}}s.fx.push({k:'boom',x,y,r:CS*2.2,t:0},{k:'flash',c:'#ff8a20',t:0})}break;
@@ -837,7 +837,7 @@ const rnd=()=>RNG(),ri=n=>Math.floor(rnd()*n),pick=a=>a[ri(a.length)];
 
 const DRG={fire:{name:'불의 용',col:'#ff6a3d',buf:'모든 타워 공격력 +6%',soul:'공격에 화상'},earth:{name:'대지의 용',col:'#c89a5a',buf:'보스·쉴드형에게 주는 피해 +8%',soul:'보스 방어력 50% 감소'},wind:{name:'바람의 용',col:'#9af0e0',buf:'모든 타워 공격속도 +6%',soul:'사거리 +1칸'},tech:{name:'마공학 용',col:'#4fd0ff',buf:'치명타 확률 +5%, 치명타 피해 +10%',soul:'필살기 쿨타임 -15%'},water:{name:'물의 용',col:'#4a8cff',buf:'적 이동속도 -5%, 재생형 회복량 -25%',soul:'공격에 짧은 둔화'},elder:{name:'장로용',col:'#b070ff',buf:'2분 동안 체력 15% 이하 적 즉시 처형',soul:''}};
 const DEL=['fire','earth','wind','tech','water'];
-const DIFF=[{n:'초보',fm:1.0,hm:0.8,dg:-0.010,lives:30,txt:'클리어율 약 50%'},{n:'중수',fm:1.3,hm:1.0,dg:-0.008,lives:20,txt:'클리어율 약 25%'},{n:'고수',fm:1.25,hm:1.0,dg:0.084,lives:15,bl:10,txt:'클리어율 약 12.5%'},{n:'헬',fm:2.1,fmE:1.1,hm:1.0,dg:-0.106,lives:10,bl:10,txt:'클리어율 약 2.5%'}];
+const DIFF=[{n:'초보',fm:1.0,hm:0.8,dg:-0.010,lives:30,txt:'클리어율 약 50%'},{n:'중수',fm:1.3,hm:1.0,dg:-0.008,lives:20,txt:'클리어율 약 25%'},{n:'고수',fm:1.25,hm:1.0,dg:0.084,lives:15,bl:10,txt:'클리어율 약 12.5%'},{n:'헬',fm:1.45,fmE:0.4,hm:1.0,dg:-0.106,lives:10,bl:10,txt:'클리어율 약 2.5%'}];
 function dSt(s){return s.drg||(s.drg={n:0,k:{fire:0,earth:0,wind:0,tech:0,water:0},soul:null,cd:BAL.dcd,elderT:0,alive:false})}
 function canDragon(s){const d=dSt(s);return d.cd<=0&&s.phase==='wave'&&!s.bossR&&!d.alive}
 // 헬 전용 라운드별 적 체력 배수(0·10·20·30·40·50라 기준점, 사이는 부드럽게 이어짐): 돈 배수에 맞춰 조절
@@ -858,14 +858,14 @@ const CAPTAIN_LEAK_LIVES=3;
 // 개인 미션 보스는 hw라 보스 수준 체력(hpm 배)이에요.
 const MISSIONS=[{n:'미션 1',a:10,b:20,hw:8,hpm:1.2,g:80},{n:'미션 2',a:20,b:30,hw:13,hpm:3,g:160},{n:'미션 3',a:30,b:40,hw:18,hpm:4.5,g:260}];
 // 헬 일반 몹만의 체력 배수(0·10·20·30·40·50라, 사이는 비례). 보스는 그대로 두고 몹이 너무 빨리 죽지 않게 함
-// 헬 일반 라운드 체력 배수(라운드마다 하나씩, 10의 배수는 보스라 안 씀): 몹이 길 끝 가까이 와서야 잡히도록 맞춤. 50라 넘으면 1.4
-const HELL_MOB=[1.45,2.32,2.7,2.8,4.8,5.4,6.2,5.5,5.4,1,
- 6.7,6.7,6.4,5.2,6.1,5.5,5.4,4.4,3.9,1,
- 5,5,5.7,5,5.5,6,8.5,11,15,1,
- 15,13.5,9.9,7.9,8.2,6.8,6.8,4.8,4.5,1,
- 4,3.3,3,2.3,2.55,2.3,2.15,1.37,1.65];
-function hellMob(s,w){return s.dif!==3||w%10===0?1:w>50?1.4:HELL_MOB[w-1]}
-let HELL_BME=[0.85,0.78,6.5,1.8]; // 헬 전용 10·20·30·40라 보스 배수(없으면 공통 BAL.bmE)
+// 헬 일반 라운드 체력 배수(라운드마다 하나씩, 10의 배수는 보스라 안 씀): 몹이 길 끝 가까이 와서야 잡히도록 맞춤. 50라 넘으면 0.5
+const HELL_MOB=[1.4,2.14,2.5,2.52,4.7,4.7,5.5,4.6,4.4,1,
+ 5.4,4.9,4.2,3.5,3.9,3.85,3.4,3.1,2.35,1,
+ 3.25,3.65,3.7,3.75,4.5,5.4,7.8,9,10,1,
+ 8.2,6.7,4.7,4.15,4.1,3.5,3.05,2.4,2.4,1,
+ 2.15,1.76,1.55,1.3,1.4,1.23,1.15,0.7,0.85];
+function hellMob(s,w){return s.dif!==3||w%10===0?1:w>50?0.5:HELL_MOB[w-1]}
+let HELL_BME=[0.68,0.52,3.1,0.95]; // 헬 전용 10·20·30·40라 보스 배수(없으면 공통 BAL.bmE)
 function bossHp(s,w){const E=s.dif===3&&HELL_BME?HELL_BME:BAL.bmE;return BAL.hp0*(s.hm||1)*waveGrowth(s,w)*BAL.bm*(E[Math.floor(w/10)-1]||1)}
 function mSt(s){if(!s.ms)s.ms={cd:[0,0,0]};return s.ms}
 // 미션 자동 도전(미션별 켜기). 설정이라 판이 바뀌어도 유지
@@ -873,7 +873,7 @@ function autoMission(s){for(let i=0;i<3;i++)if(s.msAuto[i]&&canMission(s,i))star
 function missionAlive(s,i){return s.enemies.some(e=>e.mission===i+1&&!e.dead)}
 function canMission(s,i){return mSt(s).cd[i]<=0&&s.phase==='wave'&&!missionAlive(s,i)}
 // 헬 개인 미션 보스 체력(고정값): 라운드 체력 배수(HP_K)를 바꿔도 미션이 같이 쉬워지지 않게 따로 둠
-const HELL_MS_HP=[6000,22000,40000];
+const HELL_MS_HP=[4500,10000,16500];
 function startMission(s,i){if(!canMission(s,i))return false;const M=MISSIONS[i],B=BOSSES[M.a]||{},w=(M.a+M.b)/2;
  const hp=s.dif===3?HELL_MS_HP[i]:BAL.hp0*(s.hm||1)*waveGrowth(s,M.hw)*BAL.bm*M.hpm; // 개인 미션: hw라쯤 깰 수 있는 체력
  s.enemies.push(makeEnemy(s,{hp,spd:22,gold:M.g,life:MISSION_LEAK_LIVES,kind:'boss',boss:true,mission:i+1,pal:B.pal,big:B.big,shield:B.shield,abT:3,armor:w*0.3}));
@@ -883,7 +883,7 @@ function newGame(dif=2){return{dif,gr:BAL.gr+DIFF[dif].dg,hm:DIFF[dif].hm||1,end
 function odds(s){return s.dif===3?[100,0,0,0,0,0]:[79.89,16,3.5,0.5,0.1,0.01]} // 헬 소환은 일반만. 희귀부터는 진화·합성으로
 function sumCost(s){return s.dif===3?HELL_SUM:BAL.sc}
 // 속성별 강화: 물·불·풀 각각 확률 없이 1단계씩. 빛은 세 강화 단계 합계의 3분의 1을 받음
-// 초월은 자기 속성 강화는 그대로, 다른 속성 강화는 절반을 더 받음(빛 초월은 물·불·풀이 모두 다른 속성이라 합계의 절반)
+// 초월: 태초가 있으면 태초와 같은 속성 강화는 1단계 15%, 나머지는 7.5%(태초가 빛이면 모두 15%). 태초가 없으면 다른 등급처럼 자기 속성만(빛은 합계의 3분의 1)
 const UP_EL=['물','불','풀'];
 function upLvOf(s,el,rar){const u=s.upEl||{};if(rar===TOP-1){const all=(u.물||0)+(u.불||0)+(u.풀||0),own=u[el]||0;return own+(all-own)/2}return el==='빛'?((u.물||0)+(u.불||0)+(u.풀||0))/3:(u[el]||0)}
 function upMul(s,el,rar){return 1+0.15*upLvOf(s,el,rar)}
@@ -1014,11 +1014,16 @@ function castSkill(s){const h=s.hero;if(!h||h.skCd>0||s.phase!=='wave')return fa
  else if(H.id==='chrono'){s.stopT=4;s.fx.push({k:'flash',c:'#c8a0ff',t:0})}
  else if(H.id==='rogue'){s.gold+=40;s.lootT=12;s.fx.push({k:'flash',c:'#ffd23f',t:0})}
  s.ev.push({k:'skill',id:H.id,name:H.sk});return true}
+// 헬 등급별 공격 배수: 적 1마리 기준 초당 피해(필살기 포함) 등급 평균이 일반을 1로 볼 때 희귀 2.2, 영웅 5, 전설 15, 신화 50, 초월 200, 태초 500배쯤 되게 맞춤(사용자가 정한 비율, 종류마다 차이는 둠)
+let HELL_MUL=[1,2,3.85,5,16,35,117];
+// 헬 딜러 맞춤(전설·신화·초월·태초 순서): 적 1마리 기준 초당 피해(필살기 포함)를 단일 딜러 100, 광역 딜러 50 정도로 맞추는 배수. 똑같지 않게 종류마다 ±15% 차이를 두고 평균만 맞춤. 버프·기절·감속 유닛은 대상 아님
+const ROLE_K={viper:[.527,.534,.368,1],rex:[1.4,1.438,1.208,1],nocturn:[1.71,1.664,2.187,1],kairen:[.79,.779,1.056,1],
+ ignis:[.754,.755,.702,.516],phoenix:[.763,.755,1.123,1],toral:[.95,.931,1.001,.814],eluna:[.389,.391,.314,.186],ragna:[1,1,1,1.052],morgul:[1,1,1,.939]};
 function tStats(s,tw){
  const it=tw.item?tw.item.aff:{};
  let dmg,rate,range;
  if(tw.hero){const H=HEROES.find(x=>x.id===tw.hid);dmg=H.dmg*(1+0.4*(tw.lvl-1));rate=H.rate*(1+0.03*(tw.lvl-1));range=H.range*CS}
- else{const T=TYPES[tw.t],R=RAR[tw.rar],M=tw.m&&MY[tw.m],B=M||T;dmg=B.dmg*R.mul;if(tw.rar===TOP)dmg*=primalK(tw.family)*(PRIMAL_DMG[tw.family]||1);
+ else{const T=TYPES[tw.t],R=RAR[tw.rar],M=tw.m&&MY[tw.m],B=M||T;dmg=B.dmg*(s.dif===3?HELL_MUL[tw.rar]:R.mul);if(tw.rar===TOP)dmg*=primalK(tw.family)*(PRIMAL_DMG[tw.family]||1);if(s.dif===3&&tw.m&&tw.rar>2&&ROLE_K[tw.m])dmg*=ROLE_K[tw.m][tw.rar-3];
   rate=B.rate*(1+0.1*tw.rar);range=((BEAST_RANGE[tw.family]??B.range)+0.25*tw.rar)*CS;
   const hid=s.hero&&s.hero.hid;
   if(hid==='paladin'&&Math.abs(s.hero.c-tw.c)<=1&&Math.abs(s.hero.r-tw.r)<=1)dmg*=1.15}
@@ -1101,7 +1106,7 @@ function towerFire(s,tw,st,tgt){
  let mult=1,txt=null;
  if(T.id==='dice'){const r=ri(6)+1;mult=r===6?12:r;if(r===6)txt='x12!'}
  s.shots.push({x:tw.x,y:tw.y-4,tgt,tx:tgt.x,ty:tgt.y,tw,element:towerElement(tw),ty_:T.id,rar:tw.rar,dmg:st.dmg*mult,txt,it:st.it,sp:T.id==='arrow'?200:T.id==='stone'?120:150})}
-function dotOf(s,base,rar,el){return base*RAR[rar].mul*upMul(s,el,rar)*(1+0.12*(s.bless.rage||0))}
+function dotOf(s,base,rar,el){return base*(s.dif===3?HELL_MUL[rar]:RAR[rar].mul)*upMul(s,el,rar)*(1+0.12*(s.bless.rage||0))}
 function shotHit(s,sh){
  const attackEl=sh.element||ELEMENTS[sh.ty_],hurt=elementalHit(attackEl);
  const e=sh.tgt;
@@ -6347,7 +6352,10 @@ function previewRow(){
 }
 const VER='26.12.27';
 const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
- '헬: 1라부터 모든 라운드와 보스가 아슬아슬하게 막히도록 체력을 라운드마다 새로 맞췄어요. 목표는 40판에 1판 클리어예요.',
+ '헬: 등급별 힘을 새로 맞췄어요. 일반을 1로 보면 희귀 2.2, 영웅 5, 전설 15, 신화 50, 초월 200, 태초 500배쯤이에요.',
+ '헬: 적 1마리를 때릴 때 단일 딜러가 광역 딜러보다 평균 2배 세요. 광역은 3마리 이상 겹쳐 때릴 때 이득이에요.',
+ '헬: 1라부터 모든 라운드와 보스가 아슬아슬하게 막히도록 체력을 새로 맞췄어요. 목표는 40판에 1판 클리어예요.',
+ '초월은 태초가 생기면 태초와 같은 속성 강화를 15%, 나머지 속성을 7.5%씩 받아요. 태초가 빛이면 모두 15%, 태초가 없으면 자기 속성만 받아요.',
  '태초가 있으면 같은 속성이 강해지던 버프를 없앴어요. 초월 1마리당 +3%, 같은 속성 신화 1마리당 +2%도 함께 사라졌어요.'
 ]},{v:'26.12.26',d:'2026.12.24',items:[
  '초월은 이제 다른 속성을 강화해도 그 절반만큼 강해져요. 희귀~태초 유닛 크기를 줄였고, 보이는 몸을 누르면 그 유닛이 바로 선택돼요.',
@@ -6510,9 +6518,9 @@ function showOdds(){const m=document.createElement('div');m.id='pn';const b=docu
  sec('속성 상성',['불 → 풀 → 물 → 불 순으로 공격하면 150%, 반대는 75%, 같은 속성은 100%예요.','암속성 적에게 불·풀·물은 100%, 빛은 150%예요.','빛은 물·불·풀에게 100%예요. 용은 모든 속성에 100%예요.']);
  const o=odds(S),tot=o.reduce((a,c)=>a+c);
  sec('소환',RAR.map((r,i)=>o[i]?r.name+' '+pc(o[i]/tot):'').filter(Boolean).concat([S.dif===3?'일반 21종 중 균등 추첨. 희귀부터는 진화와 합성으로만 얻어요.':'일반~영웅은 각 21종, 전설~초월은 각 18종 중 균등 추첨','비용: '+sumCost(S)+'G 고정']));
- sec('진화와 합성',['일반 → 희귀 → 영웅, 전설 → 신화 → 초월은 같은 종류와 등급 2마리로 진화해요.','영웅 2마리는 종류와 무관하게 전설 18종 중 하나로 합성돼요. 초월은 종류별로 한 마리만 가질 수 있어요.','태초는 합성으로 못 만들어요. 초월을 3종 모으면 태초 변신권 1장을 받고, 초월 1마리를 태초로 바꿔요. 속성은 랜덤(물·불·풀 30%씩, 빛 10%)이에요. 태초는 초월보다 약 2배 강하고 한 마리만 가질 수 있어요.','태초 종류는 물·불·풀이 도감 순서로 60% / 30% / 10%, 빛은 80% / 20%예요.']);
+ sec('진화와 합성',['일반 → 희귀 → 영웅, 전설 → 신화 → 초월은 같은 종류와 등급 2마리로 진화해요.','영웅 2마리는 종류와 무관하게 전설 18종 중 하나로 합성돼요. 초월은 종류별로 한 마리만 가질 수 있어요.','태초는 합성으로 못 만들어요. 초월을 3종 모으면 태초 변신권 1장을 받고, 초월 1마리를 태초로 바꿔요. 속성은 랜덤(물·불·풀 30%씩, 빛 10%)이에요. 태초는 초월보다 약 2배(헬은 약 2.5배) 강하고 한 마리만 가질 수 있어요.','태초 종류는 물·불·풀이 도감 순서로 60% / 30% / 10%, 빛은 80% / 20%예요.']);
  sec('속성 변경(전설·신화·초월)',['1회 전설 60G · 신화 100G · 초월 200G. 현재 속성 50%는 몬스터를 그대로 유지해요.','불·풀·물 신화는 다른 기본 속성 각각 20%, 빛 10%.','빛 신화는 불·풀·물 각각 약 16.67%. 다른 속성이 나오면 그 속성의 무작위 신화로 바뀌어요.']);
- sec('속성 강화 (물 +'+upLvOf(S,'물')+' · 불 +'+upLvOf(S,'불')+' · 풀 +'+upLvOf(S,'풀')+')',['물·불·풀을 따로 강화해요. 실패 없이 누를 때마다 1단계씩 올라요','비용: 물 '+upCost(S,'물')+'G · 불 '+upCost(S,'불')+'G · 풀 '+upCost(S,'풀')+'G (단계마다 +'+(S.dif===3?2:5)+'G)','1단계마다 그 속성 아군 피해 +15%','빛 속성은 세 강화 합계의 3분의 1을 받아요 (지금 +'+(+upLvOf(S,'빛').toFixed(1))+')','초월은 자기 속성 강화에 더해 다른 속성 강화의 절반도 받아요. 빛 초월은 물·불·풀 합계의 절반을 받아요']);
+ sec('속성 강화 (물 +'+upLvOf(S,'물')+' · 불 +'+upLvOf(S,'불')+' · 풀 +'+upLvOf(S,'풀')+')',['물·불·풀을 따로 강화해요. 실패 없이 누를 때마다 1단계씩 올라요','비용: 물 '+upCost(S,'물')+'G · 불 '+upCost(S,'불')+'G · 풀 '+upCost(S,'풀')+'G (단계마다 +'+(S.dif===3?2:5)+'G)','1단계마다 그 속성 아군 피해 +15%','빛 속성은 세 강화 합계의 3분의 1을 받아요 (지금 +'+(+upLvOf(S,'빛').toFixed(1))+')','초월은 태초가 없으면 자기 속성 강화만 받아요. 태초가 있으면 태초와 같은 속성은 1단계 15%, 나머지는 7.5%씩, 태초가 빛이면 모두 15%씩 받아요']);
  sec('수집 미션 (판마다 한 번씩)',['물·불·풀을 속성별로 일반·희귀·영웅은 3종씩, 전설은 2종씩, 신화·초월은 1종씩 모아요. 얻은 적만 있어도 인정','보상: '+RAR.slice(0,6).map((r,i)=>r.name+' '+colG(S,i)+'G').join(' · '),'초월 3종을 모으면 태초 변신권 1장'].concat(S.dif===3?['속성 상관없이 서로 다른 종류 모으기: '+RAR.slice(0,6).map((r,i)=>r.name+' '+ANY_N[i]+'마리 '+ANY_G[i]+'G').join(' · ')]:[]));
  const iw=IRAR.reduce((a,c)=>a+c.w,0);
  sec('적과 보상',['끝자리 4·8·9에는 부대장이 나와요. 부대장이 지나가면 생명 −'+CAPTAIN_LEAK_LIVES+'예요.','10라운드마다 보스: 남은 적은 사라지고 보스만 나와요. 보스가 끝까지 가면 생명 -'+BAL.bl+', 50라운드 마왕이 끝까지 가면 패배','3라운드부터 적의 45%가 특수형: 이속형(3라~, 체력 60%, 속도 1.6배), 재생형(5라~, 초당 4% 회복), 쉴드형(7라~, 체력 50% 보호막, 관통 공격은 보호막에 1.5배), 철갑형(9라~, 방어력)',S.dif===3?'적을 잡아도 돈은 안 나와요. 돈은 라운드를 끝낼 때와 미션으로 벌어요.':'3라운드부터 일반 라운드에 30% 확률로 황금 적 등장','이번 라운드를 끝내면 '+roundG(S)+'G','라운드 특성 '+(MODS.length-1)+'종 중 무작위 (1~2라운드는 평범)']);
@@ -6527,7 +6535,7 @@ function startScreen(){
  $('dexLink').onclick=e=>{e.preventDefault();showBeasts()};
  $('enemyDexLink').onclick=e=>{e.preventDefault();showEnemyDex()};
  card.append(previewRow());
- const p=document.createElement('div');p.innerHTML='<div style="text-align:center;font-size:12px">헬 소환</div>'+oddsHTML(3)+'<div style="text-align:center;font-size:12px">초보·중수·고수 소환</div>'+oddsHTML(2)+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 초월 3종을 모으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>속성은 4판씩 불→풀→물로 바뀌고, 4판째마다 부대장이 나와요. 45~48라는 세 속성이 섞이고 48라에는 부대장 셋. 9는 암속성 무리와 암 부대장, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 몇 번이든 옮길 수 있어요. 한 번 옮기면 2라운드 뒤에 다시 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화 합계의 3분의 1, 초월은 다른 속성 강화의 절반도 받음). <b>현황</b>에서 수집 미션(등급마다 물·불·풀을 정해진 종류만큼 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
+ const p=document.createElement('div');p.innerHTML='<div style="text-align:center;font-size:12px">헬 소환</div>'+oddsHTML(3)+'<div style="text-align:center;font-size:12px">초보·중수·고수 소환</div>'+oddsHTML(2)+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 초월 3종을 모으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>속성은 4판씩 불→풀→물로 바뀌고, 4판째마다 부대장이 나와요. 45~48라는 세 속성이 섞이고 48라에는 부대장 셋. 9는 암속성 무리와 암 부대장, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 몇 번이든 옮길 수 있어요. 한 번 옮기면 2라운드 뒤에 다시 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화 합계의 3분의 1, 초월은 태초가 생기면 태초와 같은 속성 15%·나머지 7.5%, 태초가 빛이면 모두 15%). <b>현황</b>에서 수집 미션(등급마다 물·불·풀을 정해진 종류만큼 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
  $('pnL').onclick=e=>{e.preventDefault();showPatch(true)};showPatch(false);
  card.querySelectorAll('.dif').forEach(b=>b.onclick=()=>{selDif=+b.dataset.d;$('go').click()});
  ov.classList.add('on');$('go').onclick=()=>{clearSave();resumeData=null;S=newGame(selDif);syncAutomation();ov.classList.remove('on');beep(660,0.06);try{AC&&AC.resume()}catch(e){}ui()};
