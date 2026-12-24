@@ -885,7 +885,9 @@ function sumCost(s){return s.dif===3?HELL_SUM:BAL.sc}
 // 속성별 강화: 물·불·풀 각각 확률 없이 1단계씩. 빛은 세 강화 단계 합계의 3분의 1을 받음
 // 초월: 태초가 있으면 태초와 같은 속성 강화는 1단계 15%, 나머지는 7.5%(태초가 빛이면 모두 15%). 태초가 없으면 다른 등급처럼 자기 속성만(빛은 합계의 3분의 1)
 const UP_EL=['물','불','풀'];
-function upLvOf(s,el,rar){const u=s.upEl||{};if(rar===TOP-1){const all=(u.물||0)+(u.불||0)+(u.풀||0),own=u[el]||0;return own+(all-own)/2}return el==='빛'?((u.물||0)+(u.불||0)+(u.풀||0))/3:(u[el]||0)}
+function upLvOf(s,el,rar){const u=s.upEl||{},all=(u.물||0)+(u.불||0)+(u.풀||0),pr=rar===TOP-1&&s.towers&&s.towers.find(t=>!t.hero&&t.rar===TOP);
+ if(pr){const k=towerElement(pr);return k==='빛'?all:(all+(u[k]||0))/2}
+ return el==='빛'?all/3:(u[el]||0)}
 function upMul(s,el,rar){return 1+0.15*upLvOf(s,el,rar)}
 function upCost(s,el){return 20+(s.dif===3?2:5)*((s.upEl||{})[el]||0)}
 function reCost(tw){return 10*(tw.rar+1)}
