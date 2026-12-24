@@ -827,8 +827,8 @@ const BLESS=[
  {id:'ticket',name:'영웅 소환권',txt:'희귀 이상 타워 1개 즉시 소환'},
  {id:'lucky7',name:'행운의 7',txt:'강화 성공 확률 +7%p'}];
 // 헬 전용 라운드 구간별 돈 배수(1~10, 11~20, 21~30, 31~40, 41~50, 51~): 적 처치·라운드 보상에만 곱함(미션 보상은 고정)
-// 헬 돈 규칙: 처치 돈은 없고 라운드를 끝낼 때마다 1500G + 미션 보상(개인 미션·판매는 예전의 5배). 시작 500G, 소환 100G, 강화 20G부터 1단계마다 +2G
-const HELL_MONEY=5,HELL_ROUND_G=1500,HELL_GOLD0=500,HELL_SUM=100;function moneyK(s){return s.dif===3?HELL_MONEY:1}
+// 헬 돈 규칙: 처치 돈은 없고 라운드를 끝낼 때마다 300G + 미션 보상(개인 미션·판매는 예전의 5배). 시작 500G, 소환 100G, 강화 20G부터 1단계마다 +2G
+const HELL_MONEY=5,HELL_ROUND_G=300,HELL_GOLD0=500,HELL_SUM=100;function moneyK(s){return s.dif===3?HELL_MONEY:1}
 function roundG(s){return s.dif===3?HELL_ROUND_G:BAL.waveG+BAL.waveW*Math.max(1,s.wave)}
 const HELL_COL_G=[300,400,500,600,700,800]; // 헬 수집 미션 일반~초월 보상(라운드와 상관없이 고정)
 function colG(s,r){return s.dif===3?HELL_COL_G[r]:COL_G[r]}
@@ -845,7 +845,7 @@ const DIFF=[{n:'초보',fm:1.0,hm:0.8,dg:-0.010,lives:30,txt:'클리어율 약 5
 function dSt(s){return s.drg||(s.drg={n:0,k:{fire:0,earth:0,wind:0,tech:0,water:0},soul:null,cd:BAL.dcd,elderT:0,alive:false})}
 function canDragon(s){const d=dSt(s);return d.cd<=0&&s.phase==='wave'&&!s.bossR&&!d.alive}
 // 헬 전용 라운드별 적 체력 배수(0·10·20·30·40·50라 기준점, 사이는 부드럽게 이어짐): 돈 배수에 맞춰 조절
-let HP_K=[1,4.2,300,310,410,370];function hpK(w){const x=Math.min(50,Math.max(0,w))/10,i=Math.floor(x),f=x-i;return HP_K[Math.min(5,i)]*(1-f)+HP_K[Math.min(5,i+1)]*f}
+let HP_K=[1,1.4,3.1,2.3,12,20];function hpK(w){const x=Math.min(50,Math.max(0,w))/10,i=Math.floor(x),f=x-i;return HP_K[Math.min(5,i)]*(1-f)+HP_K[Math.min(5,i+1)]*f}
 function waveGrowth(s,w){
  const normal=Math.pow(s.gr||BAL.gr,Math.min(w,MAXW)-1);
  return normal*Math.pow(1.08,Math.max(0,w-MAXW))*(s.dif===3?hpK(w):1);
@@ -862,7 +862,7 @@ const CAPTAIN_LEAK_LIVES=3;
 // 개인 미션 보스는 hw라 보스 수준 체력(hpm 배)이에요.
 const MISSIONS=[{n:'미션 1',a:10,b:20,hw:8,hpm:1.2,g:80},{n:'미션 2',a:20,b:30,hw:13,hpm:3,g:160},{n:'미션 3',a:30,b:40,hw:18,hpm:4.5,g:260}];
 // 헬 일반 몹만의 체력 배수(0·10·20·30·40·50라, 사이는 비례). 보스는 그대로 두고 몹이 너무 빨리 죽지 않게 함
-let HELL_MOB=[1,1.8,1.6,1.1,0.8,0.6];function hellMob(s,w){if(s.dif!==3||w%10===0)return 1;const x=Math.min(50,w)/10,i=Math.min(4,Math.floor(x)),f=x-i;return HELL_MOB[i]*(1-f)+HELL_MOB[i+1]*f}
+let HELL_MOB=[1,2,2.5,2,1.6,1.4];function hellMob(s,w){if(s.dif!==3||w%10===0)return 1;const x=Math.min(50,w)/10,i=Math.min(4,Math.floor(x)),f=x-i;return HELL_MOB[i]*(1-f)+HELL_MOB[i+1]*f}
 let HELL_BME=[0.7,0.75,0.8,0.75]; // 헬 전용 10·20·30·40라 보스 배수(없으면 공통 BAL.bmE)
 function bossHp(s,w){const E=s.dif===3&&HELL_BME?HELL_BME:BAL.bmE;return BAL.hp0*(s.hm||1)*waveGrowth(s,w)*BAL.bm*(E[Math.floor(w/10)-1]||1)}
 function mSt(s){if(!s.ms)s.ms={cd:[0,0,0]};return s.ms}
@@ -871,7 +871,7 @@ function autoMission(s){for(let i=0;i<3;i++)if(s.msAuto[i]&&canMission(s,i))star
 function missionAlive(s,i){return s.enemies.some(e=>e.mission===i+1&&!e.dead)}
 function canMission(s,i){return mSt(s).cd[i]<=0&&s.phase==='wave'&&!missionAlive(s,i)}
 // 헬 개인 미션 보스 체력(고정값): 라운드 체력 배수(HP_K)를 바꿔도 미션이 같이 쉬워지지 않게 따로 둠
-const HELL_MS_HP=[60000,300000,600000];
+const HELL_MS_HP=[6000,22000,40000];
 function startMission(s,i){if(!canMission(s,i))return false;const M=MISSIONS[i],B=BOSSES[M.a]||{},w=(M.a+M.b)/2;
  const hp=s.dif===3?HELL_MS_HP[i]:BAL.hp0*(s.hm||1)*waveGrowth(s,M.hw)*BAL.bm*M.hpm; // 개인 미션: hw라쯤 깰 수 있는 체력
  s.enemies.push(makeEnemy(s,{hp,spd:22,gold:M.g,life:MISSION_LEAK_LIVES,kind:'boss',boss:true,mission:i+1,pal:B.pal,big:B.big,shield:B.shield,abT:3,armor:w*0.3}));
@@ -6342,7 +6342,7 @@ const VER='26.12.26';
 const PATCH=[{v:'26.12.26',d:'2026.12.24',items:[
  '헬: 소환하면 일반 등급만 나와요. 희귀부터는 진화와 합성으로 얻어요.',
  '헬: 시작 돈 500G, 소환 100G. 강화는 20G에서 시작해 1단계마다 2G씩만 올라요.',
- '헬: 적을 잡아도 돈이 안 나오고, 라운드를 끝낼 때마다 1500G를 받아요. 보상은 수집 미션 300~800G, 개인 미션 500·1000·1500G예요.',
+ '헬: 적을 잡아도 돈이 안 나오고, 라운드를 끝낼 때마다 300G를 받아요. 보상은 수집 미션 300~800G, 개인 미션 500·1000·1500G예요.',
  '헬: 현황에 속성 상관없이 모으는 미션 6개가 새로 생겼어요. 일반·희귀·영웅 9마리, 전설 6마리, 신화·초월 3마리를 모으면 300~800G를 받아요.',
  '게임 화면이 아래로 밀려서 맨 아래 버튼이 잘리던 문제를 고쳤어요.'
 ]},{v:'26.12.25',d:'2026.12.23',items:[
