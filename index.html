@@ -5757,6 +5757,8 @@ function hitSound(e){const now=performance.now();const gapMs=e.crit?40:70;if(now
  if(e.crit){beep(80,0.3,'sine',0.12,35);noise(0.25,0.1,60,4000,200);shake=Math.max(shake,0.12)}
 }
 let drumT=0,beatN=0;
+// 보스 등장 경고음: 삐용 세 번 뒤 낮은 울림
+function bossAlarm(){for(let i=0;i<3;i++)setTimeout(()=>beep(880,0.28,'square',0.07,440),i*380);setTimeout(()=>tune([196,185,175,165],0.15,'sawtooth',0.05),1140)}
 function tension(dt){if(S.phase!=='wave'||muted||ov.classList.contains('on'))return;
  let danger=0;for(const e of S.enemies)danger=Math.max(danger,e.d/PATHLEN);
  const boss=S.mod.id==='boss';const lowLife=S.lives<=6;
@@ -5780,7 +5782,7 @@ function handleEvents(){
   if(e.k==='upgrade'){banner(e.el+' 강화 +'+e.lv,EL_COLOR[e.el],true);tune([523,784])}
   if(e.k==='gamble'){const big=e.r===6;banner('주사위 '+e.r+' · '+(e.g?'+'+e.g+'G':'꽝'),big?'#ffd23f':e.r<=2?'#b9a7b4':'#f6ecd9');if(big){flash('#ffd23f');tune([784,988,1175,1568])}else if(e.r<=2)beep(150,0.25);else tune([523,659])}
   if(e.k==='captain'){banner(e.el+' 속성 부대장 출현!', '#ffcd63');tune([330,440,660])}
-  if(e.k==='wave'){if(S.endless&&e.w>rec.best){rec.best=e.w;saveRec()}checkpoint=snap();checkpoint.wave=S.wave-1;checkpoint.phase='break';toast('['+waveElement(e.w)+'] '+(e.boss?'웨이브 '+e.w+' · '+e.mod.name+' 출현! '+e.mod.txt:'웨이브 '+e.w+(captainWave(e.w)?(waveElement(e.w)==='혼합'?' · 불·풀·물 부대장 셋 등장 예정':' · 부대장 등장 예정'):'')+' · '+e.mod.name+': '+e.mod.txt));if(e.boss)banner(e.mod.name,'#ff4d6d');if(e.boss){tune([196,185,175,165],0.15,'sawtooth',0.05);shake=0.4}else beep(330,0.12)}
+  if(e.k==='wave'){if(S.endless&&e.w>rec.best){rec.best=e.w;saveRec()}checkpoint=snap();checkpoint.wave=S.wave-1;checkpoint.phase='break';toast('['+waveElement(e.w)+'] '+(e.boss?'웨이브 '+e.w+' · '+e.mod.name+' 출현! '+e.mod.txt:'웨이브 '+e.w+(captainWave(e.w)?(waveElement(e.w)==='혼합'?' · 불·풀·물 부대장 셋 등장 예정':' · 부대장 등장 예정'):'')+' · '+e.mod.name+': '+e.mod.txt));if(e.boss)banner(e.mod.name,'#ff4d6d');if(e.boss){bossAlarm();shake=0.4}else beep(330,0.12)}
   if(e.k==='leak'){beep(110,0.2,'sawtooth',0.05);shake=Math.max(shake,e.boss?0.5:0.15)}
   if(e.k==='dragon'){banner(DRG[e.el].name+' 출현!',DRG[e.el].col);tune([196,262,330,392],0.1,'sawtooth')}
   if(e.k==='dragonkill'){banner(DRG[e.el].name+' 처치!',DRG[e.el].col);toast(DRG[e.el].name+': '+DRG[e.el].buf+(S.drg&&S.drg.n===3&&e.el!=='elder'?' · 속성 고정! '+DRG[e.el].soul:''));tune([523,659,784,1047],0.08)}
@@ -6350,7 +6352,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '헬: 적 1마리를 때릴 때 단일 딜러가 광역 딜러보다 평균 2배 세요. 광역은 3마리 이상 겹쳐 때릴 때 이득이에요.',
  '헬: 1라부터 모든 라운드와 보스가 아슬아슬하게 막히도록 체력을 새로 맞췄고, 그 뒤 모든 적 체력을 5% 낮췄어요.',
  '초월은 태초가 생기면 태초와 같은 속성 강화를 15%, 나머지 속성을 7.5%씩 받아요. 태초가 빛이면 모두 15%, 태초가 없으면 자기 속성만 받아요.',
- '태초가 있으면 같은 속성이 강해지던 버프를 없앴어요. 필드에 적이 하나라도(개인 미션 보스 포함) 남아 있으면 다음 라운드가 시작되지 않아요. 무한 모드도 같고, 70마리가 쌓이면 지는 규칙은 없앴어요.'
+ '태초가 있으면 같은 속성이 강해지던 버프를 없앴어요. 필드에 적이 하나라도(개인 미션 보스 포함) 남아 있으면 다음 라운드가 시작되지 않아요. 무한 모드도 같고, 70마리가 쌓이면 지는 규칙은 없앴어요. 보스가 나올 때 경고음이 울려요.'
 ]},{v:'26.12.26',d:'2026.12.24',items:[
  '초월은 이제 다른 속성을 강화해도 그 절반만큼 강해져요. 희귀~태초 유닛 크기를 줄였고, 보이는 몸을 누르면 그 유닛이 바로 선택돼요.',
  '유닛 이동 횟수 제한이 없어졌어요. 한 번 옮긴 유닛은 2라운드 뒤에 다시 옮길 수 있어요.',
