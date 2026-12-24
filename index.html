@@ -648,10 +648,6 @@ function canPair(a,b,s){
  return !!a&&!!b&&a!==b&&!a.hero&&!b.hero&&a.rar===b.rar&&a.rar<TOP-1&&(a.rar===2||a.family===b.family)&&!transLock(a,s);
 }
 // 태초 힘 맞춤: 같은 속성 초월 평균 공격력 기준으로 맞춰 초월의 약 2배가 되게
-// 태초 버프: 태초가 있으면 같은 속성 아군 전체 피해 +20%
-let PRIMAL_AURA=1.2;
-// 태초가 있을 때 초월 1마리당 +3%, 신화 1마리당 +2%씩 더함(초월은 속성 상관없이, 신화는 태초와 같은 속성만 셈)
-function primalAura(s){let k=PRIMAL_AURA;for(const t of s.towers)if(!t.hero)k+=t.rar===TOP-1?0.03:t.rar===TOP-2&&s.prEl.has(towerElement(t))?0.02:0;return k}
 function famB(f){const k=BEASTS[f].skill;return typeof k==='string'?MY[k]:TYPES[k]}
 const PRIMAL_K={};
 function primalK(f){if(PRIMAL_K[f]!=null)return PRIMAL_K[f];const el=BEASTS[f].el;let sum=0,n=0;
@@ -1020,7 +1016,7 @@ function tStats(s,tw){
   rate=B.rate*(1+0.1*tw.rar);range=((BEAST_RANGE[tw.family]??B.range)+0.25*tw.rar)*CS;
   const hid=s.hero&&s.hero.hid;
   if(hid==='paladin'&&Math.abs(s.hero.c-tw.c)<=1&&Math.abs(s.hero.r-tw.r)<=1)dmg*=1.15}
- if(s.prEl&&s.prEl.has(towerElement(tw)))dmg*=s.prK||PRIMAL_AURA;{const bf=buffOf(s,tw);dmg*=bf.d*(1+0.06*dk(s,'fire'));rate*=bf.r*(1+0.06*dk(s,'wind'));if(soulOn(s,'wind'))range+=CS}
+ {const bf=buffOf(s,tw);dmg*=bf.d*(1+0.06*dk(s,'fire'));rate*=bf.r*(1+0.06*dk(s,'wind'));if(soulOn(s,'wind'))range+=CS}
  dmg*=upMul(s,towerElement(tw),tw.hero?0:tw.rar)*(1+0.12*(s.bless.rage||0))*(1+(it.atk||0)/100);
  rate*=(1+0.1*(s.bless.haste||0))*(1+(it.spd||0)/100);
  range*=(1+0.1*(s.bless.lens||0))*(1+(it.rng||0)/100);
@@ -1684,7 +1680,7 @@ function fxUlt(f){const ctx=fxCtx();const u=FXU[f.id];if(!u)return;const t=f.t/f
  case'blessing':ctx.globalAlpha=a*0.35;ctx.fillRect(X-6*s,Y-80,12*s,84);ctx.globalAlpha=a;ctx.fillStyle=c2;for(let i=0;i<8;i++)ctx.fillRect(X-5*s+(i*7%10)*s,Y-((t*120+i*11)%80),0.6,2);break;
  }ctx.restore()}
 function update(s,dt){
- s.t+=dt;if(s.phase==='wave'){const m=mSt(s);for(let i=0;i<3;i++)if(m.cd[i]>0)m.cd[i]-=dt;autoMission(s)}if(!s.zones)s.zones=[];s.buffs=s.towers.filter(t=>t.m==='volk'||t.m==='silva'||t.m==='siren');s.prEl=new Set(s.towers.filter(t=>t.rar===TOP&&!t.hero).map(towerElement));s.prK=s.prEl.size?primalAura(s):1;s.kr=s.towers.filter(t=>t.m==='kronos');s.aegis=s.towers.some(t=>t.m==='aegis');if(s.aegisT>0)s.aegisT-=dt;if(s.cryT>0)s.cryT-=dt;if(s.galeT>0)s.galeT-=dt;if(s.hero&&s.hero.skCd>0&&s.phase==='wave')s.hero.skCd-=dt;if(s.lootT>0)s.lootT-=dt;
+ s.t+=dt;if(s.phase==='wave'){const m=mSt(s);for(let i=0;i<3;i++)if(m.cd[i]>0)m.cd[i]-=dt;autoMission(s)}if(!s.zones)s.zones=[];s.buffs=s.towers.filter(t=>t.m==='volk'||t.m==='silva'||t.m==='siren');s.prEl=new Set(s.towers.filter(t=>t.rar===TOP&&!t.hero).map(towerElement));s.kr=s.towers.filter(t=>t.m==='kronos');s.aegis=s.towers.some(t=>t.m==='aegis');if(s.aegisT>0)s.aegisT-=dt;if(s.cryT>0)s.cryT-=dt;if(s.galeT>0)s.galeT-=dt;if(s.hero&&s.hero.skCd>0&&s.phase==='wave')s.hero.skCd-=dt;if(s.lootT>0)s.lootT-=dt;
  if(s.phase==='break'){s.breakT-=dt;if(s.breakT<=0)startWave(s)}
  if(s.phase==='wave'){
   if(s.stopT>0)s.stopT-=dt;
@@ -5899,7 +5895,7 @@ function draw(){
   else if(tw.rar>=2){const a=0.22+0.18*Math.sin(t*4+tw.id);ctx.globalAlpha=tw.rar>=5?0.45:a;ctx.fillStyle=R.col;ctx.beginPath();ctx.ellipse(px+8,py+12,7.5,4,0,0,7);ctx.fill();ctx.globalAlpha=1}
   ctx.strokeStyle=OL;ctx.lineWidth=1.1;ctx.beginPath();ctx.ellipse(px+8,py+13,6.2,2.5,0,0,7);ctx.stroke();ctx.strokeStyle=R.col;ctx.lineWidth=0.6;ctx.beginPath();ctx.ellipse(px+8,py+13,6.2,2.5,0,0,7);ctx.stroke();
   if(!tw.hero)for(let i=0;i<=tw.rar;i++){const xx=px+8-tw.rar*1.1+i*2.2;ctx.fillStyle=OL;ctx.fillRect(xx-0.8,py+15.1,1.6,1.3);ctx.fillStyle=R.col;ctx.fillRect(xx-0.5,py+15.35,1,0.8)}
-  if(S.prEl&&S.prEl.size){const el=towerElement(tw);if(S.prEl.has(el)&&EL_COLOR[el]){const sz=15*(tw.hero?1:allyScale(tw));if(!tw.hero&&tw.rar===TOP)PFX.drawPrimalSource(ctx,px+8,py+13,sz,EL_COLOR[el],t,LOWFX);else if(BUFF_STYLE==='flame')PBX.flame(ctx,px+8,py+13,sz,EL_COLOR[el],t,LOWFX)}}
+  if(S.prEl&&S.prEl.size){const el=towerElement(tw);if(S.prEl.has(el)&&EL_COLOR[el]){const sz=15*(tw.hero?1:allyScale(tw));if(!tw.hero&&tw.rar===TOP)PFX.drawPrimalSource(ctx,px+8,py+13,sz,EL_COLOR[el],t,LOWFX)}}
   const born=S.t-tw.born;const f=Math.floor(t*2+tw.id*0.37)%2;const since=S.t-(tw.shot??-9);const atk=S.phase==='wave'&&since<0.18;
   let kick=0,lx=0,ly=0,sy=1;if(atk){const k=Math.sin(Math.min(1,since/0.18)*Math.PI);const d=Math.hypot(tw.ax||0,tw.ay||0)||1;lx=(tw.ax/d)*1.6*k;ly=(tw.ay/d)*1.2*k;sy=1-0.08*k;kick=-0.5*k}
   ctx.fillStyle='#00000055';ctx.beginPath();ctx.ellipse(px+8+lx*0.5,py+12.2,5,1.6,0,0,7);ctx.fill();
