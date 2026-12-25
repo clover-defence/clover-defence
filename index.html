@@ -849,7 +849,7 @@ const rnd=()=>RNG(),ri=n=>Math.floor(rnd()*n),pick=a=>a[ri(a.length)];
 
 const DRG={fire:{name:'불의 용',col:'#ff6a3d',buf:'모든 타워 공격력 +6%',soul:'공격에 화상'},earth:{name:'대지의 용',col:'#c89a5a',buf:'보스·쉴드형에게 주는 피해 +8%',soul:'보스 방어력 50% 감소'},wind:{name:'바람의 용',col:'#9af0e0',buf:'모든 타워 공격속도 +6%',soul:'사거리 +1칸'},tech:{name:'마공학 용',col:'#4fd0ff',buf:'치명타 확률 +5%, 치명타 피해 +10%',soul:'필살기 쿨타임 -15%'},water:{name:'물의 용',col:'#4a8cff',buf:'적 이동속도 -5%, 재생형 회복량 -25%',soul:'공격에 짧은 둔화'},elder:{name:'장로용',col:'#b070ff',buf:'2분 동안 체력 15% 이하 적 즉시 처형',soul:''}};
 const DEL=['fire','earth','wind','tech','water'];
-const DIFF=[{n:'초보',fm:1.0,hm:0.8,dg:-0.010,lives:30,txt:'클리어율 약 50%'},{n:'중수',fm:1.3,hm:1.0,dg:-0.008,lives:20,txt:'클리어율 약 25%'},{n:'고수',fm:1.25,hm:1.0,dg:0.084,lives:15,bl:10,txt:'클리어율 약 12.5%'},{n:'헬',fm:1.45,fmE:0.4,hm:0.95,dg:-0.106,lives:10,bl:10,txt:'클리어율 약 4%'}];
+const DIFF=[{n:'초보',fm:1.0,hm:0.8,dg:-0.010,lives:30,txt:'클리어율 약 50%'},{n:'중수',fm:1.3,hm:1.0,dg:-0.008,lives:20,txt:'클리어율 약 25%'},{n:'고수',fm:1.25,hm:1.0,dg:0.084,lives:15,bl:10,txt:'클리어율 약 12.5%'},{n:'헬',fm:1.45,fmE:0.88,hm:0.95,dg:-0.106,lives:10,bl:10,txt:'클리어율 약 4%'}];
 function dSt(s){return s.drg||(s.drg={n:0,k:{fire:0,earth:0,wind:0,tech:0,water:0},soul:null,cd:BAL.dcd,elderT:0,alive:false})}
 function canDragon(s){const d=dSt(s);return d.cd<=0&&s.phase==='wave'&&!s.bossR&&!d.alive}
 // 헬 전용 라운드별 적 체력 배수(0·10·20·30·40·50라 기준점, 사이는 부드럽게 이어짐): 돈 배수에 맞춰 조절
@@ -876,7 +876,7 @@ const HELL_MOB=[1.4,1.926,2.5,2.52,4.7,3.384,4.95,4.6,3.96,1,
  3.25,3.65,3.7,3.75,4.5,5.4,7.8,9,10,1,
  8.2,6.7,4.7,4.15,4.1,3.5,3.05,2.4,2.4,1,
  2.58,2.112,1.86,1.56,1.68,1.476,1.38,0.84,1.02];
-function hellMob(s,w){return s.dif!==3||w%10===0?1:w>50?0.5:HELL_MOB[w-1]}
+function hellMob(s,w){return s.dif!==3||w%10===0?1:w>50?0.9:HELL_MOB[w-1]}
 let HELL_BME=[0.68,0.52,2.48,1.14]; // 헬 전용 10·20·30·40라 보스 배수(없으면 공통 BAL.bmE)
 function bossHp(s,w){const E=s.dif===3&&HELL_BME?HELL_BME:BAL.bmE;return BAL.hp0*(s.hm||1)*waveGrowth(s,w)*BAL.bm*(E[Math.floor(w/10)-1]||1)}
 function mSt(s){if(!s.ms)s.ms={cd:[0,0,0]};return s.ms}
@@ -6521,6 +6521,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 13:48','헬 무한 라운드 체력: 일반 몹 1.8배, 보스 2.2배(51라가 49라보다, 60라 보스가 50라 보스보다 약 10% 세게 시작해서 라운드마다 +8%)'],
  ['12/25 13:45','헬 40~50라 체력 +20%(40라·50라 보스 포함, 무한 라운드는 그대로)'],
  ['12/25 13:33','신화 → 초월: 같은 종류 2마리 → 같은 속성 2마리면 합성(두 재료 중 하나의 초월, 이미 있는 초월은 제외)'],
  ['12/25 13:19','전설 이상(전설·신화·초월·태초) 모든 캐릭 사거리 +0.5칸'],
