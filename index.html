@@ -6091,7 +6091,7 @@ $('bRe').onclick=()=>{
  if(canElemChange(sel))showMythElementChange(sel);
  else{reroll(S,sel);ui()}
 };
-function doMove(){if(!sel||!pendMove)return;const {c,r}=pendMove;const ok=S.towers.some(t=>t.c===c&&t.r===r)?swapTower(S,sel,c,r):(canMove(S,sel)&&moveTower(S,sel,c,r)&&(sel.mv=S.wave+MOVE_WAIT,true));beep(ok?560:200,0.05);moveArm=false;pendMove=null}
+function doMove(){if(!sel||!pendMove)return;const {c,r}=pendMove;const ok=S.towers.some(t=>t.c===c&&t.r===r)?swapTower(S,sel,c,r):(canMove(S,sel)&&moveTower(S,sel,c,r)&&(sel.mv=S.wave+MOVE_WAIT,true));beep(ok?560:200,0.05);moveArm=false;pendMove=null;if(ok)sel=null}
 $('bMove').onclick=()=>{if(sel&&pendMove)doMove();ui()};
 $('mvOk').onclick=ev=>{ev.stopPropagation();if(sel&&pendMove)doMove();ui()};
 // 옮길 자리 바로 위에 확정 버튼을 띄움
@@ -6482,8 +6482,9 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 11:51','유닛을 옮기고 나면 선택이 자동으로 풀림'],
  ['12/25 11:49','헬 개인 미션 보상 변경 (500·1000·1500G → 300·600·900G)'],
- ['12/25 11:49','헬 2라, 6라 몹 체력 10% 낮춤 (45 → 41, 172 → 155)'],
+ ['12/25 11:49','헬 2라, 6라 몹 체력 10% 낮춤 (45 → 40, 172 → 155)'],
  ['12/25 11:41','헬 30라 보스 체력 20% 낮춤 (188,362 → 150,690)'],
  ['12/25 11:36','헬 개인 미션 2 보스 체력 40% 낮춤 (9,500 → 5,700)'],
  ['12/25 11:33','유닛 이동: 라운드마다 한 번씩 가능 (전에는 2라운드마다)'],
