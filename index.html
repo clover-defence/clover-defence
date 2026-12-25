@@ -873,7 +873,7 @@ function autoMission(s){for(let i=0;i<3;i++)if(s.msAuto[i]&&canMission(s,i))star
 function missionAlive(s,i){return s.enemies.some(e=>e.mission===i+1&&!e.dead)}
 function canMission(s,i){return mSt(s).cd[i]<=0&&s.phase==='wave'&&!missionAlive(s,i)}
 // 헬 개인 미션 보스 체력(고정값): 라운드 체력 배수(HP_K)를 바꿔도 미션이 같이 쉬워지지 않게 따로 둠
-const HELL_MS_HP=[3078,9500,15675];
+const HELL_MS_HP=[2155,9500,15675];
 function startMission(s,i){if(!canMission(s,i))return false;const M=MISSIONS[i],B=BOSSES[M.a]||{},w=(M.a+M.b)/2;
  const hp=s.dif===3?HELL_MS_HP[i]:BAL.hp0*(s.hm||1)*waveGrowth(s,M.hw)*BAL.bm*M.hpm; // 개인 미션: hw라쯤 깰 수 있는 체력
  s.enemies.push(makeEnemy(s,{hp,spd:22,gold:M.g,life:MISSION_LEAK_LIVES,kind:'boss',boss:true,mission:i+1,pal:B.pal,big:B.big,shield:B.shield,abT:3,armor:w*0.3}));
@@ -6350,7 +6350,7 @@ const VER='26.12.27';
 const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '헬: 등급별 힘을 새로 맞췄어요. 일반을 1로 보면 희귀 2.2, 영웅 5, 전설 15, 신화 50, 초월 200, 태초 500배쯤이에요.',
  '헬: 적 1마리를 때릴 때 단일 딜러가 광역 딜러보다 평균 2배 세요. 광역은 3마리 이상 겹쳐 때릴 때 이득이에요.',
- '헬: 1라부터 모든 라운드와 보스가 아슬아슬하게 막히도록 체력을 새로 맞췄고, 그 뒤 모든 적 체력을 5%, 7라와 9라 몹은 10%, 개인 미션 1 보스는 28% 더 낮췄어요.',
+ '헬: 1라부터 모든 라운드와 보스가 아슬아슬하게 막히도록 체력을 새로 맞췄고, 그 뒤 모든 적 체력을 5%, 7라와 9라 몹은 10% 더, 개인 미션 1 보스는 절반으로 낮췄어요.',
  '초월은 태초가 생기면 태초와 같은 속성 강화를 15%, 나머지 속성을 7.5%씩 받아요. 태초가 빛이면 모두 15%, 태초가 없으면 자기 속성만 받아요.',
  '태초가 있으면 같은 속성이 강해지던 버프를 없앴어요. 필드에 적이 하나라도(개인 미션 보스 포함) 남아 있으면 다음 라운드가 시작되지 않아요. 무한 모드도 같고, 70마리가 쌓이면 지는 규칙은 없앴어요. 보스가 나올 때 경고음이 울려요.'
 ]},{v:'26.12.26',d:'2026.12.24',items:[
