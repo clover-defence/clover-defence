@@ -992,8 +992,8 @@ function keepOk(s,pr){return pr.every(x=>{if(x.hero||!colKeep(s,x.rar,x.family))
  const set=colSets().find(q=>q.r===x.rar);return colElN(s,x.rar,set.by[el])>=set.k&&left.filter(o=>BEASTS[o.family].el===el).length>=set.k})}
 function autoMerge(s){for(let r=0;r<TOP;r++){if(!s.auto[r])continue;const ts=s.towers.filter(t=>t.rar===r&&!t.hero);
  for(const t of ts){const p=s.towers.find(o=>canPair(t,o,s)&&keepOk(s,[t,o]));if(p){merge(s,t,p);return true}}}return false}
-// 이동은 횟수 제한 없음. 한 번 옮기면 2라운드 뒤에 다시 옮길 수 있음(tw.mv = 다시 옮길 수 있는 라운드)
-const MOVE_WAIT=2;function canMove(s,tw){return (tw.mv||0)<=s.wave}
+// 이동은 횟수 제한 없음. 유닛마다 라운드당 한 번(tw.mv = 다시 옮길 수 있는 라운드)
+const MOVE_WAIT=1;function canMove(s,tw){return (tw.mv||0)<=s.wave}
 function swapTower(s,a,c,r){const b=s.towers.find(t=>t.c===c&&t.r===r);if(!b||b===a||!canMove(s,a))return false;b.c=a.c;b.r=a.r;b.x=b.c*CS+8;b.y=b.r*CS+8;a.c=c;a.r=r;a.x=c*CS+8;a.y=r*CS+8;a.mv=s.wave+MOVE_WAIT;return true}
 function moveTower(s,tw,c,r){if(s.towers.some(t=>t.c===c&&t.r===r))return false;tw.c=c;tw.r=r;tw.x=c*CS+8;tw.y=r*CS+8;return true}
 function sell(s,tw){if(tw.hero)return;if(tw.item){if(s.inv.length<8)s.inv.push(tw.item);else s.gold+=IRAR[tw.item.r].sell}s.towers=s.towers.filter(t=>t!==tw);s.gold+=RAR[tw.rar].sell*moneyK(s);s.ev.push({k:'sell',tw})}
@@ -5864,7 +5864,7 @@ function ui(){ rosterUI();
    if(pendMove||moveArm){$('bSell').firstChild.textContent='취소 ';$('seC').textContent='';$('bSell').disabled=false}else $('bSell').firstChild.textContent='판매 ';
   info.append(tg,tx)}
  else{const dd=S.drg?DEL.filter(k=>S.drg.k[k]).map(k=>DRG[k].name+' x'+S.drg.k[k]+(soulOn(S,k)?' (속성 고정: '+DRG[k].soul+')':'')):[];if(S.drg&&S.drg.elderT>0)dd.push('장로용 처형 '+Math.ceil(S.drg.elderT)+'초');const all=dd;
-  info.textContent=pendMove&&sel?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'확정을 누르면 자리를 바꿔요. 그 타워를 한 번 더 누르면 대신 선택해요.':'확정을 누르면 이 자리로 옮겨요. 다른 자리를 눌러 바꿀 수 있어요.'):moveArm&&sel?'옮길 자리를 누르세요. 타워가 있으면 서로 자리를 바꿔요. (옮기면 2라운드 뒤에 다시 가능)':sumArm?'빈 자리를 누르면 그 자리에 소환돼요. 소환 버튼을 한 번 더 누르면 맵 가운데에서 가장 가까운 빈 자리에 소환돼요.':(all.length?all.join(' · '):'같은 몬스터 2마리로 진화해요. 영웅끼리는 종류가 달라도 합성할 수 있어요.');
+  info.textContent=pendMove&&sel?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'확정을 누르면 자리를 바꿔요. 그 타워를 한 번 더 누르면 대신 선택해요.':'확정을 누르면 이 자리로 옮겨요. 다른 자리를 눌러 바꿀 수 있어요.'):moveArm&&sel?'옮길 자리를 누르세요. 타워가 있으면 서로 자리를 바꿔요. (유닛마다 라운드당 한 번)':sumArm?'빈 자리를 누르면 그 자리에 소환돼요. 소환 버튼을 한 번 더 누르면 맵 가운데에서 가장 가까운 빈 자리에 소환돼요.':(all.length?all.join(' · '):'같은 몬스터 2마리로 진화해요. 영웅끼리는 종류가 달라도 합성할 수 있어요.');
   $('bMerge').disabled=true;$('bRe').disabled=true;$('bSell').disabled=true;$('reC').textContent='-';$('seC').textContent='-'}}
 
 /* ---------- quarter view ---------- */
@@ -6482,6 +6482,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 11:33','유닛 이동: 라운드마다 한 번씩 가능 (전에는 2라운드마다)'],
  ['12/25 11:31','자동조합: 미션에서 이미 다 모은 속성은 3마리(전설 2, 신화·초월 1)만 남기고 나머지를 합침'],
  ['12/25 11:12','개발노트 추가: 고칠 때마다 바로 적고, 패치노트는 하루 한 번 정리'],
  ['12/25 11:05','헬 개인 미션 1 보스 체력 30% 낮춤 (3,078 → 2,155)'],
@@ -6549,7 +6550,7 @@ function startScreen(){
  $('dexLink').onclick=e=>{e.preventDefault();showBeasts()};
  $('enemyDexLink').onclick=e=>{e.preventDefault();showEnemyDex()};
  card.append(previewRow());
- const p=document.createElement('div');p.innerHTML='<div style="text-align:center;font-size:12px">헬 소환</div>'+oddsHTML(3)+'<div style="text-align:center;font-size:12px">초보·중수·고수 소환</div>'+oddsHTML(2)+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 초월 3종을 모으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>속성은 4판씩 불→풀→물로 바뀌고, 4판째마다 부대장이 나와요. 45~48라는 세 속성이 섞이고 48라에는 부대장 셋. 9는 암속성 무리와 암 부대장, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 몇 번이든 옮길 수 있어요. 한 번 옮기면 2라운드 뒤에 다시 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화 합계의 3분의 1, 초월은 태초가 생기면 태초와 같은 속성 15%·나머지 7.5%, 태초가 빛이면 모두 15%). <b>현황</b>에서 수집 미션(등급마다 물·불·풀을 정해진 종류만큼 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
+ const p=document.createElement('div');p.innerHTML='<div style="text-align:center;font-size:12px">헬 소환</div>'+oddsHTML(3)+'<div style="text-align:center;font-size:12px">초보·중수·고수 소환</div>'+oddsHTML(2)+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 초월 3종을 모으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>속성은 4판씩 불→풀→물로 바뀌고, 4판째마다 부대장이 나와요. 45~48라는 세 속성이 섞이고 48라에는 부대장 셋. 9는 암속성 무리와 암 부대장, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 유닛마다 라운드당 한 번씩 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화 합계의 3분의 1, 초월은 태초가 생기면 태초와 같은 속성 15%·나머지 7.5%, 태초가 빛이면 모두 15%). <b>현황</b>에서 수집 미션(등급마다 물·불·풀을 정해진 종류만큼 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
  $('pnL').onclick=e=>{e.preventDefault();showPatch(true)};$('dvL').onclick=e=>{e.preventDefault();showDev()};showPatch(false);
  card.querySelectorAll('.dif').forEach(b=>b.onclick=()=>{selDif=+b.dataset.d;$('go').click()});
  ov.classList.add('on');$('go').onclick=()=>{clearSave();resumeData=null;S=newGame(selDif);syncAutomation();ov.classList.remove('on');beep(660,0.06);try{AC&&AC.resume()}catch(e){}ui()};
