@@ -655,7 +655,7 @@ function pigHit(s,tw){if(!isPig(tw)||s.phase!=='wave'||(tw.pg||0)>=PIG_CAP||rnd(
 // 복돼지 둘이면 랜덤 빛 신화, 하나면 같이 합친 전설의 신화
 function pigResult(a,b){if(isPig(a)&&isPig(b)){const fs=[];for(let f=21;f<39;f++)if(BEASTS[f].el==='빛'&&!RETIRED.has(f))fs.push(f);return pick(fs)}return isPig(a)?b.family:a.family}
 function canPair(a,b,s){
- return !!a&&!!b&&a!==b&&!a.lk&&!b.lk&&!a.hero&&!b.hero&&a.rar===b.rar&&a.rar<TOP-1&&(a.rar===2||a.family===b.family||a.rar===3&&(isPig(a)||isPig(b)))&&!transLock(a,s);
+ return !!a&&!!b&&a!==b&&!a.lk&&!b.lk&&!a.hero&&!b.hero&&a.rar===b.rar&&a.rar<TOP-1&&(a.rar===2||a.family===b.family||a.rar===3&&(isPig(a)||isPig(b))||a.rar===TOP-2&&BEASTS[a.family].el===BEASTS[b.family].el)&&(a.rar!==TOP-2||transOut(a,b,s).length>0);
 }
 // 태초 힘 맞춤: 같은 속성 초월 평균 공격력 기준으로 맞춰 초월의 약 2배가 되게
 function famB(f){const k=BEASTS[f].skill;return typeof k==='string'?MY[k]:TYPES[k]}
@@ -671,8 +671,10 @@ function primalize(s,tw){
  s.towers=s.towers.filter(t=>t!==tw);s.ptTk--;
  const nt=addTower(s,tw.c,tw.r,0,TOP,pf);nt.item=tw.item;nt.mv=tw.mv;
  s.ev.push({k:'merge',rar:TOP,tw:nt,jump:false});return nt}
-// 초월은 종류별로 한 마리만: 같은 종류 초월이 있으면 그 신화끼리 진화를 막음
+// 초월은 종류별로 한 마리만: 이미 있는 종류의 초월은 합성 결과로 안 나옴
 function hasTrans(s,fam){return s.towers.some(t=>!t.hero&&t.rar===TOP-1&&t.family===fam)}
+// 신화 2마리(같은 속성)로 나올 수 있는 초월: 두 재료의 종류 중 아직 없는 것
+function transOut(a,b,s){return [...new Set([a.family,b.family])].filter(f=>!s||!hasTrans(s,f))}
 function transLock(a,s){return !!a&&a.rar===TOP-2&&!!s&&hasTrans(s,a.family)}
 // 태초는 한 마리만: 이미 있으면 초월 합성을 막음
 function primalLock(r,s){return r===TOP-1&&!!s&&hasRar(s,TOP)}
@@ -972,13 +974,13 @@ function summon(s,forceMin,at){
  const p=pick(fs);const tw=addTower(s,p.c,p.r,ri(TYPES.length),rar,fam);
  s.ev.push({k:'summon',rar,tw});return tw}
 // 합성 짝: 안 잠긴 유닛을 먼저, 그중 같은 종류를 먼저, 없으면 복돼지
-function pairOf(s,tw){let b,bs=-1;for(const o of s.towers)if(canPair(tw,o,s)){const v=(o.lk?0:2)+(isPig(o)===isPig(tw)?1:0);if(v>bs){bs=v;b=o}}return b}
+function pairOf(s,tw){let b,bs=-1;for(const o of s.towers)if(canPair(tw,o,s)){const v=(o.lk?0:4)+(isPig(o)===isPig(tw)?2:0)+(o.family===tw.family?1:0);if(v>bs){bs=v;b=o}}return b}
 function merge(s,a,b){
  if(!canPair(a,b,s)||!s.towers.includes(a)||!s.towers.includes(b))return null;
  s.towers=s.towers.filter(t=>t!==a&&t!==b);const keep=[a.item,b.item].filter(Boolean);
- let rar=a.rar+1;let jump=false;
+ let rar=a.rar+1;let jump=false;const out=a.rar===TOP-2?pick(transOut(a,b,s)):null; // 신화 합성은 두 재료 중 하나의 초월
  const at=centerSlot(s)||{c:b.c,r:b.r}; // 합성 결과는 맵 가운데에서 가장 가까운 빈 칸으로
- const tw=addTower(s,at.c,at.r,0,rar,rar===3&&s.dif===3&&rnd()<PIG_P?PIG:rar===3||rar===6?drawFamily(rar):pigResult(a,b));if(isPig(tw))tw.lk=true;if(keep.length){keep.sort((x,y)=>itemScore(y)-itemScore(x));tw.item=keep[0];if(keep[1]){if(s.inv.length<8)s.inv.push(keep[1]);else s.gold+=IRAR[keep[1].r].sell}}
+ const tw=addTower(s,at.c,at.r,0,rar,rar===3&&s.dif===3&&rnd()<PIG_P?PIG:rar===3||rar===6?drawFamily(rar):out??pigResult(a,b));if(isPig(tw))tw.lk=true;if(keep.length){keep.sort((x,y)=>itemScore(y)-itemScore(x));tw.item=keep[0];if(keep[1]){if(s.inv.length<8)s.inv.push(keep[1]);else s.gold+=IRAR[keep[1].r].sell}}
  s.ev.push({k:'merge',rar,tw,jump});return tw}
 const USK={arrow:{name:'화살비',cd:14},fire:{name:'운석 낙하',cd:18},water:{name:'대해일',cd:20},bolt:{name:'천벌',cd:12},wood:{name:'가시 감옥',cd:20},stone:{name:'대지 분쇄',cd:16},dice:{name:'잭팟',cd:15}};
 function castUnique(s,tw){const T=TYPES[tw.t],k=USK[T.id],P=tStats(s,tw).dmg*(tw.rar>=5?2.5:tw.rar===3?0.4:1);const live=s.enemies.filter(e=>!e.dead);if(!live.length)return false;
@@ -1002,7 +1004,7 @@ function keepOk(s,pr){return pr.every(x=>{if(x.hero||!colKeep(s,x.rar,x.family))
  const el=BEASTS[x.family].el,left=s.towers.filter(o=>!pr.includes(o)&&!o.hero&&o.rar===x.rar);if(left.some(o=>o.family===x.family))return true;
  const set=colSets().find(q=>q.r===x.rar);return colElN(s,x.rar,set.by[el])>=set.k&&left.filter(o=>BEASTS[o.family].el===el).length>=set.k})}
 function autoMerge(s){for(let r=0;r<TOP;r++){if(!s.auto[r])continue;const ts=s.towers.filter(t=>t.rar===r&&!t.hero&&!noAuto(t));
- for(const t of ts){const p=s.towers.find(o=>!noAuto(o)&&canPair(t,o,s)&&keepOk(s,[t,o]));if(p){merge(s,t,p);return true}}}return false}
+ for(const same of [true,false])for(const t of ts){const p=s.towers.find(o=>!noAuto(o)&&(o.family===t.family||!same)&&canPair(t,o,s)&&keepOk(s,[t,o]));if(p){merge(s,t,p);return true}}}return false}
 // 이동은 횟수 제한 없음. 유닛마다 라운드당 한 번(tw.mv = 다시 옮길 수 있는 라운드)
 const MOVE_WAIT=1;function canMove(s,tw){return (tw.mv||0)<=s.wave}
 function swapTower(s,a,c,r){const b=s.towers.find(t=>t.c===c&&t.r===r);if(!b||b===a||!canMove(s,a))return false;b.c=a.c;b.r=a.r;b.x=b.c*CS+8;b.y=b.r*CS+8;a.c=c;a.r=r;a.x=c*CS+8;a.y=r*CS+8;a.mv=s.wave+MOVE_WAIT;return true}
@@ -5869,9 +5871,10 @@ function ui(){ rosterUI();
    const random=sel.rar===2;
    $('bMerge').textContent=sel.rar===TOP?'최종':sel.rar===TOP-1?'태초 변신':random||isPig(sel)||isPig(pr)?'합성':'진화';$('bMerge').disabled=sel.rar===TOP-1?!canPrimal(S,sel):!pr;
    if(sel.rar===TOP-1)tx.textContent+=' · 태초 변신권 '+(S.ptTk||0)+'장'+(hasRar(S,TOP)?' (태초는 한 마리만)':(S.ptTk||0)>0?' → 랜덤 속성 태초로':' (초월 3종을 모으면 받아요)');
-   else if(transLock(sel,S))tx.textContent+=' · 이 종류 초월은 이미 있어요';
+   else if(!pr&&transLock(sel,S))tx.textContent+=' · 이 종류 초월은 이미 있어요';
    else if(sel.lk&&sel.rar<TOP)tx.textContent+=' · 잠겨 있어요. 해제를 누르면 합성할 수 있어요';
    else if(isPig(sel)||isPig(pr))tx.textContent+=!pr?' · 아무 전설과 합성돼요':' · '+towerName(pr)+'와 합성 → '+(isPig(sel)&&isPig(pr)?'랜덤 빛 신화':'신화 '+BEASTS[(isPig(sel)?pr:sel).family].names[1]);
+   else if(sel.rar===TOP-2)tx.textContent=(pr?towerName(pr)+'와 합성 → '+transOut(sel,pr,S).map(f=>BEASTS[f].names[2]).join(' 또는 '):'같은 속성 신화와 합성돼요')+' · '+tx.textContent;
    else if(sel.rar<TOP)tx.textContent+=(pr?' · '+towerName(pr)+'와':' · '+(random?'같은 등급과':'같은 종류와'))+(random?' 합성 → 랜덤 '+RAR[sel.rar+1].name:' 진화 → '+BEASTS[sel.family].names[sel.rar%3+1]);
    {const mv=canMove(S,sel);$('bMove').disabled=!pendMove;$('bMove').firstChild.textContent=pendMove?'확정 ':'이동 ';$('mvC').textContent=pendMove?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'교체':'이동'):mv?'가능':sel.mv+'라부터';$('bMove').classList.toggle('arm',moveArm&&mv)}
    const changeElement=canElemChange(sel);
@@ -6518,6 +6521,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 13:33','신화 → 초월: 같은 종류 2마리 → 같은 속성 2마리면 합성(두 재료 중 하나의 초월, 이미 있는 초월은 제외)'],
  ['12/25 13:19','전설 이상(전설·신화·초월·태초) 모든 캐릭 사거리 +0.5칸'],
  ['12/25 13:10','이번 라운드 몹 특성(거인·철갑 등)을 왼쪽 위 몹 수 아래에 라운드 내내 표시'],
  ['12/25 13:09','해제를 눌러도 잠금처럼 캐릭 선택이 풀림'],
@@ -6588,7 +6592,7 @@ function showOdds(){const m=document.createElement('div');m.id='pn';const b=docu
  sec('속성 상성',['불 → 풀 → 물 → 불 순으로 공격하면 150%, 반대는 75%, 같은 속성은 100%예요.','암속성 적에게 불·풀·물은 100%, 빛은 150%예요.','빛은 물·불·풀에게 100%예요. 용은 모든 속성에 100%예요.']);
  const o=odds(S),tot=o.reduce((a,c)=>a+c);
  sec('소환',RAR.map((r,i)=>o[i]?r.name+' '+pc(o[i]/tot):'').filter(Boolean).concat([S.dif===3?'일반 21종 중 균등 추첨. 희귀부터는 진화와 합성으로만 얻어요.':'일반~영웅은 각 21종, 전설~초월은 각 18종 중 균등 추첨','비용: '+sumCost(S)+'G 고정']));
- sec('진화와 합성',['헬에서는 영웅을 합성할 때 15% 확률로 복돼지(전설)가 나와요. 평타로 돈을 벌고, 아무 전설과 합성하면 그 전설이 신화가 돼요.','일반 → 희귀 → 영웅, 전설 → 신화 → 초월은 같은 종류와 등급 2마리로 진화해요.','영웅 2마리는 종류와 무관하게 전설 18종 중 하나로 합성돼요. 초월은 종류별로 한 마리만 가질 수 있어요.','태초는 합성으로 못 만들어요. 초월을 3종 모으면 태초 변신권 1장을 받고, 초월 1마리를 태초로 바꿔요. 속성은 랜덤(물·불·풀 30%씩, 빛 10%)이에요. 태초는 초월보다 약 2배(헬은 약 2.5배) 강하고 한 마리만 가질 수 있어요.','태초 종류는 물·불·풀이 도감 순서로 60% / 30% / 10%, 빛은 80% / 20%예요.']);
+ sec('진화와 합성',['헬에서는 영웅을 합성할 때 15% 확률로 복돼지(전설)가 나와요. 평타로 돈을 벌고, 아무 전설과 합성하면 그 전설이 신화가 돼요.','일반 → 희귀 → 영웅, 전설 → 신화는 같은 종류와 등급 2마리로 진화해요.','신화 2마리는 속성만 같으면 합성돼요. 두 종류 중 하나의 초월이 반반 확률로 나오고, 이미 가진 초월은 안 나와요.','영웅 2마리는 종류와 무관하게 전설 18종 중 하나로 합성돼요. 초월은 종류별로 한 마리만 가질 수 있어요.','태초는 합성으로 못 만들어요. 초월을 3종 모으면 태초 변신권 1장을 받고, 초월 1마리를 태초로 바꿔요. 속성은 랜덤(물·불·풀 30%씩, 빛 10%)이에요. 태초는 초월보다 약 2배(헬은 약 2.5배) 강하고 한 마리만 가질 수 있어요.','태초 종류는 물·불·풀이 도감 순서로 60% / 30% / 10%, 빛은 80% / 20%예요.']);
  sec('속성 변경(전설·신화·초월)',['1회 전설 60G · 신화 100G · 초월 200G. 현재 속성 50%는 몬스터를 그대로 유지해요.','불·풀·물 신화는 다른 기본 속성 각각 20%, 빛 10%.','빛 신화는 불·풀·물 각각 약 16.67%. 다른 속성이 나오면 그 속성의 무작위 신화로 바뀌어요.']);
  sec('속성 강화 (물 +'+upLvOf(S,'물')+' · 불 +'+upLvOf(S,'불')+' · 풀 +'+upLvOf(S,'풀')+')',['물·불·풀을 따로 강화해요. 실패 없이 누를 때마다 1단계씩 올라요','비용: 물 '+upCost(S,'물')+'G · 불 '+upCost(S,'불')+'G · 풀 '+upCost(S,'풀')+'G (단계마다 +'+(S.dif===3?2:5)+'G)','1단계마다 그 속성 아군 피해 +15%','빛 속성은 세 강화 합계의 3분의 1을 받아요 (지금 +'+(+upLvOf(S,'빛').toFixed(1))+')','초월은 태초가 없으면 자기 속성 강화만 받아요. 태초가 있으면 태초와 같은 속성은 1단계 15%, 나머지는 7.5%씩, 태초가 빛이면 모두 15%씩 받아요']);
  sec('수집 미션 (판마다 한 번씩)',['물·불·풀을 속성별로 일반·희귀·영웅은 3종씩, 전설은 2종씩, 신화·초월은 1종씩 모아요. 얻은 적만 있어도 인정','보상: '+RAR.slice(0,6).map((r,i)=>r.name+' '+colG(S,i)+'G').join(' · '),'초월 3종을 모으면 태초 변신권 1장'].concat(S.dif===3?['속성 상관없이 서로 다른 종류 모으기: '+RAR.slice(0,6).map((r,i)=>r.name+' '+ANY_N[i]+'마리 '+ANY_G[i]+'G').join(' · ')]:[]));
@@ -6605,7 +6609,7 @@ function startScreen(){
  $('dexLink').onclick=e=>{e.preventDefault();showBeasts()};
  $('enemyDexLink').onclick=e=>{e.preventDefault();showEnemyDex()};
  card.append(previewRow());
- const p=document.createElement('div');p.innerHTML='<div style="text-align:center;font-size:12px">헬 소환</div>'+oddsHTML(3)+'<div style="text-align:center;font-size:12px">초보·중수·고수 소환</div>'+oddsHTML(2)+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 → 초월 순으로 진화해요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 초월 3종을 모으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>속성은 4판씩 불→풀→물로 바뀌고, 4판째마다 부대장이 나와요. 45~48라는 세 속성이 섞이고 48라에는 부대장 셋. 9는 암속성 무리와 암 부대장, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 유닛마다 라운드당 한 번씩 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화 합계의 3분의 1, 초월은 태초가 생기면 태초와 같은 속성 15%·나머지 7.5%, 태초가 빛이면 모두 15%). <b>현황</b>에서 수집 미션(등급마다 물·불·풀을 정해진 종류만큼 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
+ const p=document.createElement('div');p.innerHTML='<div style="text-align:center;font-size:12px">헬 소환</div>'+oddsHTML(3)+'<div style="text-align:center;font-size:12px">초보·중수·고수 소환</div>'+oddsHTML(2)+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 순으로 진화해요.</li><li>신화 2마리는 속성만 같으면 둘 중 하나의 초월이 돼요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 초월 3종을 모으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>속성은 4판씩 불→풀→물로 바뀌고, 4판째마다 부대장이 나와요. 45~48라는 세 속성이 섞이고 48라에는 부대장 셋. 9는 암속성 무리와 암 부대장, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 유닛마다 라운드당 한 번씩 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화 합계의 3분의 1, 초월은 태초가 생기면 태초와 같은 속성 15%·나머지 7.5%, 태초가 빛이면 모두 15%). <b>현황</b>에서 수집 미션(등급마다 물·불·풀을 정해진 종류만큼 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
  $('pnL').onclick=e=>{e.preventDefault();showPatch(true)};$('dvL').onclick=e=>{e.preventDefault();showDev()};showPatch(false);
  card.querySelectorAll('.dif').forEach(b=>b.onclick=()=>{selDif=+b.dataset.d;$('go').click()});
  ov.classList.add('on');$('go').onclick=()=>{clearSave();resumeData=null;S=newGame(selDif);syncAutomation();ov.classList.remove('on');beep(660,0.06);try{AC&&AC.resume()}catch(e){}ui()};
