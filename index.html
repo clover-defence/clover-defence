@@ -34,7 +34,7 @@ canvas{display:block;border:2px solid var(--edge);touch-action:none}
 #banner.top{place-items:start center;padding-top:46px}#banner.top span{font-size:22px;padding:6px 12px}
 #mvOk{position:absolute;z-index:4;transform:translate(-50%,-50%);min-width:56px;min-height:34px;padding:2px 10px;font:700 14px/1 Galmuri11,monospace;color:#1a140e;background:#ffd23f;border:3px solid #120b14;box-shadow:0 0 0 2px #ffd23f88,0 3px 0 #000;cursor:pointer}
 #mvOk[hidden],#bLock[hidden]{display:none}
-#bLock{position:absolute;z-index:4;transform:translate(-50%,-50%);width:36px;height:36px;padding:0;background:none;border:0;cursor:pointer}#bLock img{display:none;width:26px;height:26px;margin:auto;pointer-events:none}#bLock[aria-pressed=true] .on,#bLock[aria-pressed=false] .off{display:block}#bLock .off{opacity:.65}
+#bLock{position:absolute;z-index:4;transform:translate(-50%,-50%);width:24px;height:18px;padding:0;background:none;border:0;cursor:pointer}#bLock img{display:none;width:13px;height:13px;margin:auto;pointer-events:none}#bLock[aria-pressed=true] .on,#bLock[aria-pressed=false] .off{display:block}#bLock .off{opacity:.65}
 #upPop{position:absolute;left:6px;right:6px;bottom:6px;z-index:5;background:#120b14ee;border:3px solid #b8883a;padding:6px;display:grid;gap:5px}#upPop[hidden]{display:none}
 #msPop{position:absolute;left:6px;right:6px;bottom:6px;z-index:5;background:#120b14ee;border:3px solid #8a5cc0;padding:6px;display:grid;gap:5px}#msPop[hidden]{display:none}
 #msPop .upT{font-size:13px;text-align:center;color:#ffe9b0}#msPop .upT small{display:block;color:#cdb99a;font-size:11px}
@@ -5942,7 +5942,7 @@ function draw(){
   if(tw.hero){ctx.font='5px Galmuri11, monospace';ctx.textAlign='center';ctx.fillStyle=OL;ctx.fillRect(px+3,py+12.4,10,3);ctx.fillStyle='#ffd23f';ctx.fillText('Lv'+tw.lvl,px+8,py+15)}
   if(false){ctx.fillStyle=OL;ctx.fillRect(px+0.5,py+9.5,3,3);ctx.fillStyle=IRAR[tw.item.r].col;ctx.fillRect(px+1,py+10,2,2)}
   if(!tw.hero&&tw.rar===3){for(let i=0;i<2;i++){const ang=t*2+i*3.14+tw.id;ctx.fillStyle='#fff6b0';ctx.fillRect(px+8+Math.cos(ang)*7.5,py+6+Math.sin(ang)*6,0.75,0.75)}}
-  if(tw.lk&&lockIm){if(tw!==sel||pendMove)ctx.drawImage(lockIm,px+10.5,py-2,6.4,6.4)}
+  if(tw.lk&&lockIm){if(tw!==sel||pendMove)ctx.drawImage(lockIm,px+4.8,py+lockY(tw)-3.2,6.4,6.4)}
   else if(pairs.has(tw)&&Math.floor(t*3)%2){ctx.fillStyle=OL;ctx.fillRect(px+11.5,py-0.5,4,4.5);ctx.fillStyle='#ffd23f';ctx.fillRect(px+13,py,1,3.5);ctx.fillRect(px+12,py+1,3,1);ctx.fillRect(px+12.5,py+0.5,2,0.5)}};
  const manyEn=S.enemies.length>40;
  // 적 외관 강화: 라운드가 지날수록(10라마다) 커지고 기운·테두리·불꽃이 붙음. 개인 미션 몹은 1·2·3단계마다 색·별 개수가 다름
@@ -6113,10 +6113,12 @@ $('bRe').onclick=()=>{
 function doMove(){if(!sel||!pendMove)return;const {c,r}=pendMove;const ok=S.towers.some(t=>t.c===c&&t.r===r)?swapTower(S,sel,c,r):(canMove(S,sel)&&moveTower(S,sel,c,r)&&(sel.mv=S.wave+MOVE_WAIT,true));beep(ok?560:200,0.05);moveArm=false;pendMove=null;if(ok)sel=null}
 $('bMove').onclick=()=>{if(sel&&pendMove)doMove();ui()};
 $('mvOk').onclick=ev=>{ev.stopPropagation();if(sel&&pendMove)doMove();ui()};
-// 고른 캐릭 가운데에 자물쇠 버튼(열림=안 잠김, 닫힘=잠김). 옮길 자리를 고르는 동안은 숨김
+// 자물쇠 자리: 머리 꼭대기(칸 위쪽 기준 높이)
+function lockY(tw){const sp=beastSprite(tw);return 14-(sp&&sp.dh||14)*allyScale(tw)}
+// 고른 캐릭 머리 위에 작은 자물쇠 버튼(열림=안 잠김, 닫힘=잠김). 옮길 자리를 고르는 동안은 숨김
 function placeLock(){const b=$('bLock');if(!sel||sel.hero||pendMove){if(!b.hidden)b.hidden=true;return}
  const on=String(!!sel.lk);if(b.getAttribute('aria-pressed')!==on)b.setAttribute('aria-pressed',on);
- const p=PJ(sel.c*CS+8,sel.r*CS+8,7),st=$('stage');b.style.left=Math.max(18,Math.min(st.clientWidth-18,(p[0]-VX0-CAM.x)*CAM.z*CAM.sc))+'px';b.style.top=Math.max(18,Math.min(st.clientHeight-18,(p[1]-VY0-CAM.y)*CAM.z*CAM.sc))+'px';b.hidden=false}
+ const p=PJ(sel.c*CS+8,sel.r*CS+12.5,10),st=$('stage');p[1]+=(lockY(sel)-12.5)*p[2];b.style.left=Math.max(18,Math.min(st.clientWidth-18,(p[0]-VX0-CAM.x)*CAM.z*CAM.sc))+'px';b.style.top=Math.max(18,Math.min(st.clientHeight-18,(p[1]-VY0-CAM.y)*CAM.z*CAM.sc))+'px';b.hidden=false}
 // 옮길 자리 바로 위에 확정 버튼을 띄움
 function placeMvOk(){const b=$('mvOk');if(!(sel&&pendMove)){if(!b.hidden)b.hidden=true;return}
  const swap=S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r);const lab=swap?'교체':'확정';if(b.textContent!==lab)b.textContent=lab;
@@ -6515,6 +6517,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 12:52','자물쇠를 4분의 1 크기로 줄이고 캐릭 머리 위로 옮김'],
  ['12/25 12:50','복돼지는 잠긴 채로 나옴. 잠긴 캐릭은 직접 눌러도 합성되지 않고 자리만 바뀜(합성하려면 자물쇠를 눌러 풀기)'],
  ['12/25 12:49','판매 금액 소환비 70%를 모든 모드에 적용. 초보·중수·고수: 일반 14, 희귀 28, 영웅 56, 전설 112(전 180), 신화 224(전 450), 초월 448G(전 1200)'],
  ['12/25 12:46','헬 판매 금액을 만드는 소환비의 70%로: 일반 70, 희귀 140, 영웅 280, 전설 560(전 900), 신화 1120(전 2250), 초월 2240G. 태초는 못 팔게 막음'],
