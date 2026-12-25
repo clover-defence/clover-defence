@@ -636,6 +636,7 @@ const LOWFX=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').match
 const RETIRED=new Set([PIG]);
 // 태초 변신 확률(같은 속성 안에서)
 const PRIMAL_W={39:10,40:60,41:30,42:60,43:30,44:10,45:60,46:30,47:10,48:80,49:20};
+const FAM_DMG={28:1.3,29:1.3,30:1.4,32:1.5,34:2,35:1.3}; // 팔이 짧거나 약한 전설~초월 계열의 피해 보정(사용자 확정 2026-12-25)
 const PRIMAL_DMG={41:0.5,43:0.5,46:0.5,48:0.4}; // 메즈 특화 태초는 피해 절반, 대신 기절·감속이 강함
 function primalPick(el){const fs=[];for(let f=39;f<BEASTS.length;f++)if(BEASTS[f].el===el&&!RETIRED.has(f))fs.push(f);if(!fs.length)return null;let r=rnd()*fs.reduce((a,f)=>a+(PRIMAL_W[f]||1),0);for(const f of fs){r-=PRIMAL_W[f]||1;if(r<0)return f}return fs[fs.length-1]}
 function drawFamily(r){
@@ -806,7 +807,7 @@ function castShape(s,tw,kind,c){const {grp,live,far,P,R,hurt,mag}=c,p=PJ(tw.x,tw
  if(!hit.length)return false;
  if(kind==='claw')hit.sort((a,b)=>grp.includes(b.e)-grp.includes(a.e)||a.e.hp-b.e.hp);
  hit.forEach(({e},i)=>{if(e.dead)return;const k=e.boss?1:K;
-  if(kind==='fan')hurt(s,e,(P*4+e.maxhp*(e.boss?0.03:0.1))*k,null,mag);
+  if(kind==='fan')hurt(s,e,(P*4+e.maxhp*(e.boss?0.018:0.06))*k,null,mag);
   else if(kind==='line')hurt(s,e,e===main?P*(e.boss?50:22):P*5,null,mag);
   else if(kind==='cross')hurt(s,e,P*(e===main||!HELL_RULE?10:3*k),null,mag);
   else if(kind==='claw'){hurt(s,e,P*6*(i&&HELL_RULE?0.3:1),null,mag);if(!e.dead&&!e.boss&&e.hp<e.maxhp*0.25)kill(s,e)}
@@ -987,9 +988,9 @@ function castMyth(s,tw){const M=MY[tw.m],mag=!M.phys,st=tStats(s,tw),P=st.dmg*(t
  case'verdant':{const big=live.filter(e=>inOval(e,attackOval(tw,R*1.5)));if(!big.length)return false;for(const e of big){hurt(s,e,P*2,null,mag);if(!e.dead){e.vineT=4;e.stunT=Math.max(e.stunT,e.boss?1:2.5);slowE(e,tw.family,e.boss?0.3:0.5,5)}}s.fx.push({k:'boom',o:attackOval(tw,R*1.5),x:tw.x,y:tw.y,r:R*1.5,t:0,c:'#7ee04a'},{k:'flash',c:'#c8ff9a',t:0})}break;
  case'solar':{const big=live.filter(e=>inOval(e,attackOval(tw,R*1.5)));if(!big.length)return false;for(const e of big){hurt(s,e,P*2,null,mag);if(!e.dead){e.stunT=Math.max(e.stunT,e.boss?0.8:2);e.burnT=5;e.burnD=Math.max(e.burnD||0,P*0.5*elementRate(attackEl,e));e.curseT=6;e.curseA=Math.max(e.curseA||0,0.25)}}s.fx.push({k:'boom',o:attackOval(tw,R*1.5),x:tw.x,y:tw.y,r:R*1.5,t:0,c:'#ffd23f'},{k:'flash',c:'#fff1a0',t:0})}break;
  case'tidal':{const big=live.filter(e=>inOval(e,attackOval(tw,R*1.5)));if(!big.length)return false;for(const e of big){hurt(s,e,P*2,null,mag);if(!e.dead){e.stunT=Math.max(e.stunT,e.boss?1.2:3);slowE(e,tw.family,e.boss?0.4:0.65,4.5)}}s.fx.push({k:'boom',o:attackOval(tw,R*1.5),x:tw.x,y:tw.y,r:R*1.5,t:0,c:'#7ad7ff'},{k:'flash',c:'#9fe8ff',t:0})}break;
- case'gord':{const e=grp.reduce((a,e)=>e.hp>a.hp?e:a);e.stunT=Math.max(e.stunT,e.boss?1.5:2);hurt(s,e,P*10,null,mag);s.texts.push({x:e.x,y:e.y-10,t:'심판!',c:'#ff6b4a',life:0.8})}break;
+ case'gord':{const e=grp.reduce((a,e)=>e.hp>a.hp?e:a);e.stunT=Math.max(e.stunT,e.boss?2:3);hurt(s,e,P*10,null,mag);s.texts.push({x:e.x,y:e.y-10,t:'심판!',c:'#ff6b4a',life:0.8})}break;
  case'seira':if(!inr.length)return false;for(const e of inr){hurt(s,e,P*6,null,mag);if(!e.dead){if(!e.boss)e.d=Math.max(0,e.d-30);slowE(e,tw.family,0.5,2)}}s.fx.push({k:'flash',c:'#b0ffe0',t:0});break;
- case'volk':s.cryT=6;s.fx.push({k:'flash',c:'#ff8040',t:0});break;
+ case'volk':s.cryT=8;s.fx.push({k:'flash',c:'#ff8040',t:0});break;
  case'silva':s.galeT=6;s.fx.push({k:'flash',c:'#a0ffd0',t:0});break;
  case'morgul':s.zones.push({element:attackEl,tw:-1,x:far.x,y:far.y,r:CS*2.2,dps:P*1.5,t:6,c:'poison'});break;
  case'lulu':if(!inr.length)return false;for(const e of inr){e.curseT=6;e.curseA=0.5}s.fx.push({k:'flash',c:'#ff8ad0',t:0});break}
@@ -1232,7 +1233,7 @@ function tStats(s,tw){
  const it=tw.item?tw.item.aff:{};
  let dmg,rate,range;
  if(tw.hero){const H=HEROES.find(x=>x.id===tw.hid);dmg=H.dmg*(1+0.4*(tw.lvl-1));rate=H.rate*(1+0.03*(tw.lvl-1));range=H.range*CS}
- else{const T=TYPES[tw.t],R=RAR[tw.rar],M=tw.m&&MY[tw.m],B=M||T;dmg=B.dmg*(HELL_RULE?HELL_MUL[tw.rar]:R.mul);if(tw.rar===TOP)dmg*=primalK(tw.family)*(PRIMAL_DMG[tw.family]||1);if(HELL_RULE&&tw.m&&tw.rar>2&&ROLE_K[tw.m])dmg*=ROLE_K[tw.m][tw.rar-3];if(isPig(tw))dmg*=PIG_DMG;
+ else{const T=TYPES[tw.t],R=RAR[tw.rar],M=tw.m&&MY[tw.m],B=M||T;dmg=B.dmg*(HELL_RULE?HELL_MUL[tw.rar]:R.mul);if(tw.rar===TOP)dmg*=primalK(tw.family)*(PRIMAL_DMG[tw.family]||1);if(HELL_RULE&&tw.m&&tw.rar>2&&ROLE_K[tw.m])dmg*=ROLE_K[tw.m][tw.rar-3];if(FAM_DMG[tw.family])dmg*=FAM_DMG[tw.family];if(isPig(tw))dmg*=PIG_DMG;
   rate=B.rate*(1+0.1*tw.rar);range=((BEAST_RANGE[tw.family]??B.range)+0.25*tw.rar+(tw.rar>=3?0.5:0))*CS; // 전설부터 +0.5칸
   const hid=s.hero&&s.hero.hid;
   if(hid==='paladin'&&Math.abs(s.hero.c-tw.c)<=1&&Math.abs(s.hero.r-tw.r)<=1)dmg*=1.15}
@@ -9083,6 +9084,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 20:16','약한 전설 계열 보강(초월 포함): 자연골렘 피해 2배·필살기 묶기 2→3초(보스 1.5→2초), 용암거인·새싹고릴라 피해 +30%·함성 6→8초, 잿빛사냥개 +30%, 태양전갈 +40%, 어린정령 +50%. 먹물괴수 필살기 체력 비례 피해 10→6%(보스 3→1.8%)'],
  ['12/25 20:06','필살기 모양 1차 8마리: 원형 → 먹물괴수 부채꼴, 눈늑대 할퀴기, 바다뱀 길 따라가는 파도, 구름가오리 소용돌이, 고대사슴 직선, 성룡 튕기는 번개, 백사자 십자, 원시림의군주 갈라지는 땅. 그림과 맞는 범위 일치, 세기는 비슷하게'],
  ['12/25 20:01','배경음악 4곡 교체: 악기 느낌을 살린 새 곡으로, 길이 36초 안팎 → 53~63초, 좌우로 퍼지는 소리'],
  ['12/25 19:39','태초 강화: 자기 속성만 15% → 자기 속성 15% + 다른 속성 7.5%씩. 빛 태초는 세 속성 합계의 3분의 1 → 모두 15%'],
@@ -9111,8 +9113,7 @@ const DEV=[
  ['12/25 13:19','전설 이상(전설·신화·초월·태초) 모든 캐릭 사거리 +0.5칸'],
  ['12/25 13:10','이번 라운드 몹 특성(거인·철갑 등)을 왼쪽 위 몹 수 아래에 라운드 내내 표시'],
  ['12/25 13:09','해제를 눌러도 잠금처럼 캐릭 선택이 풀림'],
- ['12/25 13:08','개인 미션이 겹치면 3단계 → 2단계 → 1단계 순으로 먼저 공격(전에는 앞에 가는 몹부터)'],
- ['12/25 13:06','잠금·해제 단추를 확정 단추처럼 캐릭 가운데에 크게 띄움(머리 위 작은 자물쇠는 잠김 표시)']];
+ ['12/25 13:08','개인 미션이 겹치면 3단계 → 2단계 → 1단계 순으로 먼저 공격(전에는 앞에 가는 몹부터)']];
 function showDev(){const m=document.createElement('div');m.id='pn';const b=document.createElement('div');b.className='pnc';
  const h=document.createElement('h2');h.textContent='개발노트';const n=document.createElement('div');n.className='pnd';n.textContent='고칠 때마다 바로 적어요. 맨 위가 최신이에요.';
  const l=document.createElement('ul');for(const [t,x] of DEV){const li=document.createElement('li'),k=document.createElement('b');k.style.color='var(--gold)';k.textContent=t+' ';li.append(k,x);l.append(li)}
