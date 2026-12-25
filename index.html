@@ -6060,9 +6060,19 @@ $('bSum').onclick=()=>{sel=null;moveArm=false;if(sumAllOn){sumArm=false;const n=
 $('bUp').onclick=()=>{$('msPop').hidden=true;$('upPop').hidden=!$('upPop').hidden;ui()};
 document.querySelectorAll('#upPop .upb').forEach(b=>b.onclick=ev=>{ev.stopPropagation();upgrade(S,b.dataset.el);ui()});
 $('bGam').onclick=()=>{$('upPop').hidden=true;$('msPop').hidden=true;showMissions();ui()};
+// 초월 목록: 지금 가진 초월과 아직 없는 초월(재료 신화 이름, 신화를 가졌는지, 바로 합성되는지). 접었다 펼침
+function transList(){const d=document.createElement('details');d.id='trList';d.style.cssText='margin:6px 0;font-size:12px;line-height:1.6;color:#4a3a2a';
+ const EC={물:'#2f7fd8',불:'#e0502a',풀:'#3f9a1f',빛:'#c49a10'};let n=0,all=0,h='';
+ for(const el of ['물','불','풀','빛']){const have=[],no=[];
+  for(let f=21;f<39;f++){if(BEASTS[f].el!==el||RETIRED.has(f))continue;all++;const [,my,tr]=BEASTS[f].names;
+   if(hasTrans(S,f)){n++;have.push('✔ '+tr);continue}
+   const ms=S.towers.filter(t=>!t.hero&&t.rar===TOP-2&&t.family===f),go=ms.some(t=>pairOf(S,t));
+   no.push('<div style="padding-left:8px"><b>'+tr+'</b> <span style="color:#8a6a4a">← 신화 '+my+'</span>'+(go?' <b style="color:#3f8a3f">지금 합성 가능</b>':ms.length?' <b style="color:#b3541e">'+(ms.every(t=>t.lk)?'신화 잠김':'신화 있음')+'</b>':'')+'</div>')}
+  h+='<div style="margin-top:4px"><b style="color:'+EC[el]+'">'+el+'</b> '+have.length+'/'+(have.length+no.length)+(have.length?' <span style="color:#5a8a5a">'+have.join(' ')+'</span>':'')+no.join('')+'</div>'}
+ d.innerHTML='<summary style="cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:space-between;font-size:14px"><b>초월 목록 '+n+'/'+all+'</b><span style="color:#8a6a4a;font-size:12px">없는 초월 보기 ▾</span></summary><div style="color:#8a6a4a">없는 초월은 그 신화 1마리와 같은 속성 신화 1마리를 합치면 나와요.</div>'+h;return d}
 // 미션 현황: 보스 미션 클리어 수·쿨, 수집 미션 진행도
 function showMissions(){document.getElementById('pn')?.remove();const m=document.createElement('div');m.id='pn';const b=document.createElement('div');b.className='pnc';
- const h=document.createElement('h2');h.textContent='미션 현황';b.append(h);
+ const h=document.createElement('h2');h.textContent='미션 현황';b.append(h);b.append(transList());
  const h3=t=>{const x=document.createElement('h3');x.textContent=t;b.append(x)};
  const cs=colSets(),dn=[0,1,2,3,4,5].filter(r=>colRankDone(S,r)).length;
  const hell=S.dif===3,an=hell?[0,1,2,3,4,5].filter(r=>anyDone(S,r)).length:0;h3('수집 미션 '+(dn+an)+(hell?'/12':'/6')+' · 깨면 골드');{const p=document.createElement('p');p.style.cssText='font-size:12px;margin:2px 0;color:#8a6a4a';p.textContent='못 깬 미션은 자동합성이 종류별로 1마리를 남겨요. 다 모은 속성은 일반~영웅 3마리, 전설 2마리, 신화·초월 1마리만 남기고 합쳐요. 줄을 누르면 끄고 켤 수 있어요.'+(S.dif===3?' 속성 상관없는 미션은 서로 다른 종류만 세요.':'');b.append(p)}
@@ -6521,6 +6531,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 14:00','현황 창 맨 위에 초월 목록 추가(가진 초월, 없는 초월과 재료 신화, 지금 합성되는지 표시)'],
  ['12/25 13:48','헬 무한 라운드 체력: 일반 몹 1.8배, 보스 2.2배(51라가 49라보다, 60라 보스가 50라 보스보다 약 10% 세게 시작해서 라운드마다 +8%)'],
  ['12/25 13:45','헬 40~50라 체력 +20%(40라·50라 보스 포함, 무한 라운드는 그대로)'],
  ['12/25 13:33','신화 → 초월: 같은 종류 2마리 → 같은 속성 2마리면 합성(두 재료 중 하나의 초월, 이미 있는 초월은 제외)'],
