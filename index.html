@@ -849,7 +849,7 @@ const rnd=()=>RNG(),ri=n=>Math.floor(rnd()*n),pick=a=>a[ri(a.length)];
 
 const DRG={fire:{name:'불의 용',col:'#ff6a3d',buf:'모든 타워 공격력 +6%',soul:'공격에 화상'},earth:{name:'대지의 용',col:'#c89a5a',buf:'보스·쉴드형에게 주는 피해 +8%',soul:'보스 방어력 50% 감소'},wind:{name:'바람의 용',col:'#9af0e0',buf:'모든 타워 공격속도 +6%',soul:'사거리 +1칸'},tech:{name:'마공학 용',col:'#4fd0ff',buf:'치명타 확률 +5%, 치명타 피해 +10%',soul:'필살기 쿨타임 -15%'},water:{name:'물의 용',col:'#4a8cff',buf:'적 이동속도 -5%, 재생형 회복량 -25%',soul:'공격에 짧은 둔화'},elder:{name:'장로용',col:'#b070ff',buf:'2분 동안 체력 15% 이하 적 즉시 처형',soul:''}};
 const DEL=['fire','earth','wind','tech','water'];
-const DIFF=[{n:'초보',fm:1.0,hm:0.8,dg:-0.010,lives:30,txt:'클리어율 약 50%'},{n:'중수',fm:1.3,hm:1.0,dg:-0.008,lives:20,txt:'클리어율 약 25%'},{n:'고수',fm:1.25,hm:1.0,dg:0.084,lives:15,bl:10,txt:'클리어율 약 12.5%'},{n:'헬',fm:1.45,fmE:1.056,hm:0.95,dg:-0.106,lives:10,bl:10,txt:'클리어율 약 4%'}];
+const DIFF=[{n:'초보',fm:1.0,hm:0.8,dg:-0.010,lives:30},{n:'중수',fm:1.3,hm:1.0,dg:-0.008,lives:20},{n:'고수',fm:1.25,hm:1.0,dg:0.084,lives:15,bl:10},{n:'헬',fm:1.45,fmE:1.056,hm:0.95,dg:-0.106,lives:10,bl:10}];
 function dSt(s){return s.drg||(s.drg={n:0,k:{fire:0,earth:0,wind:0,tech:0,water:0},soul:null,cd:BAL.dcd,elderT:0,alive:false})}
 function canDragon(s){const d=dSt(s);return d.cd<=0&&s.phase==='wave'&&!s.bossR&&!d.alive}
 // 헬 전용 라운드별 적 체력 배수(0·10·20·30·40·50라 기준점, 사이는 부드럽게 이어짐): 돈 배수에 맞춰 조절
@@ -6538,6 +6538,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 14:35','메인 화면 난이도 버튼의 클리어율 문구 삭제'],
  ['12/25 14:20','캐릭 발밑 단색 도넛 → 등급 색 안개 아우라(코덱스 그림, 천천히 밝아졌다 어두워짐)'],
  ['12/25 14:09','캐릭 발밑 도넛을 살짝 투명하게(70%)'],
  ['12/25 14:07','캐릭 발밑 원판 → 등급 색 도넛, 검은 테두리는 얇게(아래 검은 점 표시도 뺌)'],
@@ -6634,7 +6635,7 @@ function startScreen(){
  $('dexLink').onclick=e=>{e.preventDefault();showBeasts()};
  $('enemyDexLink').onclick=e=>{e.preventDefault();showEnemyDex()};
  card.append(previewRow());
- const p=document.createElement('div');p.innerHTML='<div style="text-align:center;font-size:12px">헬 소환</div>'+oddsHTML(3)+'<div style="text-align:center;font-size:12px">초보·중수·고수 소환</div>'+oddsHTML(2)+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'<small>'+d.txt+'</small></button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 순으로 진화해요.</li><li>신화 2마리는 속성만 같으면 둘 중 하나의 초월이 돼요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 초월 3종을 모으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>속성은 4판씩 불→풀→물로 바뀌고, 4판째마다 부대장이 나와요. 45~48라는 세 속성이 섞이고 48라에는 부대장 셋. 9는 암속성 무리와 암 부대장, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 유닛마다 라운드당 한 번씩 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화 합계의 3분의 1, 초월은 태초가 생기면 태초와 같은 속성 15%·나머지 7.5%, 태초가 빛이면 모두 15%). <b>현황</b>에서 수집 미션(등급마다 물·불·풀을 정해진 종류만큼 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
+ const p=document.createElement('div');p.innerHTML='<div style="text-align:center;font-size:12px">헬 소환</div>'+oddsHTML(3)+'<div style="text-align:center;font-size:12px">초보·중수·고수 소환</div>'+oddsHTML(2)+'<div class="difs">'+DIFF.map((d,i)=>'<button class="b dif" data-d="'+i+'">'+d.n+'</button>').join('')+'</div><button class="b go" id="go" hidden>시작하기</button><div id="rec">기록: '+rec.plays+'판 중 '+rec.wins+'승 · 최고 웨이브 '+rec.best+'</div><details class="how"><summary>게임 방법</summary>'+'<ul><li>같은 몬스터 2마리로 일반 → 희귀 → 영웅, 전설 → 신화 순으로 진화해요.</li><li>신화 2마리는 속성만 같으면 둘 중 하나의 초월이 돼요.</li><li>영웅 2마리는 종류가 달라도 무작위 전설이 돼요. 초월은 종류별로 한 마리만 가질 수 있어요. 초월 3종을 모으면 태초 변신권으로 초월 1마리를 태초로 바꿔요.</li><li>속성은 4판씩 불→풀→물로 바뀌고, 4판째마다 부대장이 나와요. 45~48라는 세 속성이 섞이고 48라에는 부대장 셋. 9는 암속성 무리와 암 부대장, 0은 암속성 보스가 나와요. 빛은 암속성에 150% 피해를 줘요.</li><li><b>이동</b>: 유닛마다 라운드당 한 번씩 옮길 수 있어요. 옮길 자리에 타워가 있으면 서로 바꿔요.</li><li><b>강화</b>는 물·불·풀 속성별로 실패 없이 그 속성 피해 +15% (빛은 세 강화 합계의 3분의 1, 초월은 태초가 생기면 태초와 같은 속성 15%·나머지 7.5%, 태초가 빛이면 모두 15%). <b>현황</b>에서 수집 미션(등급마다 물·불·풀을 정해진 종류만큼 모으면 골드)을 확인해요.</li><li><b>라운드</b>: 60초마다 적 30마리. 10라운드마다 보스, 50라운드 마왕이 성문에 닿으면 패배. 헬 난이도 승리 후 무한 모드에서는 적 체력이 매 라운드 8%씩 증가해요.</li><li><b>미션</b>: 보스 3종(10~20라, 20~30라, 30~40라 보스급) 중 골라 불러요. 잡으면 골드, 미션마다 쿨타임 5분.</li></ul></details>';card.append(p);
  $('pnL').onclick=e=>{e.preventDefault();showPatch(true)};$('dvL').onclick=e=>{e.preventDefault();showDev()};showPatch(false);
  card.querySelectorAll('.dif').forEach(b=>b.onclick=()=>{selDif=+b.dataset.d;$('go').click()});
  ov.classList.add('on');$('go').onclick=()=>{clearSave();resumeData=null;S=newGame(selDif);syncAutomation();ov.classList.remove('on');beep(660,0.06);try{AC&&AC.resume()}catch(e){}ui()};
