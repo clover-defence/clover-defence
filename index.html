@@ -6073,7 +6073,7 @@ function showMissions(){document.getElementById('pn')?.remove();const m=document
   row.innerHTML='<b style="color:#b0408a">태초 변신권</b> <span style="color:#8a6a4a">초월 1마리를 태초로 바꿔요</span><div style="padding-left:8px;color:'+(S.ptGot?'#5a8a5a':'#4a3a2a')+'">'+(S.ptGot?'✔ ':'')+'<b>초월 3종 모으기</b> '+(S.ptGot?3:n)+'/3 · 속성 상관없이 서로 다른 종류'+(S.ptGot?(S.ptTk>0?' <small>· 변신권 '+S.ptTk+'장 보유</small>':' <small>· 사용함</small>'):'')+'</div>';b.append(row)}
  const ok=document.createElement('button');ok.className='b go';ok.textContent='닫기';ok.onclick=()=>m.remove();b.append(ok);m.append(b);document.body.append(m)}
 // 잠금: 자동조합과 직접 합성 모두 막음(이동·자리 교체는 그대로). 복돼지는 잠긴 채로 나옴
-$('bLock').onclick=ev=>{ev.stopPropagation();if(!sel||sel.hero)return;sel.lk=!sel.lk;const c=S.phase==='wave'&&checkpoint&&checkpoint.towers.find(t=>t[0]===sel.c&&t[1]===sel.r&&t[3]===sel.rar&&t[7]===sel.family);if(c)c[8]=sel.lk?1:0;beep(sel.lk?880:440,0.05);if(sel.lk)sel=null;ui()}; // 잠그면 선택도 풀림. 풀 때는 바로 합성하도록 선택을 남김
+$('bLock').onclick=ev=>{ev.stopPropagation();if(!sel||sel.hero)return;sel.lk=!sel.lk;const c=S.phase==='wave'&&checkpoint&&checkpoint.towers.find(t=>t[0]===sel.c&&t[1]===sel.r&&t[3]===sel.rar&&t[7]===sel.family);if(c)c[8]=sel.lk?1:0;beep(sel.lk?880:440,0.05);sel=null;ui()}; // 잠그거나 풀면 선택도 풀림
 $('bMerge').onclick=()=>{if(!sel)return;if(sel.rar===TOP-1){const n=primalize(S,sel);if(n)sel=n;ui();return}const p=pairOf(S,sel);if(p)sel=merge(S,p,sel);ui()};
 // 속성 변경 창: 결과를 창 안에 보여주고, 닫지 않고 이어서 시도
 function showMythElementChange(tw){
@@ -6516,6 +6516,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 13:09','해제를 눌러도 잠금처럼 캐릭 선택이 풀림'],
  ['12/25 13:08','개인 미션이 겹치면 3단계 → 2단계 → 1단계 순으로 먼저 공격(전에는 앞에 가는 몹부터)'],
  ['12/25 13:06','잠금·해제 단추를 확정 단추처럼 캐릭 가운데에 크게 띄움(머리 위 작은 자물쇠는 잠김 표시)'],
  ['12/25 12:55','헬 6라 몹 체력 20% 낮춤(155 → 124)'],
