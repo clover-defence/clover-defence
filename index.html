@@ -986,9 +986,12 @@ function autoGear(s){while(s.inv.length>=3){s.inv.sort((a,b)=>itemScore(a)-itemS
  for(const t of ts){if(!s.inv.length)break;s.inv.sort((a,b)=>itemScore(b)-itemScore(a));const best=s.inv[0];if(!t.item||itemScore(best)>itemScore(t.item))equip(s,t,best)}}
 // 수집 미션을 아직 못 깬 종류는 자동합성이 1마리는 남김(현황판에서 미션을 눌러 끄면 제한 없음)
 function colKeep(s,r,f){if(r>5)return false;return !colRankDone(s,r)&&colSets().some(set=>set.r===r&&set.fams.includes(f)&&!(s.colOff&&s.colOff[set.key]))}
-function autoMerge(s){for(let r=0;r<TOP;r++){if(!s.auto[r])continue;for(const t of s.towers){if(t.rar!==r||t.hero)continue;const p=pairOf(s,t);if(!p)continue;const pr=[t,p];
- if(pr.some(x=>!x.hero&&colKeep(s,x.rar,x.family)&&s.towers.filter(o=>!o.hero&&o.rar===x.rar&&o.family===x.family).length-pr.filter(y=>!y.hero&&y.rar===x.rar&&y.family===x.family).length<1))continue;
- merge(s,t,p);return true}}return false}
+// 남길 만큼 남는지: 종류별 1마리가 남거나, 이미 다 모은 속성이면 그 속성이 필요한 수(일반~영웅 3, 전설 2, 신화·초월 1)만큼 남으면 합성
+function keepOk(s,pr){return pr.every(x=>{if(x.hero||!colKeep(s,x.rar,x.family))return true;
+ const el=BEASTS[x.family].el,left=s.towers.filter(o=>!pr.includes(o)&&!o.hero&&o.rar===x.rar);if(left.some(o=>o.family===x.family))return true;
+ const set=colSets().find(q=>q.r===x.rar);return colElN(s,x.rar,set.by[el])>=set.k&&left.filter(o=>BEASTS[o.family].el===el).length>=set.k})}
+function autoMerge(s){for(let r=0;r<TOP;r++){if(!s.auto[r])continue;const ts=s.towers.filter(t=>t.rar===r&&!t.hero);
+ for(const t of ts){const p=s.towers.find(o=>canPair(t,o,s)&&keepOk(s,[t,o]));if(p){merge(s,t,p);return true}}}return false}
 // 이동은 횟수 제한 없음. 한 번 옮기면 2라운드 뒤에 다시 옮길 수 있음(tw.mv = 다시 옮길 수 있는 라운드)
 const MOVE_WAIT=2;function canMove(s,tw){return (tw.mv||0)<=s.wave}
 function swapTower(s,a,c,r){const b=s.towers.find(t=>t.c===c&&t.r===r);if(!b||b===a||!canMove(s,a))return false;b.c=a.c;b.r=a.r;b.x=b.c*CS+8;b.y=b.r*CS+8;a.c=c;a.r=r;a.x=c*CS+8;a.y=r*CS+8;a.mv=s.wave+MOVE_WAIT;return true}
@@ -6040,13 +6043,13 @@ function showMissions(){document.getElementById('pn')?.remove();const m=document
  const h=document.createElement('h2');h.textContent='미션 현황';b.append(h);
  const h3=t=>{const x=document.createElement('h3');x.textContent=t;b.append(x)};
  const cs=colSets(),dn=[0,1,2,3,4,5].filter(r=>colRankDone(S,r)).length;
- const hell=S.dif===3,an=hell?[0,1,2,3,4,5].filter(r=>anyDone(S,r)).length:0;h3('수집 미션 '+(dn+an)+(hell?'/12':'/6')+' · 깨면 골드');{const p=document.createElement('p');p.style.cssText='font-size:12px;margin:2px 0;color:#8a6a4a';p.textContent='못 깬 물·불·풀 미션은 자동합성이 종류별로 1마리를 남겨요. 줄을 누르면 끄고 켤 수 있어요.'+(S.dif===3?' 속성 상관없는 미션은 서로 다른 종류만 세요.':'');b.append(p)}
+ const hell=S.dif===3,an=hell?[0,1,2,3,4,5].filter(r=>anyDone(S,r)).length:0;h3('수집 미션 '+(dn+an)+(hell?'/12':'/6')+' · 깨면 골드');{const p=document.createElement('p');p.style.cssText='font-size:12px;margin:2px 0;color:#8a6a4a';p.textContent='못 깬 미션은 자동합성이 종류별로 1마리를 남겨요. 다 모은 속성은 일반~영웅 3마리, 전설 2마리, 신화·초월 1마리만 남기고 합쳐요. 줄을 누르면 끄고 켤 수 있어요.'+(S.dif===3?' 속성 상관없는 미션은 서로 다른 종류만 세요.':'');b.append(p)}
  const EC={물:'#2f7fd8',불:'#e0502a',풀:'#3f9a1f',빛:'#c49a10'};
  for(let r=0;r<6;r++){const row=document.createElement('div');row.style.cssText='margin:4px 0;font-size:12px;line-height:1.5';
   const t=document.createElement('div');t.innerHTML='<b style="color:'+RAR[r].col+'">'+RAR[r].name+'</b> <b style="float:right;color:'+(colRankDone(S,r)?'#5a8a5a">완료 · ':'#b3541e">보상 ')+colG(S,r)+'G</b>';row.append(t);
   for(const set of cs.filter(x=>x.r===r)){const n=colCount(S,set),done=colRankDone(S,r);const dead=!done&&colRankDone(S,r);const off=!done&&!dead&&S.colOff&&S.colOff[set.key];const d=document.createElement('div');d.style.cssText='padding-left:8px;color:'+(done?'#5a8a5a':dead||off?'#9a8f80':'#4a3a2a')+(done||dead?'':';cursor:pointer');if(!done&&!dead)d.onclick=()=>{if(!S.colOff)S.colOff={};S.colOff[set.key]=!S.colOff[set.key];saveGame(true);showMissions()};
    const nm=f=>S.col&&S.col[r+'_'+f]?BEASTS[f].names[r%3]:'<span style="color:#b0a090">?</span>';
-   d.innerHTML=(done?'✔ ':'')+(set.kind==='mix'?'<b>물·불·풀 각 '+set.k+'종</b> '+n+'/'+colTotal(set)+' · '+set.els.map(el=>'<b style="color:'+EC[el]+'">'+el+'</b> '+Math.min(set.k,colElN(S,r,set.by[el]))+'/'+set.k).join(' '):'<b style="color:'+EC[set.el]+'">'+set.el+(set.kind==='light'?' 2종':' 전부')+'</b> '+n+'/'+colTotal(set)+' · '+set.fams.map(nm).join(' '))+(done?'':dead?' <small>· 비활성</small>':off?' <small style="color:#a0607a">· 자동합성 허용</small>':' <small style="color:#3f8a3f">· 1마리 남김</small>');row.append(d)}
+   d.innerHTML=(done?'✔ ':'')+(set.kind==='mix'?'<b>물·불·풀 각 '+set.k+'종</b> '+n+'/'+colTotal(set)+' · '+set.els.map(el=>'<b style="color:'+EC[el]+'">'+el+'</b> '+Math.min(set.k,colElN(S,r,set.by[el]))+'/'+set.k).join(' '):'<b style="color:'+EC[set.el]+'">'+set.el+(set.kind==='light'?' 2종':' 전부')+'</b> '+n+'/'+colTotal(set)+' · '+set.fams.map(nm).join(' '))+(done?'':dead?' <small>· 비활성</small>':off?' <small style="color:#a0607a">· 자동합성 허용</small>':' <small style="color:#3f8a3f">· 남겨 둠</small>');row.append(d)}
   if(hell){const ok=anyDone(S,r),d=document.createElement('div');d.style.cssText='padding-left:8px;color:'+(ok?'#5a8a5a':'#4a3a2a');d.innerHTML='<b style="float:right;color:'+(ok?'#5a8a5a">완료 · ':'#b3541e">보상 ')+ANY_G[r]+'G</b>'+(ok?'✔ ':'')+'<b>속성 상관없이 '+ANY_N[r]+'마리</b> '+(ok?ANY_N[r]:anyCount(S,r))+'/'+ANY_N[r];row.append(d)}
   b.append(row)}
  {const n=Math.min(3,Object.keys(S.col||{}).filter(x=>x.startsWith('5_')).length),row=document.createElement('div');row.id='ptMis';row.style.cssText='margin:4px 0;font-size:12px;line-height:1.5'; // 태초 변신권 획득 미션
@@ -6479,6 +6482,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 11:31','자동조합: 미션에서 이미 다 모은 속성은 3마리(전설 2, 신화·초월 1)만 남기고 나머지를 합침'],
  ['12/25 11:12','개발노트 추가: 고칠 때마다 바로 적고, 패치노트는 하루 한 번 정리'],
  ['12/25 11:05','헬 개인 미션 1 보스 체력 30% 낮춤 (3,078 → 2,155)'],
  ['12/25 11:04','헬 7라 몹 체력 10% 낮춤 (231 → 208)'],
