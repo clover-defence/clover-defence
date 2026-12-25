@@ -22,7 +22,7 @@ body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:14p
 #gd i{background:var(--gold);border-radius:0;box-shadow:inset -2px -2px 0 #c58b00}
 #top .sp{flex:1}
 #mute,#spd,#pz,#odb{font:inherit;color:var(--ink);background:var(--btn);border:2px solid var(--edge);padding:2px 7px;min-height:34px}
-#roster{position:absolute;left:6px;top:6px;z-index:3;pointer-events:none;background:#120b14d9;border:2px solid #6a5a4a;border-radius:6px;padding:3px 6px;font-size:11px;line-height:1.4;color:#f3e9d8;max-width:46%}#roster b{font-weight:bold;margin-right:1px}#roster span{margin-right:5px;white-space:nowrap}#rsM{font-weight:bold}#roster.wy{border-color:#ffd23f}#roster.wy #rsM{color:#ffd23f}#roster.wr{border-color:#ff3b3b;animation:rsBl .5s steps(2) infinite}#roster.wr #rsM{color:#ff5a5a}@keyframes rsBl{50%{border-color:#ffd0d0;background:#5a0b10e6}}#stage.wy{box-shadow:inset 0 0 0 3px #ffd23faa}#stage.wr{animation:stBl .8s ease-in-out infinite}@keyframes stBl{0%,100%{box-shadow:inset 0 0 0 3px #ff3b3b66}50%{box-shadow:inset 0 0 18px 6px #ff3b3bcc}}
+#roster{position:absolute;left:6px;top:6px;z-index:3;pointer-events:none;background:#120b14d9;border:2px solid #6a5a4a;border-radius:6px;padding:3px 6px;font-size:11px;line-height:1.4;color:#f3e9d8;max-width:46%}#roster b{font-weight:bold;margin-right:1px}#roster span{margin-right:5px;white-space:nowrap}#rsM{font-weight:bold}#rsK b{color:#ffd23f}#roster.wy{border-color:#ffd23f}#roster.wy #rsM{color:#ffd23f}#roster.wr{border-color:#ff3b3b;animation:rsBl .5s steps(2) infinite}#roster.wr #rsM{color:#ff5a5a}@keyframes rsBl{50%{border-color:#ffd0d0;background:#5a0b10e6}}#stage.wy{box-shadow:inset 0 0 0 3px #ffd23faa}#stage.wr{animation:stBl .8s ease-in-out infinite}@keyframes stBl{0%,100%{box-shadow:inset 0 0 0 3px #ff3b3b66}50%{box-shadow:inset 0 0 18px 6px #ff3b3bcc}}
 #cam{position:absolute;right:6px;top:6px;display:flex;gap:4px;z-index:3}#cam button{height:32px;min-width:40px;border:3px solid var(--edge);background:#2f2131e6;color:var(--ink);font:inherit;font-size:12px;padding:0 6px}#cam button.on{background:#7a5a2a;color:#ffd23f}
 #stage{flex:1;position:relative;display:block;margin:3px 0;min-height:0;overflow:hidden}#stage>canvas{position:absolute;left:0;top:0;border:0!important;box-shadow:none!important}
 canvas{display:block;border:2px solid var(--edge);touch-action:none}
@@ -509,7 +509,7 @@ button.b small {
   </div>
   <div id="stage">
     <canvas id="cv" width="144" height="208" aria-label="게임 화면"></canvas>
-    <div id="roster"><div id="rsT"></div><div id="rsM"></div></div>
+    <div id="roster"><div id="rsT"></div><div id="rsM"></div><div id="rsK"></div></div>
     <div id="cam"><button id="camFit">전체</button><button id="camLock">시점 고정</button></div>
     <div id="toast"></div>
     <div id="flash"></div>
@@ -5849,6 +5849,8 @@ function ui(){ rosterUI();
   document.querySelectorAll('#msPop .msb').forEach(x=>{const i=+x.dataset.i,M=MISSIONS[i],al=missionAlive(S,i),ok=canMission(S,i);
    const st=al?'전투 중':m.cd[i]>0?fmt(m.cd[i]):S.phase!=='wave'?'대기':'도전!';const rg=msG(S,i),k=M.n+st+rg;if(x.dataset.k!==k){x.dataset.k=k;x.innerHTML=M.n+'<small>'+rg+'G</small><small>'+st+'</small>'}x.disabled=!ok})}
  if(sel&&!S.towers.includes(sel))sel=null;if(!sel){pendMove=null;moveArm=false}
+ // 이번 라운드 몹 특성: 라운드 내내 몹 수 아래에 표시
+ {const k=$('rsK'),m=S.phase==='wave'&&S.mod,v=m?m.name+'|'+m.txt:'';if(k.dataset.v!==v){k.dataset.v=v;k.innerHTML=m?'<b>'+m.name+'</b>'+(m.id==='none'?'':' '+m.txt):''}}
  const nb=$('bNext');
  const nbs=(a,b2)=>{nb.innerHTML='';nb.append(a);const sm=document.createElement('small');sm.textContent=b2;nb.append(sm)};
  if(S.phase==='ready'){nbs('웨이브',waveElement(1)+' · 시작');nb.disabled=false}
@@ -6516,6 +6518,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 13:10','이번 라운드 몹 특성(거인·철갑 등)을 왼쪽 위 몹 수 아래에 라운드 내내 표시'],
  ['12/25 13:09','해제를 눌러도 잠금처럼 캐릭 선택이 풀림'],
  ['12/25 13:08','개인 미션이 겹치면 3단계 → 2단계 → 1단계 순으로 먼저 공격(전에는 앞에 가는 몹부터)'],
  ['12/25 13:06','잠금·해제 단추를 확정 단추처럼 캐릭 가운데에 크게 띄움(머리 위 작은 자물쇠는 잠김 표시)'],
