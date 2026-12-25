@@ -86,12 +86,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 .how{margin-top:10px;text-align:left}.how summary{cursor:pointer;padding:10px;border:2px solid var(--edge);background:#24182a;text-align:center;min-height:44px}
 #sprite-preview{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;gap:3px;margin:10px auto;padding:8px 5px;max-width:380px;background:radial-gradient(ellipse,#76502b66,transparent 72%)}
 #sprite-preview canvas{display:block;width:100%;height:auto;border:0;box-shadow:none;filter:brightness(0) drop-shadow(0 0 1px #fff1b9) drop-shadow(0 0 4px #ffbc5388)}
-.auto{display:grid;grid-template-columns:auto repeat(6,minmax(0,1fr));gap:4px;align-items:center;font-size:12px;color:var(--dim)}
+.auto{display:grid;grid-template-columns:auto repeat(7,minmax(0,1fr));gap:4px;align-items:center;font-size:12px;color:var(--dim)}
 .auto span{padding:0 4px}
 .auto button i{display:block;font-style:normal;font-weight:700;font-size:13px;line-height:1.1}
 .auto button{font:inherit;font-size:12px;color:var(--dim);background:#24182a;border:2px solid var(--edge);min-height:36px;padding:0 2px;cursor:pointer}
 .auto button[aria-pressed=true]{color:#1a0f16;background:var(--c);font-weight:700;box-shadow:inset 0 -3px 0 #00000044}
-#sumAll{--c:#ffd23f;font-size:11px;line-height:1.1}
+#sumAll,#colStop{--c:#ffd23f;font-size:11px;line-height:1.1}#colStop{--c:#ff9d5c}
 #skill{position:absolute;left:6px;bottom:6px;width:64px;height:64px;border:3px solid var(--edge);background:#3a2a14e6;color:var(--gold);font:inherit;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;overflow:hidden;cursor:pointer}
 #skill canvas{width:32px;height:32px;border:0;image-rendering:pixelated}
 #skill i{position:absolute;left:0;right:0;bottom:0;background:#000a;height:0%;pointer-events:none}
@@ -537,7 +537,7 @@ button.b small {
       <button class="b" id="bSell" disabled>판매 <small id="seC">-</small></button>
       <button class="b" id="bMove" disabled>이동 <small id="mvC">-</small></button>
     </div>
-    <div class="auto" id="auto"><span>자동</span><button data-r="0">일반<i>0</i></button><button data-r="1">희귀<i>0</i></button><button data-r="2">영웅<i>0</i></button><button data-r="3">전설<i>0</i></button><button data-r="4">신화<i>0</i></button><button id="sumAll" aria-pressed="false" title="켜면 소환 한 번에 돈을 다 쓸 때까지 소환">모두 소환</button></div>
+    <div class="auto" id="auto"><span>자동</span><button data-r="0">일반<i>0</i></button><button data-r="1">희귀<i>0</i></button><button data-r="2">영웅<i>0</i></button><button data-r="3">전설<i>0</i></button><button data-r="4">신화<i>0</i></button><button id="colStop" aria-pressed="false" title="켜면 수집 미션용 캐릭을 남기지 않고 모두 자동조합">조합 우선</button><button id="sumAll" aria-pressed="false" title="켜면 소환 한 번에 돈을 다 쓸 때까지 소환">모두 소환</button></div>
   </div>
 </div>
 <div id="ov"><div id="card"></div></div>
@@ -1628,8 +1628,8 @@ function castUnique(s,tw){const T=TYPES[tw.t],k=USK[T.id],P=tStats(s,tw).dmg*(tw
 function autoGear(s){while(s.inv.length>=3){s.inv.sort((a,b)=>itemScore(a)-itemScore(b));forge(s,s.inv[0],s.inv[1])}
  const ts=s.towers.filter(t=>!t.hero).sort((a,b)=>b.rar-a.rar||b.id-a.id);
  for(const t of ts){if(!s.inv.length)break;s.inv.sort((a,b)=>itemScore(b)-itemScore(a));const best=s.inv[0];if(!t.item||itemScore(best)>itemScore(t.item))equip(s,t,best)}}
-// 수집 미션을 아직 못 깬 종류는 자동합성이 1마리는 남김(현황판에서 미션을 눌러 끄면 제한 없음)
-function colKeep(s,r,f){if(r>5)return false;return !colRankDone(s,r)&&colSets().some(set=>set.r===r&&set.fams.includes(f)&&!(s.colOff&&s.colOff[set.key]))}
+// 수집 미션을 아직 못 깬 종류는 자동합성이 1마리는 남김(현황판에서 미션을 눌러 끄거나 '조합 우선' 버튼을 켜면 제한 없음)
+function colKeep(s,r,f){if(r>5||s.colStop)return false;return !colRankDone(s,r)&&colSets().some(set=>set.r===r&&set.fams.includes(f)&&!(s.colOff&&s.colOff[set.key]))}
 // 남길 만큼 남는지: 종류별 1마리가 남거나, 이미 다 모은 속성이면 그 속성이 필요한 수(일반~영웅 3, 전설 2, 신화·초월 1)만큼 남으면 합성
 function keepOk(s,pr){return pr.every(x=>{if(x.hero||!colKeep(s,x.rar,x.family))return true;
  const el=BEASTS[x.family].el,left=s.towers.filter(o=>!pr.includes(o)&&!o.hero&&o.rar===x.rar);if(left.some(o=>o.family===x.family))return true;
@@ -9061,11 +9061,11 @@ function showMissions(){document.getElementById('pn')?.remove();const m=document
  const h=document.createElement('h2');h.textContent='미션 현황';b.append(h);b.append(transList());
  const h3=t=>{const x=document.createElement('h3');x.textContent=t;b.append(x)};
  const cs=colSets(),dn=[0,1,2,3,4,5].filter(r=>colRankDone(S,r)).length;
- const hell=HELL_RULE,an=hell?[0,1,2,3,4,5].filter(r=>anyDone(S,r)).length:0;h3('수집 미션 '+(dn+an)+(hell?'/12':'/6')+' · 깨면 골드');{const p=document.createElement('p');p.style.cssText='font-size:12px;margin:2px 0;color:#8a6a4a';p.textContent='못 깬 미션은 자동합성이 종류별로 1마리를 남겨요. 다 모은 속성은 일반~영웅 3마리, 전설 2마리, 신화·초월 1마리만 남기고 합쳐요. 줄을 누르면 끄고 켤 수 있어요.'+(HELL_RULE?' 속성 상관없는 미션은 서로 다른 종류만 세요.':'');b.append(p)}
+ const hell=HELL_RULE,an=hell?[0,1,2,3,4,5].filter(r=>anyDone(S,r)).length:0;h3('수집 미션 '+(dn+an)+(hell?'/12':'/6')+' · 깨면 골드');{const p=document.createElement('p');p.style.cssText='font-size:12px;margin:2px 0;color:#8a6a4a';p.textContent=(S.colStop?'지금은 조합 우선이 켜져 있어서 아무것도 남기지 않고 합쳐요(미션 조건을 채우면 보상은 그대로 받아요). ':'')+'못 깬 미션은 자동합성이 종류별로 1마리를 남겨요. 다 모은 속성은 일반~영웅 3마리, 전설 2마리, 신화·초월 1마리만 남기고 합쳐요. 줄을 누르면 끄고 켤 수 있어요.'+(HELL_RULE?' 속성 상관없는 미션은 서로 다른 종류만 세요.':'');b.append(p)}
  const EC={물:'#2f7fd8',불:'#e0502a',풀:'#3f9a1f',빛:'#c49a10'};
  for(let r=0;r<6;r++){const row=document.createElement('div');row.style.cssText='margin:4px 0;font-size:12px;line-height:1.5';
   const t=document.createElement('div');t.innerHTML='<b style="color:'+RAR[r].col+'">'+RAR[r].name+'</b> <b style="float:right;color:'+(colRankDone(S,r)?'#5a8a5a">완료 · ':'#b3541e">보상 ')+colG(S,r)+'G</b>';row.append(t);
-  for(const set of cs.filter(x=>x.r===r)){const n=colCount(S,set),done=colRankDone(S,r);const dead=!done&&colRankDone(S,r);const off=!done&&!dead&&S.colOff&&S.colOff[set.key];const d=document.createElement('div');d.style.cssText='padding-left:8px;color:'+(done?'#5a8a5a':dead||off?'#9a8f80':'#4a3a2a')+(done||dead?'':';cursor:pointer');if(!done&&!dead)d.onclick=()=>{if(!S.colOff)S.colOff={};S.colOff[set.key]=!S.colOff[set.key];saveGame(true);showMissions()};
+  for(const set of cs.filter(x=>x.r===r)){const n=colCount(S,set),done=colRankDone(S,r);const dead=!done&&colRankDone(S,r);const off=!done&&!dead&&(S.colStop||S.colOff&&S.colOff[set.key]);const d=document.createElement('div');d.style.cssText='padding-left:8px;color:'+(done?'#5a8a5a':dead||off?'#9a8f80':'#4a3a2a')+(done||dead?'':';cursor:pointer');if(!done&&!dead)d.onclick=()=>{if(!S.colOff)S.colOff={};S.colOff[set.key]=!S.colOff[set.key];saveGame(true);showMissions()};
    const nm=f=>S.col&&S.col[r+'_'+f]?BEASTS[f].names[r%3]:'<span style="color:#b0a090">?</span>';
    d.innerHTML=(done?'✔ ':'')+(set.kind==='mix'?'<b>물·불·풀 각 '+set.k+'종</b> '+n+'/'+colTotal(set)+' · '+set.els.map(el=>'<b style="color:'+EC[el]+'">'+el+'</b> '+Math.min(set.k,colElN(S,r,set.by[el]))+'/'+set.k).join(' '):'<b style="color:'+EC[set.el]+'">'+set.el+(set.kind==='light'?' 2종':' 전부')+'</b> '+n+'/'+colTotal(set)+' · '+set.fams.map(nm).join(' '))+(done?'':dead?' <small>· 비활성</small>':off?' <small style="color:#a0607a">· 자동합성 허용</small>':' <small style="color:#3f8a3f">· 남겨 둠</small>');row.append(d)}
   if(hell){const ok=anyDone(S,r),d=document.createElement('div');d.style.cssText='padding-left:8px;color:'+(ok?'#5a8a5a':'#4a3a2a');d.innerHTML='<b style="float:right;color:'+(ok?'#5a8a5a">완료 · ':'#b3541e">보상 ')+ANY_G[r]+'G</b>'+(ok?'✔ ':'')+'<b>속성 상관없이 '+ANY_N[r]+'마리</b> '+(ok?ANY_N[r]:anyCount(S,r))+'/'+ANY_N[r];row.append(d)}
@@ -9134,10 +9134,12 @@ document.querySelectorAll('#msPop .msa').forEach(b=>b.onclick=ev=>{ev.stopPropag
 $('bNext').onclick=()=>{if(S.phase==='ready'||S.phase==='break')startWave(S);else if(S.phase==='wave'){S.autoSkip=!S.autoSkip;beep(S.autoSkip?760:420,0.04)}ui()};
 document.querySelectorAll('#auto button[data-r]').forEach(bt=>{const r=+bt.dataset.r;bt.style.setProperty('--c',RAR[r].col);bt.setAttribute('aria-pressed','false');bt.onclick=()=>{S.auto[r]=!S.auto[r];saveAutomation();syncAuto();beep(S.auto[r]?880:440,0.05)}});
 function syncAuto(){document.querySelectorAll('#auto button[data-r]').forEach(bt=>bt.setAttribute('aria-pressed',String(!!S.auto[+bt.dataset.r])))}
-function syncAutomation(){syncAuto();syncMsAuto()}
+function syncColStop(){$('colStop').setAttribute('aria-pressed',String(!!S.colStop))}
+$('colStop').onclick=()=>{S.colStop=!S.colStop;saveAutomation();syncColStop();beep(S.colStop?880:440,0.05);toast(S.colStop?'조합 우선 켬: 모두 조합'+(S.auto.some(Boolean)?'':' (자동 등급도 켜 주세요)'):'조합 우선 끔: 미션용은 남김')}; // 수집 미션 남겨 두기 중지
+function syncAutomation(){syncAuto();syncColStop();syncMsAuto()}
 function saveAutomation(){
  if(S.phase==='wave'&&checkpoint){
-  checkpoint.auto=S.auto.slice();checkpoint.msAuto=S.msAuto.slice();
+  checkpoint.auto=S.auto.slice();checkpoint.msAuto=S.msAuto.slice();checkpoint.colStop=!!S.colStop;
  }
  saveGame(true);
 }
@@ -9394,11 +9396,11 @@ function previewRow(){
 }
 const VER='26.12.27';
 const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
- '헬: 등급별 힘을 새로 맞췄어요. 일반을 1로 보면 희귀 2.2, 영웅 5, 전설 15, 신화 50, 초월 200, 태초 500배쯤이에요.',
- '헬: 적 1마리를 때릴 때 단일 딜러가 광역 딜러보다 평균 2배 세요. 광역은 3마리 이상 겹쳐 때릴 때 이득이에요.',
- '헬: 1라부터 모든 라운드와 보스가 아슬아슬하게 막히도록 체력을 새로 맞췄고, 그 뒤 모든 적 체력을 5%, 7라와 9라 몹은 10% 더, 개인 미션 1 보스는 절반으로 낮췄어요.',
- '초월은 태초가 생기면 태초와 같은 속성 강화를 15%, 나머지 속성을 7.5%씩 받아요. 태초가 빛이면 모두 15%, 태초가 없으면 자기 속성만 받아요.',
- '태초가 있으면 같은 속성이 강해지던 버프를 없앴어요. 필드에 적이 하나라도(개인 미션 보스 포함) 남아 있으면 다음 라운드가 시작되지 않아요. 무한 모드도 같고, 70마리가 쌓이면 지는 규칙은 없앴어요. 보스가 나올 때 경고음이 울려요.'
+ '게임 이름이 클로버 디펜스로 바뀌었어요. 난이도는 쉬움·보통·어려움·헬이고, 규칙은 모두 같고 적 체력만 70·80·90·100%예요.',
+ '전설~태초 29마리의 필살기 모양이 모두 달라졌고, 보이는 그림만큼 맞아요. 배경음악 4곡과 소리 크기 조절도 생겼어요.',
+ '새 전설 복돼지가 때릴 때마다 가끔 돈을 벌어요. 유닛 잠금 버튼이 생겼고, 판매하면 소환비의 70%를 받아요.',
+ '신화 2마리는 속성만 같으면 없는 초월 중 하나로 합쳐져요. 현황에서 초월 목록을 볼 수 있어요.',
+ '등급별 힘과 적 체력을 새로 맞추고 전설 이상 사거리를 늘렸어요. 적이 남아 있으면 다음 라운드가 시작되지 않아요.'
 ]},{v:'26.12.26',d:'2026.12.24',items:[
  '초월은 이제 다른 속성을 강화해도 그 절반만큼 강해져요. 희귀~태초 유닛 크기를 줄였고, 보이는 몸을 누르면 그 유닛이 바로 선택돼요.',
  '유닛 이동 횟수 제한이 없어졌어요. 한 번 옮긴 유닛은 2라운드 뒤에 다시 옮길 수 있어요.',
@@ -9525,6 +9527,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/26 07:20','조합 우선 버튼 추가(자동 줄, 모두 소환 왼쪽): 켜면 수집 미션용 캐릭도 남기지 않고 자동조합, 끄면 전처럼 미션용 1마리 남김. 미션 보상은 켜 둬도 그대로'],
  ['12/25 21:01','필살기 모양 3차 13마리: 천마 별똥별, 창세의신룡 은하, 조류의지배자 물 고리, 불비룡 운석, 어린정령 저주 버섯밭, 화산의군주 화산, 태초의세계수 뿌리, 불멸의태양조 일식(맞는 범위도 모양대로, 세기는 전과 비슷). 세이렌·숲의용·용암거인·새싹고릴라·천상의수호신은 그림만 교체'],
  ['12/25 20:30','필살기 모양 2차 8마리: 잿빛사냥개 불꽃 숨결, 태양전갈 독침, 자연골렘 돌 사슬, 종말의화룡 불기둥 십자, 해일의군주 해일, 생명의모신 가시덤불, 영겁의빙하신 얼음벽, 불씨새 불 고리(맞는 범위도 모양대로). 태양전갈은 맞는 수가 줄어 필살기 피해 1.7배'],
  ['12/25 20:24','먹물괴수 체력 비례 피해 절반: 평타 2→1%(보스 0.4→0.2%), 필살기 6→3%(보스 1.8→0.9%, 일반 몹은 부채꼴 보정 1.55배가 곱해져 약 4.7%)'],
@@ -9553,8 +9556,7 @@ const DEV=[
  ['12/25 14:00','현황 창 맨 위에 초월 목록 추가(가진 초월, 없는 초월과 재료 신화, 지금 합성되는지 표시)'],
  ['12/25 13:48','헬 무한 라운드 체력: 일반 몹 1.8배, 보스 2.2배(51라가 49라보다, 60라 보스가 50라 보스보다 약 10% 세게 시작해서 라운드마다 +8%)'],
  ['12/25 13:45','헬 40~50라 체력 +20%(40라·50라 보스 포함, 무한 라운드는 그대로)'],
- ['12/25 13:33','신화 → 초월: 같은 종류 2마리 → 같은 속성 2마리면 합성(두 재료 중 하나의 초월, 이미 있는 초월은 제외)'],
- ['12/25 13:19','전설 이상(전설·신화·초월·태초) 모든 캐릭 사거리 +0.5칸']];
+ ['12/25 13:33','신화 → 초월: 같은 종류 2마리 → 같은 속성 2마리면 합성(두 재료 중 하나의 초월, 이미 있는 초월은 제외)']];
 function showDev(){const m=document.createElement('div');m.id='pn';const b=document.createElement('div');b.className='pnc';
  const h=document.createElement('h2');h.textContent='개발노트';const n=document.createElement('div');n.className='pnd';n.textContent='고칠 때마다 바로 적어요. 맨 위가 최신이에요.';
  const l=document.createElement('ul');for(const [t,x] of DEV){const li=document.createElement('li'),k=document.createElement('b');k.style.color='var(--gold)';k.textContent=t+' ';li.append(k,x);l.append(li)}
@@ -9668,8 +9670,8 @@ function endScreen(win){
  $('again').onclick=()=>{clearSave();S=newGame(S.dif);syncAutomation();sel=null;checkpoint=null;ov.classList.remove('on');ui()}}
 
 /* ---------- hot reload state ---------- */
-function snap(){return{eco:6,auto:S.auto.slice(),msAuto:S.msAuto.slice(),endless:S.endless,autoSkip:S.autoSkip,offer:S.phase==='bless'&&S.blessOffer?S.blessOffer.map(b=>b.id):null,wave:S.phase==='wave'?S.wave-1:S.wave,gold:S.gold,lives:S.lives,upLv:S.upLv,upEl:S.upEl,ptTk:S.ptTk||0,ptGot:!!S.ptGot,msCd:mSt(S).cd,col:S.col||{},colDone:S.colDone||{},anyDone:S.anyDone||{},colOff:S.colOff||{},msClr:S.msClr||[0,0,0],summons:S.summons,bless:S.bless,best:S.best,kills:S.kills,towers:S.towers.filter(t=>!t.hero).map(t=>[t.c,t.r,t.t,t.rar,t.item||null,t.m||null,t.mv||0,t.family,t.lk?1:0]),hero:S.hero?{c:S.hero.c,r:S.hero.r,hid:S.hero.hid,lvl:S.hero.lvl,xp:S.hero.xp,item:S.hero.item||null}:null,inv:S.inv,nid:S.nid,phase:S.phase,dif:S.dif,drg:S.drg?{...S.drg,alive:false}:null}}
-function restore(d){if(!d||!d.towers)return;S=newGame(d.dif??2);if(d.drg)S.drg={...d.drg,alive:false};Object.assign(S,{auto:restoreAutomation(d.auto,'unbbal-evo-auto',6),msAuto:restoreAutomation(d.msAuto,'unbbal-ms-auto',3),endless:!!d.endless,autoSkip:d.autoSkip,wave:d.wave,gold:saveGold(d),lives:d.lives,upLv:d.upLv,upEl:d.upEl||{물:0,불:0,풀:0},ptTk:d.ptTk||0,ptGot:!!d.ptGot,ms:{cd:(d.msCd||[0,0,0]).slice()},col:{...(d.col||{})},colDone:{...(d.colDone||{})},anyDone:{...(d.anyDone||{})},colOff:{...(d.colOff||{})},msClr:(d.msClr||[0,0,0]).slice(),dif:d.dif??2,gr:BAL.gr+DIFF[d.dif??2].dg,summons:d.summons,bless:d.bless||{},best:d.best||0,kills:d.kills||0});
+function snap(){return{eco:6,auto:S.auto.slice(),msAuto:S.msAuto.slice(),endless:S.endless,autoSkip:S.autoSkip,offer:S.phase==='bless'&&S.blessOffer?S.blessOffer.map(b=>b.id):null,wave:S.phase==='wave'?S.wave-1:S.wave,gold:S.gold,lives:S.lives,upLv:S.upLv,upEl:S.upEl,ptTk:S.ptTk||0,ptGot:!!S.ptGot,msCd:mSt(S).cd,col:S.col||{},colDone:S.colDone||{},anyDone:S.anyDone||{},colOff:S.colOff||{},colStop:!!S.colStop,msClr:S.msClr||[0,0,0],summons:S.summons,bless:S.bless,best:S.best,kills:S.kills,towers:S.towers.filter(t=>!t.hero).map(t=>[t.c,t.r,t.t,t.rar,t.item||null,t.m||null,t.mv||0,t.family,t.lk?1:0]),hero:S.hero?{c:S.hero.c,r:S.hero.r,hid:S.hero.hid,lvl:S.hero.lvl,xp:S.hero.xp,item:S.hero.item||null}:null,inv:S.inv,nid:S.nid,phase:S.phase,dif:S.dif,drg:S.drg?{...S.drg,alive:false}:null}}
+function restore(d){if(!d||!d.towers)return;S=newGame(d.dif??2);if(d.drg)S.drg={...d.drg,alive:false};Object.assign(S,{auto:restoreAutomation(d.auto,'unbbal-evo-auto',6),msAuto:restoreAutomation(d.msAuto,'unbbal-ms-auto',3),endless:!!d.endless,autoSkip:d.autoSkip,wave:d.wave,gold:saveGold(d),lives:d.lives,upLv:d.upLv,upEl:d.upEl||{물:0,불:0,풀:0},ptTk:d.ptTk||0,ptGot:!!d.ptGot,ms:{cd:(d.msCd||[0,0,0]).slice()},col:{...(d.col||{})},colDone:{...(d.colDone||{})},anyDone:{...(d.anyDone||{})},colOff:{...(d.colOff||{})},colStop:!!d.colStop,msClr:(d.msClr||[0,0,0]).slice(),dif:d.dif??2,gr:BAL.gr+DIFF[d.dif??2].dg,summons:d.summons,bless:d.bless||{},best:d.best||0,kills:d.kills||0});
  d.towers.filter(([c,r])=>MAP[r]&&MAP[r][c]==='o').forEach(([c,r,t,rar,it,m,mv,family,lk])=>{const tw=addTower(S,c,r,t,rar,family);tw.mv=mv||0;tw.lk=!!lk});S.inv=[];S.nid=Math.max(S.nid,d.nid||0);
  if(d.hero){const h=pickHero(S,d.hero.hid);moveTower(S,h,d.hero.c,d.hero.r);h.lvl=d.hero.lvl;h.xp=d.hero.xp;h.item=d.hero.item}S.phase=d.phase==='ready'?'ready':(d.phase==='over'||d.phase==='win')?d.phase:'break';S.breakT=BAL.brk;S.ev=[];
  if(d.offer&&d.offer.length===3){S.blessOffer=d.offer.map(id=>BLESS.find(b=>b.id===id)).filter(Boolean);if(S.blessOffer.length===3)S.phase='bless'}}
