@@ -873,7 +873,7 @@ function autoMission(s){for(let i=0;i<3;i++)if(s.msAuto[i]&&canMission(s,i))star
 function missionAlive(s,i){return s.enemies.some(e=>e.mission===i+1&&!e.dead)}
 function canMission(s,i){return mSt(s).cd[i]<=0&&s.phase==='wave'&&!missionAlive(s,i)}
 // 헬 개인 미션 보스 체력(고정값): 라운드 체력 배수(HP_K)를 바꿔도 미션이 같이 쉬워지지 않게 따로 둠
-const HELL_MS_HP=[2155,9500,15675];
+const HELL_MS_HP=[2155,5700,15675];
 function startMission(s,i){if(!canMission(s,i))return false;const M=MISSIONS[i],B=BOSSES[M.a]||{},w=(M.a+M.b)/2;
  const hp=s.dif===3?HELL_MS_HP[i]:BAL.hp0*(s.hm||1)*waveGrowth(s,M.hw)*BAL.bm*M.hpm; // 개인 미션: hw라쯤 깰 수 있는 체력
  s.enemies.push(makeEnemy(s,{hp,spd:22,gold:M.g,life:MISSION_LEAK_LIVES,kind:'boss',boss:true,mission:i+1,pal:B.pal,big:B.big,shield:B.shield,abT:3,armor:w*0.3}));
@@ -6482,6 +6482,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 11:36','헬 개인 미션 2 보스 체력 40% 낮춤 (9,500 → 5,700)'],
  ['12/25 11:33','유닛 이동: 라운드마다 한 번씩 가능 (전에는 2라운드마다)'],
  ['12/25 11:31','자동조합: 미션에서 이미 다 모은 속성은 3마리(전설 2, 신화·초월 1)만 남기고 나머지를 합침'],
  ['12/25 11:12','개발노트 추가: 고칠 때마다 바로 적고, 패치노트는 하루 한 번 정리'],
