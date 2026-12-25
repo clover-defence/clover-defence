@@ -4,7 +4,7 @@
 
 ## 게임
 - 모바일 **세로 화면** 랜덤 타워디펜스. 파일 하나(`index.html`)에 그림·폰트까지 다 들어 있음.
-- `main`에 올리면 1~2분 뒤 GitHub Pages(https://unbbal-defence.github.io/clover-defence/)에 자동 반영.
+- `main`에 올리면 1~2분 뒤 GitHub Pages(https://clover-defence.github.io/clover-defence/)에 자동 반영.
 - 난이도 목표: 10판에 1판 클리어.
 - 답변과 게임 UI 문구는 **한국어**, 쉬운 말로. 캐릭터·이름·그림은 **오리지널**(기존 게임 베끼지 않기).
 
