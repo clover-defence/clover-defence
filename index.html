@@ -760,7 +760,7 @@ function mythHit(s,tw,e,dmg,sh){const M=MY[tw.m],mag=!M.phys,st=sh.it,live=()=>s
  case'rex':hurt(s,e,dmg,st,mag);break;
  case'ignis':{const R=CS*1.2;s.fx.push({k:'boom',x:e.x,y:e.y,r:R,t:0});for(const o of live())if(inR(o,e.x,e.y,R)){hurt(s,o,o===e?dmg:dmg*0.7,o===e?st:null,mag);if(!o.dead){o.burnT=3;o.burnD=Math.max(o.burnD||0,dmg*0.3*elementRate(attackEl,o))}}}break;
  case'toral':{const hs=new Set();let cur=e,d=dmg,px=tw.x,py=tw.y-4;for(let i=0;i<7&&cur;i++){hs.add(cur);s.fx.push({k:'bolt',x1:px,y1:py,x2:cur.x,y2:cur.y,t:0,c:'#ffe14a'});hurt(s,cur,d,i?null:st,mag);px=cur.x;py=cur.y;d*=0.9;cur=nearest(s,px,py,CS*1.8,hs)}}break;
- case'volter':hurt(s,e,dmg+e.maxhp*(e.boss?0.004:0.02),st,mag);break;
+ case'volter':hurt(s,e,dmg+e.maxhp*(e.boss?0.002:0.01),st,mag);break;
  case'eluna':{hurt(s,e,dmg,st,mag);const area=attackOval(tw,tStats(s,tw).range),c=live().filter(o=>inOval(o,area));for(let i=0;i<3&&c.length;i++){const o=pick(c);s.fx.push({k:'star',x:o.x,y:o.y,t:0});for(const q of c)if(inR(q,o.x,o.y,CS*0.8))hurt(s,q,dmg*0.5,null,mag)}}break;
  case'ifra':hurt(s,e,dmg,st,mag);if(s.zones.filter(z=>z.tw===tw.id).length<3)s.zones.push({element:attackEl,tw:tw.id,x:e.x,y:e.y,r:CS*0.9,dps:dmg*0.6,t:3,c:'fire'});break;
  case'seria':hurt(s,e,dmg,st,mag);if(!e.dead){slowE(e,tw.family,e.boss?0.25:0.5,2)}break;
@@ -807,7 +807,7 @@ function castShape(s,tw,kind,c){const {grp,live,far,P,R,hurt,mag}=c,p=PJ(tw.x,tw
  if(!hit.length)return false;
  if(kind==='claw')hit.sort((a,b)=>grp.includes(b.e)-grp.includes(a.e)||a.e.hp-b.e.hp);
  hit.forEach(({e},i)=>{if(e.dead)return;const k=e.boss?1:K;
-  if(kind==='fan')hurt(s,e,(P*4+e.maxhp*(e.boss?0.018:0.06))*k,null,mag);
+  if(kind==='fan')hurt(s,e,(P*4+e.maxhp*(e.boss?0.009:0.03))*k,null,mag);
   else if(kind==='line')hurt(s,e,e===main?P*(e.boss?50:22):P*5,null,mag);
   else if(kind==='cross')hurt(s,e,P*(e===main||!HELL_RULE?10:3*k),null,mag);
   else if(kind==='claw'){hurt(s,e,P*6*(i&&HELL_RULE?0.3:1),null,mag);if(!e.dead&&!e.boss&&e.hp<e.maxhp*0.25)kill(s,e)}
@@ -9084,6 +9084,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 20:24','먹물괴수 체력 비례 피해 절반: 평타 2→1%(보스 0.4→0.2%), 필살기 6→3%(보스 1.8→0.9%, 일반 몹은 부채꼴 보정 1.55배가 곱해져 약 4.7%)'],
  ['12/25 20:16','약한 전설 계열 보강(초월 포함): 자연골렘 피해 2배·필살기 묶기 2→3초(보스 1.5→2초), 용암거인·새싹고릴라 피해 +30%·함성 6→8초, 잿빛사냥개 +30%, 태양전갈 +40%, 어린정령 +50%. 먹물괴수 필살기 체력 비례 피해 10→6%(보스 3→1.8%)'],
  ['12/25 20:06','필살기 모양 1차 8마리: 원형 → 먹물괴수 부채꼴, 눈늑대 할퀴기, 바다뱀 길 따라가는 파도, 구름가오리 소용돌이, 고대사슴 직선, 성룡 튕기는 번개, 백사자 십자, 원시림의군주 갈라지는 땅. 그림과 맞는 범위 일치, 세기는 비슷하게'],
  ['12/25 20:01','배경음악 4곡 교체: 악기 느낌을 살린 새 곡으로, 길이 36초 안팎 → 53~63초, 좌우로 퍼지는 소리'],
@@ -9112,8 +9113,7 @@ const DEV=[
  ['12/25 13:33','신화 → 초월: 같은 종류 2마리 → 같은 속성 2마리면 합성(두 재료 중 하나의 초월, 이미 있는 초월은 제외)'],
  ['12/25 13:19','전설 이상(전설·신화·초월·태초) 모든 캐릭 사거리 +0.5칸'],
  ['12/25 13:10','이번 라운드 몹 특성(거인·철갑 등)을 왼쪽 위 몹 수 아래에 라운드 내내 표시'],
- ['12/25 13:09','해제를 눌러도 잠금처럼 캐릭 선택이 풀림'],
- ['12/25 13:08','개인 미션이 겹치면 3단계 → 2단계 → 1단계 순으로 먼저 공격(전에는 앞에 가는 몹부터)']];
+ ['12/25 13:09','해제를 눌러도 잠금처럼 캐릭 선택이 풀림']];
 function showDev(){const m=document.createElement('div');m.id='pn';const b=document.createElement('div');b.className='pnc';
  const h=document.createElement('h2');h.textContent='개발노트';const n=document.createElement('div');n.className='pnd';n.textContent='고칠 때마다 바로 적어요. 맨 위가 최신이에요.';
  const l=document.createElement('ul');for(const [t,x] of DEV){const li=document.createElement('li'),k=document.createElement('b');k.style.color='var(--gold)';k.textContent=t+' ';li.append(k,x);l.append(li)}
