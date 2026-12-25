@@ -1007,7 +1007,9 @@ function autoMerge(s){for(let r=0;r<TOP;r++){if(!s.auto[r])continue;const ts=s.t
 const MOVE_WAIT=1;function canMove(s,tw){return (tw.mv||0)<=s.wave}
 function swapTower(s,a,c,r){const b=s.towers.find(t=>t.c===c&&t.r===r);if(!b||b===a||!canMove(s,a))return false;b.c=a.c;b.r=a.r;b.x=b.c*CS+8;b.y=b.r*CS+8;a.c=c;a.r=r;a.x=c*CS+8;a.y=r*CS+8;a.mv=s.wave+MOVE_WAIT;return true}
 function moveTower(s,tw,c,r){if(s.towers.some(t=>t.c===c&&t.r===r))return false;tw.c=c;tw.r=r;tw.x=c*CS+8;tw.y=r*CS+8;return true}
-function sell(s,tw){if(tw.hero)return;if(tw.item){if(s.inv.length<8)s.inv.push(tw.item);else s.gold+=IRAR[tw.item.r].sell}s.towers=s.towers.filter(t=>t!==tw);s.gold+=RAR[tw.rar].sell*moneyK(s);s.ev.push({k:'sell',tw})}
+// 판매 금액: 헬은 만드는 데 든 소환비(일반 100G, 등급마다 2배)의 70%. 태초는 다시 못 만드니 팔 수 없음
+function sellG(s,tw){return s.dif===3?Math.round(HELL_SUM*0.7*2**Math.min(tw.rar,TOP-1)):RAR[tw.rar].sell*moneyK(s)}
+function sell(s,tw){if(tw.hero||tw.rar===TOP)return;if(tw.item){if(s.inv.length<8)s.inv.push(tw.item);else s.gold+=IRAR[tw.item.r].sell}s.towers=s.towers.filter(t=>t!==tw);s.gold+=sellG(s,tw);s.ev.push({k:'sell',tw})}
 function reroll(s,tw){if(tw.hero||isPig(tw)||tw.rar>=4||s.gold<reCost(tw))return false;s.gold-=reCost(tw);let id;do{id=drawFamily(tw.rar)}while(id===tw.family);setFamily(tw,id);tw.born=s.t;s.ev.push({k:'reroll',tw});return true}
 function upgrade(s,el){
  if(!UP_EL.includes(el))return null;if(!s.upEl)s.upEl={물:0,불:0,풀:0};
@@ -5873,7 +5875,7 @@ function ui(){ rosterUI();
    $('bRe').firstChild.textContent=changeElement?'속성 변경 ':'리롤 ';
    $('bRe').disabled=changeElement?!canChangeMythElement(S,sel):isPig(sel)||sel.rar>=4||S.gold<reCost(sel);
    $('reC').textContent=changeElement?elemCost(sel)+'G':sel.rar<4&&!isPig(sel)?reCost(sel)+'G':'-';
-   $('bSell').disabled=false;$('seC').textContent='+'+R.sell*moneyK(S)+'G'}
+   $('bSell').disabled=sel.rar===TOP;$('seC').textContent=sel.rar===TOP?'불가':'+'+sellG(S,sel)+'G'}
    if(pendMove||moveArm){$('bSell').firstChild.textContent='취소 ';$('seC').textContent='';$('bSell').disabled=false}else $('bSell').firstChild.textContent='판매 ';
   info.append(tg,tx)}
  else{const dd=S.drg?DEL.filter(k=>S.drg.k[k]).map(k=>DRG[k].name+' x'+S.drg.k[k]+(soulOn(S,k)?' (속성 고정: '+DRG[k].soul+')':'')):[];if(S.drg&&S.drg.elderT>0)dd.push('장로용 처형 '+Math.ceil(S.drg.elderT)+'초');const all=dd;
@@ -6512,6 +6514,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 12:46','헬 판매 금액을 만드는 소환비의 70%로: 일반 70, 희귀 140, 영웅 280, 전설 560(전 900), 신화 1120(전 2250), 초월 2240G. 태초는 못 팔게 막음'],
  ['12/25 12:45','잠금 단추를 캐릭 가운데 자물쇠로 옮김: 캐릭을 누르면 뜨고, 누르면 잠금·해제'],
  ['12/25 12:36','캐릭을 누르면 잠금 단추: 잠근 캐릭은 자동조합에서 빠져요(이동과 직접 합성은 그대로)'],
  ['12/25 12:36','헬 복돼지(전설·빛) 추가: 영웅 합성 때 15%로 나옴. 평타마다 20%로 10G(마리당 라운드 최대 70G), 아무 전설과 합성돼요'],
