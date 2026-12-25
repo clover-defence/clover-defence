@@ -5923,8 +5923,7 @@ function draw(){
  const pairs=new Set(S.towers.filter(t=>{const p=pairOf(S,t);return p&&(isPig(t)||!isPig(p))}));
  const drawTw=tw=>{const px=tw.c*CS,py=tw.r*CS,R=tw.hero?{col:'#ffd23f'}:RAR[tw.rar];
   if(tw.hero){ctx.globalAlpha=0.3+0.15*Math.sin(t*3);ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.ellipse(px+8,py+12,7.5,4,0,0,7);ctx.fill();ctx.globalAlpha=1}
-  ctx.beginPath();ctx.ellipse(px+8,py+12.4,7.2,3.3,0,0,7);ctx.fillStyle=R.col;ctx.fill();ctx.strokeStyle=OL;ctx.lineWidth=0.7;ctx.stroke(); // 등급 색으로 꽉 찬 원판
-  if(!tw.hero)for(let i=0;i<=tw.rar;i++){const xx=px+8-tw.rar*1.1+i*2.2;ctx.fillStyle=OL;ctx.fillRect(xx-0.8,py+15.1,1.6,1.3);ctx.fillStyle=R.col;ctx.fillRect(xx-0.5,py+15.35,1,0.8)}
+  ctx.beginPath();ctx.ellipse(px+8,py+12.6,6.3,2.8,0,0,7);ctx.strokeStyle=OL;ctx.lineWidth=2.1;ctx.stroke();ctx.strokeStyle=R.col;ctx.lineWidth=1.8;ctx.stroke(); // 등급 색 도넛(검은 테두리는 아주 얇게)
   if(S.prEl&&S.prEl.size){const el=towerElement(tw);if(S.prEl.has(el)&&EL_COLOR[el]){const sz=15*(tw.hero?1:allyScale(tw));if(!tw.hero&&tw.rar===TOP)PFX.drawPrimalSource(ctx,px+8,py+13,sz,EL_COLOR[el],t,LOWFX)}}
   const born=S.t-tw.born;const f=Math.floor(t*2+tw.id*0.37)%2;const since=S.t-(tw.shot??-9);const atk=S.phase==='wave'&&since<0.18;
   let kick=0,lx=0,ly=0,sy=1;if(atk){const k=Math.sin(Math.min(1,since/0.18)*Math.PI);const d=Math.hypot(tw.ax||0,tw.ay||0)||1;lx=(tw.ax/d)*1.6*k;ly=(tw.ay/d)*1.2*k;sy=1-0.08*k;kick=-0.5*k}
@@ -6530,6 +6529,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 14:07','캐릭 발밑 원판 → 등급 색 도넛, 검은 테두리는 얇게(아래 검은 점 표시도 뺌)'],
  ['12/25 14:05','헬 45라부터 체력 +20%(50라 보스와 무한 라운드 포함)'],
  ['12/25 14:03','캐릭 발밑 얇은 테두리 → 등급 색으로 꽉 찬 원판(폰에서 등급이 잘 보이게)'],
  ['12/25 14:00','현황 창 맨 위에 초월 목록 추가(가진 초월, 없는 초월과 재료 신화, 지금 합성되는지 표시)'],
