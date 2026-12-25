@@ -1042,7 +1042,7 @@ function tStats(s,tw){
  let dmg,rate,range;
  if(tw.hero){const H=HEROES.find(x=>x.id===tw.hid);dmg=H.dmg*(1+0.4*(tw.lvl-1));rate=H.rate*(1+0.03*(tw.lvl-1));range=H.range*CS}
  else{const T=TYPES[tw.t],R=RAR[tw.rar],M=tw.m&&MY[tw.m],B=M||T;dmg=B.dmg*(s.dif===3?HELL_MUL[tw.rar]:R.mul);if(tw.rar===TOP)dmg*=primalK(tw.family)*(PRIMAL_DMG[tw.family]||1);if(s.dif===3&&tw.m&&tw.rar>2&&ROLE_K[tw.m])dmg*=ROLE_K[tw.m][tw.rar-3];if(isPig(tw))dmg*=PIG_DMG;
-  rate=B.rate*(1+0.1*tw.rar);range=((BEAST_RANGE[tw.family]??B.range)+0.25*tw.rar)*CS;
+  rate=B.rate*(1+0.1*tw.rar);range=((BEAST_RANGE[tw.family]??B.range)+0.25*tw.rar+(tw.rar>=3?0.5:0))*CS; // 전설부터 +0.5칸
   const hid=s.hero&&s.hero.hid;
   if(hid==='paladin'&&Math.abs(s.hero.c-tw.c)<=1&&Math.abs(s.hero.r-tw.r)<=1)dmg*=1.15}
  {const bf=buffOf(s,tw);dmg*=bf.d*(1+0.06*dk(s,'fire'));rate*=bf.r*(1+0.06*dk(s,'wind'));if(soulOn(s,'wind'))range+=CS}
@@ -6518,6 +6518,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 13:19','전설 이상(전설·신화·초월·태초) 모든 캐릭 사거리 +0.5칸'],
  ['12/25 13:10','이번 라운드 몹 특성(거인·철갑 등)을 왼쪽 위 몹 수 아래에 라운드 내내 표시'],
  ['12/25 13:09','해제를 눌러도 잠금처럼 캐릭 선택이 풀림'],
  ['12/25 13:08','개인 미션이 겹치면 3단계 → 2단계 → 1단계 순으로 먼저 공격(전에는 앞에 가는 몹부터)'],
