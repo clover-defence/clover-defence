@@ -1007,8 +1007,8 @@ function autoMerge(s){for(let r=0;r<TOP;r++){if(!s.auto[r])continue;const ts=s.t
 const MOVE_WAIT=1;function canMove(s,tw){return (tw.mv||0)<=s.wave}
 function swapTower(s,a,c,r){const b=s.towers.find(t=>t.c===c&&t.r===r);if(!b||b===a||!canMove(s,a))return false;b.c=a.c;b.r=a.r;b.x=b.c*CS+8;b.y=b.r*CS+8;a.c=c;a.r=r;a.x=c*CS+8;a.y=r*CS+8;a.mv=s.wave+MOVE_WAIT;return true}
 function moveTower(s,tw,c,r){if(s.towers.some(t=>t.c===c&&t.r===r))return false;tw.c=c;tw.r=r;tw.x=c*CS+8;tw.y=r*CS+8;return true}
-// 판매 금액: 헬은 만드는 데 든 소환비(일반 100G, 등급마다 2배)의 70%. 태초는 다시 못 만드니 팔 수 없음
-function sellG(s,tw){return s.dif===3?Math.round(HELL_SUM*0.7*2**Math.min(tw.rar,TOP-1)):RAR[tw.rar].sell*moneyK(s)}
+// 판매 금액: 모든 모드에서 만드는 데 든 소환비(일반=소환 1번 값, 등급마다 2배)의 70%. 태초는 다시 못 만드니 팔 수 없음
+function sellG(s,tw){return Math.round(sumCost(s)*0.7*2**Math.min(tw.rar,TOP-1))}
 function sell(s,tw){if(tw.hero||tw.rar===TOP)return;if(tw.item){if(s.inv.length<8)s.inv.push(tw.item);else s.gold+=IRAR[tw.item.r].sell}s.towers=s.towers.filter(t=>t!==tw);s.gold+=sellG(s,tw);s.ev.push({k:'sell',tw})}
 function reroll(s,tw){if(tw.hero||isPig(tw)||tw.rar>=4||s.gold<reCost(tw))return false;s.gold-=reCost(tw);let id;do{id=drawFamily(tw.rar)}while(id===tw.family);setFamily(tw,id);tw.born=s.t;s.ev.push({k:'reroll',tw});return true}
 function upgrade(s,el){
@@ -6514,6 +6514,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 12:49','판매 금액 소환비 70%를 모든 모드에 적용. 초보·중수·고수: 일반 14, 희귀 28, 영웅 56, 전설 112(전 180), 신화 224(전 450), 초월 448G(전 1200)'],
  ['12/25 12:46','헬 판매 금액을 만드는 소환비의 70%로: 일반 70, 희귀 140, 영웅 280, 전설 560(전 900), 신화 1120(전 2250), 초월 2240G. 태초는 못 팔게 막음'],
  ['12/25 12:45','잠금 단추를 캐릭 가운데 자물쇠로 옮김: 캐릭을 누르면 뜨고, 누르면 잠금·해제'],
  ['12/25 12:36','캐릭을 누르면 잠금 단추: 잠근 캐릭은 자동조합에서 빠져요(이동과 직접 합성은 그대로)'],
