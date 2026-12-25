@@ -772,7 +772,7 @@ function mythHit(s,tw,e,dmg,sh){const M=MY[tw.m],mag=!M.phys,st=sh.it,live=()=>s
  case'lulu':hurt(s,e,dmg,st,mag);if(!e.dead){e.curseT=4;e.curseA=Math.max(e.curseT>0&&e.curseA||0,0.3)}break}
  s.ev.push({k:'hit',ty:M.base});s.fx.push(FXS[tw.family]&&s.fx.length<150?{k:'imp',x:e.x,y:e.y,t:0,f:tw.family,r:tw.rar,life:0.35}:{k:'spark',x:e.x,y:e.y,t:0,c:M.base})}
 // 때리는 순서(평타·필살기 공통): 보스 → 개인 미션 보스 → 부대장 → 일반 몹. 같은 순위면 가장 멀리 간 적
-function foeRank(e){return e.mission?2:e.boss?3:e.captain?1:0}
+function foeRank(e){return e.mission?2+(e.mission-1)*0.1:e.boss?3:e.captain?1:0}
 // 필살기 대상: 공격 사거리 안에 적이 있을 때만
 function skillTargets(s,tw){const area=attackOval(tw,tStats(s,tw).range),inr=s.enemies.filter(e=>!e.dead&&inOval(e,area));if(!inr.length)return null;
  const top=Math.max(...inr.map(foeRank));return{inr,grp:top?inr.filter(e=>foeRank(e)===top):inr}}
@@ -6516,6 +6516,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 13:08','개인 미션이 겹치면 3단계 → 2단계 → 1단계 순으로 먼저 공격(전에는 앞에 가는 몹부터)'],
  ['12/25 13:06','잠금·해제 단추를 확정 단추처럼 캐릭 가운데에 크게 띄움(머리 위 작은 자물쇠는 잠김 표시)'],
  ['12/25 12:55','헬 6라 몹 체력 20% 낮춤(155 → 124)'],
  ['12/25 12:53','옮길 자리 미리보기가 엉뚱한 곳에 뜨던 오류 고침(고른 칸에 정확히 뜸)'],
