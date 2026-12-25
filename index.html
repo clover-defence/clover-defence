@@ -6093,7 +6093,7 @@ function bgmTick(){try{
  if(!w){bgmStop(0.8);return}
  if(!BGM.buf[w]){if(BGM.cur&&(BGM.cur.id>2)!==(w>2))bgmStop(1);return}
  const boss=w%2===0;bgmStop(boss?0.5:1.2);
- const s=AC.createBufferSource(),g=AC.createGain();s.buffer=BGM.buf[w];s.loop=true;g.gain.value=0;g.gain.setTargetAtTime(0.77,AC.currentTime,boss?0.1:0.4);s.connect(g);g.connect(BGM.out);s.start();BGM.cur={id:w,s,g}
+ const s=AC.createBufferSource(),g=AC.createGain();s.buffer=BGM.buf[w];s.loop=true;g.gain.value=0;g.gain.setTargetAtTime(1,AC.currentTime,boss?0.1:0.4);s.connect(g);g.connect(BGM.out);s.start();BGM.cur={id:w,s,g}
 }catch(e){}}
 // 휴대폰은 화면을 누른 뒤에야 소리가 나옴
 for(const k of['pointerup','click'])document.addEventListener(k,()=>{try{if((VOL.bgm||VOL.sfx)&&audioOn().state!=='running')AC.resume()}catch(e){}},true);
@@ -6103,636 +6103,2020 @@ function showSound(){document.getElementById('pn')?.remove();const was=paused;pa
  b.innerHTML='<h2>소리 설정</h2>'+[['bgm','배경음'],['sfx','효과음']].map(([k,n])=>'<label class="volr" for="vol-'+k+'"><span>'+n+'</span><input type="range" id="vol-'+k+'" min="0" max="100" step="5"><b></b></label>').join('')+'<div class="pnd">0으로 내리면 꺼져요.</div>';
  for(const k in VOL){const i=b.querySelector('#vol-'+k),t=i.nextSibling,show=()=>{t.textContent=VOL[k]?VOL[k]+'%':'끔'};i.value=VOL[k];show();i.oninput=()=>{VOL[k]=+i.value;show();syncVol()};i.onchange=()=>{syncVol(true);if(k==='sfx')beep(660,0.08)}}
  const ok=document.createElement('button');ok.className='b go';ok.textContent='확인';ok.onclick=()=>{m.remove();if(!ov.classList.contains('on'))paused=was;syncVol(true)};b.append(ok);m.append(b);document.body.append(m)}
-async function renderBgm(id, sampleRate) {
-const sr = sampleRate || 32000;
-const songId = (id === 2 || id === 3 || id === 4) ? id : 1;
-const songs = {
-1: {
-bpm: 108, bars: 16, swing16: 0.14, swing8: 0.05,
-irSec: 0.95, irGain: 0.22, echoFb: 0.26, echoMix: 0.22, revMix: 0.28,
-leadCut: 3600, arpCut: 3400, padCut: 1450, bassCut: 1050,
-leadMode: 'split1', arpMode: 'harp', padWave: 'pad',
-leadVol: 0.24, arpVol: 0.14, padVol: 0.11, bassVol: 0.27, drumVol: 0.26,
-kickHi: 155, kickLo: 54, snareF: 185, snareD: 0.09, hatD: 0.032,
-chords: [
-'F3,A3,C4,E4', 'E3,G3,C4,E4', 'D3,F3,A3,C4', 'Bb2,F3,A3,D4:8 C3,G3,Bb3,D4:8',
-'F3,A3,C4,E4', 'A3,C4,E4,G4', 'G3,Bb3,D4,F4:8 C3,G3,Bb3,E4:8', 'F3,A3,C4,D4:8 C3,G3,Bb3,D4:8',
-'Bb3,D4,F4,A4', 'C3,G3,C4,E4', 'A3,C4,E4,G4', 'D3,A3,C4,F4',
-'G3,Bb3,D4,F4', 'C3,G3,Bb3,E4', 'Bb3,D4,F4,A4', 'C3,G3,Bb3,D4'
-],
-mel: [
-'C5:4 A4:2 Bb4:2 C5:4 F5:4', 'E5:2 D5:2 C5:4 G4:8',
-'A4:4 F4:2 G4:2 A4:4 D5:4', 'C5:2 Bb4:2 A4:4 G4:8',
-'C5:4 A4:2 Bb4:2 C5:4 F5:4', 'G5:2 F5:2 E5:4 C5:6 D5:2',
-'D5:2 C5:2 Bb4:4 A4:2 G4:6', 'F4:10 r:2 A4:2 C5:2',
-'D5:8 F5:4 E5:2 D5:2', 'E5:6 C5:2 G4:8',
-'C5:8 E5:4 D5:2 C5:2', 'D5:6 A4:2 F4:8',
-'Bb4:4 C5:2 D5:2 F5:4 D5:2 Bb4:2', 'C5:4 E5:2 G5:2 E5:8',
-'F5:4 D5:2 C5:2 Bb4:4 D5:4', 'C5:6 Bb4:2 A4:4 G4:4'
-],
-bass: [
-'F3:6 C3:2 F3:4 C3:4', 'E3:6 C3:2 E3:4 G3:4',
-'D3:6 A2:2 D3:4 C3:4', 'Bb2:6 F3:2 C3:4 G3:4',
-'F3:6 C3:2 F3:4 E3:4', 'A2:6 E3:2 A2:4 A3:4',
-'G2:6 D3:2 C3:4 E3:4', 'F3:6 C3:2 C3:4 G3:4',
-'Bb2:6 F3:2 Bb2:4 F3:4', 'C3:6 G3:2 C3:4 E3:4',
-'A2:6 E3:2 A2:4 G3:4', 'D3:6 A2:2 D3:4 F3:4',
-'G2:6 D3:2 G2:4 Bb2:4', 'C3:6 G3:2 C3:4 Bb2:4',
-'Bb2:6 F3:2 Bb2:4 D3:4', 'C3:6 G3:2 C3:4 E3:4'
-],
-arp: ['0:2 2:2 1:2 3:2 2:2 1:2 2:2 3:2', '0:2 1:2 2:2 3:2 1:2 2:2 3:2 2:2'],
-arpMap: '0000000011111111',
-drums: [
-'K.h.r.h.k.k.r.h.',
-'K.h.s.H.k.k.s.h.',
-'K.h.r.h.k.TTMMLL',
-'K.h.s.H.k.s.TMLH'
-],
-drumMap: '0002000311121113'
-},
-2: {
-bpm: 144, bars: 24, swing16: 0, swing8: 0,
-irSec: 1.15, irGain: 0.24, echoFb: 0.28, echoMix: 0.22, revMix: 0.30,
-leadCut: 4400, arpCut: 3600, padCut: 1650, bassCut: 1200,
-leadMode: 'brass', arpMode: 'harp', padWave: 'pad',
-leadVol: 0.23, arpVol: 0.14, padVol: 0.12, bassVol: 0.27, drumVol: 0.28,
-kickHi: 180, kickLo: 56, snareF: 205, snareD: 0.15, hatD: 0.030,
-chords: [
-'F3,Ab3,C4,F4', 'F3,Ab3,C4,Eb4', 'Db3,F3,Ab3,C4', 'Eb3,G3,Bb3,Eb4',
-'F3,Ab3,C4,F4', 'C3,Eb3,Ab3,C4', 'Bb2,Db3,F3,Ab3', 'C3,E3,G3,Bb3',
-'Ab3,C4,Eb4,Ab4', 'G3,Bb3,Eb4,G4', 'F3,Ab3,C4,Eb4', 'Db3,F3,Ab3,Db4',
-'Bb2,Db3,F3,Ab3', 'Eb3,G3,Bb3,Db4', 'Ab3,C4,Eb4,Ab4:8 Db3,F3,Ab3,Db4:8', 'C3,F3,G3,C4:8 C3,E3,G3,Bb3:8',
-'F3,Ab3,C4,F4', 'Eb3,G3,Bb3,Eb4', 'Db3,F3,Ab3,C4', 'C3,E3,G3,Bb3',
-'F3,Ab3,C4,Eb4', 'Bb2,Db3,F3,Ab3', 'Db3,F3,Ab3,C4:8 Bb2,Db3,F3,G3:8', 'C3,E3,G3,Bb3'
-],
-mel: [
-'C5:4 Ab4:2 Bb4:2 C5:4 F5:4', 'Eb5:2 Db5:2 C5:4 G4:8',
-'Ab4:4 F4:2 G4:2 Ab4:4 Db5:4', 'C5:2 Bb4:2 Ab4:4 G4:8',
-'C5:4 Ab4:2 Bb4:2 C5:4 F5:4', 'G5:2 F5:2 Eb5:4 C5:6 Db5:2',
-'Db5:2 C5:2 Bb4:4 Ab4:2 G4:2 F4:4', 'G4:8 E4:4 G4:4',
-'Eb5:8 C5:4 Ab4:4', 'Bb4:6 C5:2 G4:8',
-'C5:8 F5:4 Eb5:4', 'Db5:6 C5:2 Ab4:8',
-'Bb4:4 Db5:4 F5:4 Eb5:2 Db5:2', 'Eb5:4 G5:4 Eb5:8',
-'Ab5:4 Eb5:4 F5:4 Db5:4', 'C5:8 G4:4 C5:4',
-'C5:4 Ab4:2 Bb4:2 C5:4 F5:2 G5:2', 'Ab5:4 G5:2 F5:2 Eb5:8',
-'F5:4 Db5:2 Eb5:2 F5:4 Ab5:4', 'G5:6 F5:2 E5:8',
-'F5:4 C5:2 Db5:2 Eb5:4 F5:4', 'G5:2 F5:2 Eb5:4 Db5:4 Bb4:4',
-'Ab4:4 C5:4 Db5:4 Bb4:4', 'C5:4 G4:4 E4:4 G4:4'
-],
-bass: [
-'F3:2 F2:2 F3:2 F2:2 F3:2 F2:2 C3:2 Eb3:2', 'F3:2 F2:2 F3:2 F2:2 F3:2 C3:2 Eb3:2 C3:2',
-'Db3:2 Db2:2 Db3:2 Ab2:2 Db3:2 Db2:2 C3:2 Db3:2', 'Eb3:2 Eb2:2 Eb3:2 Bb2:2 Eb3:2 Eb2:2 D3:2 Eb3:2',
-'F3:2 F2:2 F3:2 F2:2 F3:2 C3:2 Eb3:2 F3:2', 'C3:2 Ab2:2 C3:2 Ab2:2 C3:2 Eb3:2 C3:2 Ab2:2',
-'Bb2:2 F3:2 Bb2:2 F3:2 Bb2:2 Ab2:2 G2:2 F2:2', 'C3:2 G2:2 C3:2 G2:2 C3:2 E3:2 G3:2 Bb2:2',
-'Ab2:2 Eb3:2 Ab2:2 Eb3:2 Ab2:2 Eb3:2 Ab2:2 C3:2', 'G2:2 Eb3:2 G2:2 Eb3:2 G2:2 Bb2:2 Eb3:2 G2:2',
-'F2:2 C3:2 F2:2 C3:2 F2:2 Ab2:2 C3:2 Eb3:2', 'Db3:2 Ab2:2 Db3:2 Ab2:2 Db3:2 F3:2 Db3:2 Ab2:2',
-'Bb2:2 F3:2 Bb2:2 F3:2 Bb2:2 Db3:2 F3:2 Ab2:2', 'Eb3:2 Bb2:2 Eb3:2 Bb2:2 Eb3:2 G3:2 Eb3:2 Bb2:2',
-'Ab2:2 Eb3:2 Ab2:2 C3:2 Db3:2 Ab2:2 Db3:2 F3:2', 'C3:2 G2:2 C3:2 G2:2 C3:2 E3:2 G3:2 Bb2:2',
-'F3:2 F2:2 F3:2 C3:2 F3:2 F2:2 Eb3:2 C3:2', 'Eb3:2 Bb2:2 Eb3:2 Bb2:2 Eb3:2 G2:2 Bb2:2 Eb3:2',
-'Db3:2 Ab2:2 Db3:2 Ab2:2 Db3:2 F3:2 C3:2 Ab2:2', 'C3:2 G2:2 C3:2 G2:2 C3:2 E3:2 G3:2 E3:2',
-'F3:2 F2:2 F3:2 C3:2 F3:2 Eb3:2 C3:2 Ab2:2', 'Bb2:2 F3:2 Bb2:2 F3:2 Bb2:2 Db3:2 F3:2 Bb2:2',
-'Db3:2 Ab2:2 Db3:2 F3:2 G2:2 Bb2:2 Db3:2 F3:2', 'C3:2 G2:2 C3:2 E3:2 G3:2 E3:2 C3:2 G2:2'
-],
-arp: ['0:2 2:2 0:2 3:2 1:2 2:2 3:2 2:2', '0:2 1:2 2:2 3:2 2:2 1:2 2:2 3:2'],
-arpMap: '000000001111111100000000',
-drums: [
-'K.h.S.h.k.K.S.h.',
-'K.H.S.h.k.K.S.H.',
-'K.h.S.h.K.TTMMLL',
-'K.K.S.S.K.ssTMLL'
-],
-drumMap: '000200031112111311021103'
-},
-3: {
-bpm: 96, bars: 16, swing16: 0, swing8: 0,
-irSec: 1.75, irGain: 0.25, echoFb: 0.34, echoMix: 0.28, revMix: 0.38,
-leadCut: 2400, arpCut: 3600, padCut: 1150, bassCut: 950,
-leadMode: 'split3', arpMode: 'bell', padWave: 'choir',
-leadVol: 0.23, arpVol: 0.14, padVol: 0.13, bassVol: 0.26, drumVol: 0.22,
-kickHi: 140, kickLo: 50, snareF: 165, snareD: 0.12, hatD: 0.042,
-chords: [
-'D3,A3,E4,F4', 'D3,A3,D4,F4', 'Bb2,F3,A3,D4', 'A2,E3,G3,D4:8 A2,E3,G3,C#4:8',
-'D3,A3,E4,F4', 'C3,F3,A3,D4', 'Bb2,G3,Bb3,D4', 'A2,E3,A3,D4:8 A2,E3,G3,C#4:8',
-'Bb2,F3,A3,D4', 'C3,G3,A3,E4', 'D3,A3,E4,F4', 'A2,F3,A3,C4',
-'G2,D3,Bb3,F4', 'Eb3,G3,Bb3,D4', 'A2,D3,F3,A3', 'A2,E3,G3,C#4'
-],
-mel: [
-'D5:8 F5:4 E5:4', 'Bb4:12 A4:4',
-'G4:4 A4:4 Bb4:4 D5:4', 'C#5:12 A4:4',
-'D5:8 F5:4 E5:4', 'G5:4 F5:2 E5:2 D5:8',
-'E5:4 D5:4 Bb4:4 G4:4', 'A4:16',
-'F5:6 E5:2 D5:4 Bb4:4', 'E5:6 D5:2 C5:4 G4:4',
-'A4:4 D5:4 E5:4 F5:4', 'A5:12 F5:4',
-'G5:4 F5:2 E5:2 D5:4 Bb4:4', 'Eb5:4 D5:4 Bb4:4 G4:4',
-'A4:8 D5:4 F5:4', 'E5:4 Bb4:4 C#5:4 A4:4'
-],
-bass: [
-'D3:8 A2:4 D3:4', 'D3:8 A2:4 F3:4',
-'Bb2:8 F3:4 Bb2:4', 'A2:8 E3:4 A2:4',
-'D3:8 A2:4 D3:4', 'C3:8 A2:4 C3:4',
-'Bb2:8 G2:4 Bb2:4', 'A2:8 E3:4 A2:4',
-'Bb2:4 F3:4 Bb2:4 F3:4', 'C3:4 G3:4 C3:4 G3:4',
-'D3:4 A2:4 D3:4 A2:4', 'A2:4 F3:4 A2:4 C3:4',
-'G2:4 D3:4 G2:4 Bb2:4', 'Eb3:4 Bb2:4 Eb3:4 G2:4',
-'A2:4 D3:4 A2:4 F3:4', 'A2:4 E3:4 G2:4 E2:4'
-],
-arp: ['0:4 r:2 3:2 r:4 2:2 1:2', '0:2 1:2 2:2 3:2 2:2 1:2 2:2 3:2'],
-arpMap: '0000000011111111',
-drums: [
-'K...h...r...h...',
-'K.h.r.h.k.h.r.h.',
-'K...h...r...TMLL',
-'K.h.r.h.k.h.TMLL'
-],
-drumMap: '0002000211131113'
-},
-4: {
-bpm: 160, bars: 24, swing16: 0, swing8: 0,
-irSec: 1.20, irGain: 0.24, echoFb: 0.27, echoMix: 0.20, revMix: 0.30,
-leadCut: 4600, arpCut: 4000, padCut: 1500, bassCut: 1300,
-leadMode: 'brass', arpMode: 'harp', padWave: 'choir',
-leadVol: 0.23, arpVol: 0.14, padVol: 0.12, bassVol: 0.28, drumVol: 0.29,
-kickHi: 195, kickLo: 54, snareF: 215, snareD: 0.16, hatD: 0.028,
-chords: [
-'D3,A3,D4,F4', 'D3,G#3,B3,E4', 'D3,G3,Bb3,Eb4', 'D3,G3,Bb3,C#4',
-'D3,A3,D4,F4', 'Bb2,G3,Bb3,D4', 'Eb3,G3,Bb3,Eb4', 'A2,E3,G3,C#4',
-'G2,D3,G3,Bb3', 'Ab2,D3,F3,B3', 'A2,D3,F3,A3', 'Bb2,F3,A3,D4',
-'Eb3,G3,Bb3,Eb4', 'C#3,E3,G3,Bb3', 'D3,A3,D4,F4', 'A2,E3,G3,C#4',
-'D3,A3,D4,F4', 'Eb3,G3,Bb3,Eb4', 'G#3,B3,D4,E4', 'A2,E3,G3,C#4',
-'D3,A3,D4,F4', 'Bb2,Db3,F3,Bb3', 'Eb3,G3,Bb3,Eb4:8 C#3,E3,G3,Bb3:8', 'A2,E3,G3,Bb3:8 A2,E3,G3,C#4:8'
-],
-mel: [
-'D5:4 F5:2 E5:2 Bb4:4 A4:4', 'D5:4 F5:2 E5:2 G#4:8',
-'Eb5:4 D5:2 C5:2 Bb4:4 G4:4', 'A4:4 C#5:4 E5:4 G5:4',
-'D5:4 F5:2 E5:2 Bb4:4 A4:4', 'G5:4 F5:2 Eb5:2 D5:4 Bb4:4',
-'Eb5:4 G5:4 F5:4 Eb5:4', 'E5:4 C#5:4 A4:4 Bb4:4',
-'G5:8 Bb5:4 A5:4', 'Ab5:4 F5:4 D5:4 B4:4',
-'A5:8 F5:4 D5:4', 'D5:4 F5:4 A5:4 G5:4',
-'G5:8 Eb5:4 Bb4:4', 'C#5:4 E5:4 G5:4 Bb5:4',
-'A5:12 G5:4', 'E5:4 C#5:4 Bb4:4 A4:4',
-'D5:4 F5:2 E5:2 Bb4:4 A4:4', 'Eb5:4 G5:2 F5:2 Eb5:4 D5:4',
-'E5:4 G#5:4 B5:4 E5:4', 'A5:8 G5:4 E5:4',
-'F5:4 D5:2 E5:2 F5:4 A5:4', 'Bb5:4 Ab5:4 F5:4 Db5:4',
-'Eb5:4 Bb4:4 C#5:4 G5:4', 'E5:4 C#5:4 Bb4:4 A4:4'
-],
-bass: [
-'D3:2 D2:2 D3:2 D2:2 D3:2 D2:2 F3:2 E3:2', 'D3:2 D2:2 D3:2 D2:2 D3:2 B2:2 G#2:2 E2:2',
-'D3:2 D2:2 Eb3:2 D2:2 D3:2 Bb2:2 G2:2 Eb2:2', 'D3:2 D2:2 C#3:2 A2:2 G2:2 E2:2 A2:2 C#3:2',
-'D3:2 D2:2 D3:2 A2:2 D3:2 D2:2 F3:2 E3:2', 'Bb2:2 Bb2:2 G2:2 Bb2:2 D3:2 Bb2:2 G2:2 D2:2',
-'Eb3:2 Eb2:2 Eb3:2 Bb2:2 Eb3:2 G2:2 Bb2:2 Eb3:2', 'A2:2 A2:2 E3:2 C#3:2 A2:2 G2:2 E2:2 A2:2',
-'G2:2 G2:2 D3:2 Bb2:2 G2:2 D3:2 Bb2:2 G2:2', 'G#2:2 G#2:2 D3:2 F3:2 B2:2 G#2:2 F2:2 D2:2',
-'A2:2 A2:2 D3:2 F3:2 A2:2 D3:2 F3:2 D3:2', 'Bb2:2 Bb2:2 F3:2 D3:2 Bb2:2 F3:2 A2:2 D3:2',
-'Eb3:2 Eb2:2 Bb2:2 G2:2 Eb3:2 Bb2:2 Eb3:2 G2:2', 'C#3:2 C#2:2 G2:2 Bb2:2 C#3:2 E3:2 G2:2 Bb2:2',
-'D3:2 D2:2 A2:2 F2:2 D3:2 A2:2 F3:2 D3:2', 'A2:2 E2:2 A2:2 C#3:2 E3:2 C#3:2 A2:2 E2:2',
-'D3:2 D2:2 D3:2 A2:2 D3:2 F3:2 E3:2 C#3:2', 'Eb3:2 Eb2:2 G2:2 Bb2:2 Eb3:2 Bb2:2 G2:2 Eb2:2',
-'G#2:2 G#2:2 B2:2 E3:2 G#2:2 B2:2 D3:2 E3:2', 'A2:2 A2:2 E3:2 G2:2 A2:2 C#3:2 E3:2 G3:2',
-'D3:2 D2:2 D3:2 A2:2 D3:2 F3:2 A2:2 D3:2', 'Bb2:2 Bb2:2 F3:2 Db3:2 Bb2:2 F3:2 Db3:2 Bb2:2',
-'Eb3:2 Eb2:2 G2:2 Bb2:2 C#3:2 C#2:2 E2:2 G2:2', 'A2:2 E2:2 Bb2:2 G2:2 A2:2 E3:2 C#3:2 A2:2'
-],
-arp: ['0:2 2:2 1:2 2:2 0:2 3:2 2:2 1:2', '0:1 2:1 1:2 3:2 2:2 0:1 2:1 3:2 2:2 1:2'],
-arpMap: '000000010000000100010001',
-drums: [
-'K.K.S.h.K.K.S.h.',
-'K.K.S.K.K.K.S.H.',
-'K.K.S.h.K.TTMMLL',
-'K.K.S.K.ssTTMMLL'
-],
-drumMap: '000200031112111311021113'
+const bgmRest=()=>new Promise(r=>setTimeout(r));
+const SONGS={};
+SONGS[1]=(()=>{
+async function renderSong(sampleRate) {
+const Offline = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+const beat = 60 / 108;
+const bar = 4 * beat;
+const bars = 24;
+const frames = Math.round(bars * bar * sampleRate);
+const seconds = frames / sampleRate;
+const ctx = new Offline(2, frames + Math.round(4 * sampleRate), sampleRate);
+const rate = 16000;
+const tau = 2 * Math.PI;
+const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
+let seed = 427159;
+function rnd() {
+seed ^= seed << 13;
+seed ^= seed >>> 17;
+seed ^= seed << 5;
+return (seed >>> 0) / 4294967296;
 }
-};
-const cfg = songs[songId];
-const beatSec = 60 / cfg.bpm;
-const barSec = beatSec * 4;
-const s16 = beatSec / 4;
-const loopSec = cfg.bars * barSec;
-const loopSamples = Math.round(loopSec * sr);
-const tailSec = 3.2;
-const totalSec = loopSec + tailSec;
-const totalSamples = loopSamples + Math.round(tailSec * sr);
-let seed = 0x13579bdf ^ (songId * 0x9e3779b1);
-function rand() {
-seed = (seed + 0x6d2b79f5) | 0;
-let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+const noise = () => 2 * rnd() - 1;
+function mono(duration, draw) {
+const buffer = ctx.createBuffer(1, Math.ceil(duration * rate), rate);
+const samples = buffer.getChannelData(0);
+for (let i = 0; i < samples.length; i++) {
+samples[i] = draw(i / rate, i);
 }
-const semiMap = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-function noteFreq(tok) {
-const m = /^([A-G])([#b]?)(-?\d)$/.exec(tok);
-if (!m) return 0;
-const semi = semiMap[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
-const midi = (parseInt(m[3], 10) + 1) * 12 + semi;
-return 440 * Math.pow(2, (midi - 69) / 12);
+return buffer;
 }
-function stepTime(bar, step) {
-let off = 0;
-if (cfg.swing16 && (step & 1)) off += cfg.swing16 * s16;
-if (cfg.swing8 && ((step & 3) === 2)) off += cfg.swing8 * s16;
-return Math.max(0, bar * barSec + step * s16 + off);
+function filter(type, frequency, q = 0.707) {
+const node = ctx.createBiquadFilter();
+node.type = type;
+node.frequency.value = frequency;
+node.Q.value = q;
+return node;
 }
-const Ctx = typeof OfflineAudioContext !== 'undefined' ? OfflineAudioContext : webkitOfflineAudioContext;
-const ctx = new Ctx(1, totalSamples, sr);
-function wave(imag) {
-return ctx.createPeriodicWave(new Float32Array(imag.length), new Float32Array(imag));
+const master = ctx.createDynamicsCompressor();
+master.threshold.value = -17;
+master.knee.value = 17;
+master.ratio.value = 1.45;
+master.attack.value = 0.014;
+master.release.value = 0.13;
+master.connect(ctx.destination);
+const room = ctx.createBuffer(2, Math.round(1.85 * sampleRate), sampleRate);
+const reflections = [[0.012, 0.36], [0.021, -0.26], [0.034, 0.23],
+[0.051, 0.18], [0.069, -0.16], [0.092, 0.12]];
+for (let side = 0; side < 2; side++) {
+const samples = room.getChannelData(side);
+let smoothed = 0;
+for (let i = 0; i < samples.length; i++) {
+const t = i / sampleRate;
+smoothed += (0.44 * Math.exp(-1.6 * t) + 0.045) * (noise() - smoothed);
+samples[i] = smoothed * Math.min(1, t * 34) * Math.exp(-5.4 * t)
+* Math.min(1, (1.85 - t) * 17) * 0.43;
 }
-const waves = {
-flute: wave([0, 1, 0.25, 0.08, 0.03, 0.01]),
-pad: wave([0, 1, 0.55, 0.35, 0.20, 0.12, 0.07, 0.04, 0.02]),
-harp: wave([0, 1, 0.72, 0.50, 0.34, 0.22, 0.14, 0.09, 0.05, 0.03]),
-brass: wave([0, 1, 0.85, 0.72, 0.58, 0.45, 0.34, 0.25, 0.18, 0.12, 0.08, 0.05, 0.03]),
-bass: wave([0, 0.85, 1.0, 0.55, 0.28, 0.12, 0.05]),
-choir: wave([0, 1, 0.45, 0.50, 0.18, 0.28, 0.12, 0.04]),
-kick: wave([0, 1, 0.40, 0.22, 0.12, 0.06])
-};
-const noiseLen = Math.round(sr * 1.5);
-const noiseBuf = ctx.createBuffer(1, noiseLen, sr);
-const nd = noiseBuf.getChannelData(0);
-for (let i = 0; i < noiseLen; i++) nd[i] = rand() * 2 - 1;
-const irLen = Math.round(sr * cfg.irSec);
-const irBuf = ctx.createBuffer(1, irLen, sr);
-const idata = irBuf.getChannelData(0);
-let lp = 0;
-const fadeSamples = Math.max(1, Math.round(sr * 0.004));
-for (let i = 0; i < irLen; i++) {
-const env = Math.exp(-3.8 * i / irLen) * Math.min(1, i / fadeSamples);
-lp = lp * 0.62 + (rand() * 2 - 1) * 0.38;
-idata[i] = lp * env * cfg.irGain;
-}
-const master = ctx.createGain();
-master.gain.setValueAtTime(1, 0);
-const masterHp = ctx.createBiquadFilter();
-masterHp.type = 'highpass';
-masterHp.frequency.setValueAtTime(48, 0);
-master.connect(masterHp);
-masterHp.connect(ctx.destination);
-const dry = ctx.createGain();
-dry.gain.setValueAtTime(1, 0);
-dry.connect(master);
-const revSend = ctx.createGain();
-revSend.gain.setValueAtTime(cfg.revMix, 0);
-const conv = ctx.createConvolver();
-conv.normalize = false;
-conv.buffer = irBuf;
-revSend.connect(conv);
-conv.connect(master);
-const echoSend = ctx.createGain();
-echoSend.gain.setValueAtTime(cfg.echoMix, 0);
-const delay = ctx.createDelay(2.0);
-delay.delayTime.setValueAtTime(0.75 * beatSec, 0);
-const echoLp = ctx.createBiquadFilter();
-echoLp.type = 'lowpass';
-echoLp.frequency.setValueAtTime(2200, 0);
-const echoFb = ctx.createGain();
-echoFb.gain.setValueAtTime(cfg.echoFb, 0);
-echoSend.connect(delay);
-delay.connect(echoLp);
-echoLp.connect(echoFb);
-echoFb.connect(delay);
-echoLp.connect(master);
-echoLp.connect(revSend);
-function makeBus(cut, toEcho, toRev) {
-const f = ctx.createBiquadFilter();
-f.type = 'lowpass';
-f.frequency.setValueAtTime(cut, 0);
-f.connect(dry);
-if (toRev) {
-const g = ctx.createGain();
-g.gain.setValueAtTime(toRev, 0);
-f.connect(g);
-g.connect(revSend);
-}
-if (toEcho) {
-const g = ctx.createGain();
-g.gain.setValueAtTime(toEcho, 0);
-f.connect(g);
-g.connect(echoSend);
-}
-return f;
-}
-const leadBus = makeBus(cfg.leadCut, 0.75, 0.85);
-const arpBus = makeBus(cfg.arpCut, 0.55, 0.65);
-const padBus = makeBus(cfg.padCut, 0, 0.70);
-const bassBus = makeBus(cfg.bassCut, 0, 0);
-const drumBus = ctx.createGain();
-drumBus.gain.setValueAtTime(1, 0);
-drumBus.connect(dry);
-const drumRev = ctx.createGain();
-drumRev.gain.setValueAtTime(0.32, 0);
-drumRev.connect(revSend);
-const hatFilter = ctx.createBiquadFilter();
-hatFilter.type = 'highpass';
-hatFilter.frequency.setValueAtTime(5600, 0);
-hatFilter.connect(drumBus);
-const snareFilter = ctx.createBiquadFilter();
-snareFilter.type = 'highpass';
-snareFilter.frequency.setValueAtTime(1350, 0);
-snareFilter.connect(drumBus);
-snareFilter.connect(drumRev);
-const lfo = ctx.createOscillator();
-lfo.frequency.setValueAtTime(5.1, 0);
-const vib = ctx.createGain();
-vib.gain.setValueAtTime(10, 0);
-lfo.connect(vib);
-lfo.start(0);
-lfo.stop(totalSec);
-function hum(v) {
-return v * (0.94 + rand() * 0.12);
-}
-function playFM(freq, t, dur, vel, modRatio, modDepth, modDecay, rel, bus) {
-if (!freq || vel <= 0) return;
-const car = ctx.createOscillator();
-const mod = ctx.createOscillator();
-const mg = ctx.createGain();
-const g = ctx.createGain();
-car.setPeriodicWave(waves.flute);
-car.frequency.setValueAtTime(freq, t);
-mod.frequency.setValueAtTime(freq * modRatio, t);
-mg.gain.setValueAtTime(Math.max(0.01, freq * modDepth), t);
-const tModEnd = t + Math.max(0.02, modDecay);
-mg.gain.exponentialRampToValueAtTime(0.001, tModEnd);
-const tAtk = t + 0.005;
-const tEnd = Math.max(tAtk + 0.04, t + Math.max(dur * 0.7, rel));
-g.gain.setValueAtTime(0.0001, t);
-g.gain.linearRampToValueAtTime(vel, tAtk);
-g.gain.exponentialRampToValueAtTime(0.0001, tEnd);
-mod.connect(mg);
-mg.connect(car.frequency);
-car.connect(g);
-g.connect(bus);
-car.start(t);
-mod.start(t);
-car.stop(tEnd + 0.02);
-mod.stop(tEnd + 0.02);
-}
-function playDetuned(freq, t, dur, vel, w, det, atk, rel, bus, useVib) {
-if (!freq || vel <= 0) return;
-const o1 = ctx.createOscillator();
-const o2 = ctx.createOscillator();
-const g = ctx.createGain();
-o1.setPeriodicWave(w);
-o2.setPeriodicWave(w);
-o1.frequency.setValueAtTime(freq, t);
-o2.frequency.setValueAtTime(freq, t);
-o1.detune.setValueAtTime(-det, t);
-o2.detune.setValueAtTime(det, t);
-if (useVib) {
-vib.connect(o1.detune);
-vib.connect(o2.detune);
-}
-const tAtk = t + Math.min(atk, dur * 0.45);
-const tHold = Math.max(tAtk + 0.01, t + dur - 0.02);
-const tEnd = tHold + rel;
-g.gain.setValueAtTime(0.0001, t);
-g.gain.linearRampToValueAtTime(vel, tAtk);
-g.gain.setValueAtTime(vel, tHold);
-g.gain.exponentialRampToValueAtTime(0.0001, tEnd);
-o1.connect(g);
-o2.connect(g);
-g.connect(bus);
-o1.start(t);
-o2.start(t);
-o1.stop(tEnd + 0.02);
-o2.stop(tEnd + 0.02);
-}
-function playPluck(freq, t, dur, vel, bus) {
-if (!freq || vel <= 0) return;
-const o = ctx.createOscillator();
-const g = ctx.createGain();
-o.setPeriodicWave(waves.harp);
-o.frequency.setValueAtTime(freq, t);
-const tAtk = t + 0.007;
-const tMid = Math.max(tAtk + 0.01, t + Math.min(dur * 0.55, 0.22));
-const tEnd = Math.max(tMid + 0.02, t + dur + 0.12);
-g.gain.setValueAtTime(0.0001, t);
-g.gain.linearRampToValueAtTime(vel, tAtk);
-g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vel * 0.24), tMid);
-g.gain.exponentialRampToValueAtTime(0.0001, tEnd);
-o.connect(g);
-g.connect(bus);
-o.start(t);
-o.stop(tEnd + 0.02);
-}
-function playBass(freq, t, dur, vel) {
-if (!freq || vel <= 0) return;
-const o = ctx.createOscillator();
-const g = ctx.createGain();
-o.setPeriodicWave(waves.bass);
-o.frequency.setValueAtTime(freq, t);
-const tAtk = t + 0.006;
-const tDec = Math.max(tAtk + 0.01, t + Math.min(dur * 0.45, 0.08));
-const tRel = Math.max(tDec + 0.005, t + dur - 0.02);
-const tEnd = tRel + 0.06;
-g.gain.setValueAtTime(0.0001, t);
-g.gain.linearRampToValueAtTime(vel, tAtk);
-g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vel * 0.62), tDec);
-g.gain.setValueAtTime(Math.max(0.0001, vel * 0.62), tRel);
-g.gain.exponentialRampToValueAtTime(0.0001, tEnd);
-o.connect(g);
-g.connect(bassBus);
-o.start(t);
-o.stop(tEnd + 0.02);
-}
-function playKick(t, vel) {
-const o = ctx.createOscillator();
-const g = ctx.createGain();
-o.setPeriodicWave(waves.kick);
-o.frequency.setValueAtTime(cfg.kickHi, t);
-o.frequency.exponentialRampToValueAtTime(cfg.kickLo, t + 0.07);
-g.gain.setValueAtTime(0.0001, t);
-g.gain.linearRampToValueAtTime(vel, t + 0.004);
-g.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
-o.connect(g);
-g.connect(drumBus);
-o.start(t);
-o.stop(t + 0.21);
-}
-function playSnare(t, vel, rim) {
-const o = ctx.createOscillator();
-const og = ctx.createGain();
-o.frequency.setValueAtTime(rim ? cfg.snareF * 1.45 : cfg.snareF, t);
-o.frequency.exponentialRampToValueAtTime(rim ? cfg.snareF * 1.1 : cfg.snareF * 0.62, t + 0.055);
-og.gain.setValueAtTime(0.0001, t);
-og.gain.linearRampToValueAtTime(vel * (rim ? 0.55 : 0.72), t + 0.003);
-og.gain.exponentialRampToValueAtTime(0.0001, t + (rim ? 0.055 : 0.11));
-o.connect(og);
-og.connect(drumBus);
-o.connect(drumRev);
-o.start(t);
-o.stop(t + 0.13);
-const n = ctx.createBufferSource();
-const ng = ctx.createGain();
-n.buffer = noiseBuf;
-const dur = rim ? 0.045 : cfg.snareD;
-ng.gain.setValueAtTime(0.0001, t);
-ng.gain.linearRampToValueAtTime(vel * (rim ? 0.35 : 0.78), t + 0.003);
-ng.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-n.connect(ng);
-ng.connect(snareFilter);
-n.start(t, rand() * 0.8, dur + 0.02);
-}
-function playHat(t, vel, open) {
-const n = ctx.createBufferSource();
-const g = ctx.createGain();
-n.buffer = noiseBuf;
-const dur = open ? cfg.hatD * 3.8 : cfg.hatD;
-g.gain.setValueAtTime(0.0001, t);
-g.gain.linearRampToValueAtTime(vel, t + 0.003);
-g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-n.connect(g);
-g.connect(hatFilter);
-n.start(t, rand() * 0.8, dur + 0.02);
-}
-function playTom(t, vel, f0) {
-const o = ctx.createOscillator();
-const g = ctx.createGain();
-o.setPeriodicWave(waves.kick);
-o.frequency.setValueAtTime(f0, t);
-o.frequency.exponentialRampToValueAtTime(f0 * 0.56, t + 0.10);
-g.gain.setValueAtTime(0.0001, t);
-g.gain.linearRampToValueAtTime(vel, t + 0.004);
-g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
-o.connect(g);
-g.connect(drumBus);
-g.connect(drumRev);
-o.start(t);
-o.stop(t + 0.19);
-}
-function parseEvents(bars) {
-const out = [];
-for (let b = 0; b < bars.length; b++) {
-const toks = bars[b].split(' ');
-let st = 0;
-for (let i = 0; i < toks.length; i++) {
-const parts = toks[i].split(':');
-const len = parts[1] ? parseInt(parts[1], 10) : 16;
-if (parts[0] !== 'r' && parts[0] !== '-') {
-const t = stepTime(b, st);
-const dur = Math.max(0.04, stepTime(b, st + len) - t);
-out.push({ b, st, t, dur, val: parts[0] });
-}
-st += len;
-}
-}
-return out;
-}
-const melEv = parseEvents(cfg.mel);
-for (let i = 0; i < melEv.length; i++) {
-const e = melEv[i];
-const f = noteFreq(e.val);
-const v = hum(cfg.leadVol);
-if (cfg.leadMode === 'split1') {
-if (e.b < 8) playFM(f, e.t, e.dur, v * 1.12, 3.98, 1.8, 0.055, Math.min(0.45, e.dur + 0.12), leadBus);
-else playDetuned(f, e.t, e.dur, v * 0.88, waves.flute, 3.5, 0.028, 0.16, leadBus, true);
-} else if (cfg.leadMode === 'split3') {
-if (e.b < 8) playDetuned(f, e.t, e.dur, v * 0.90, waves.brass, 5, 0.055, 0.24, leadBus, true);
-else playFM(f, e.t, e.dur, v * 1.05, 2.756, 2.2, 0.38, Math.min(0.95, e.dur + 0.35), leadBus);
-} else {
-playDetuned(f, e.t, e.dur, v, waves.brass, 6.5, 0.018, 0.15, leadBus, true);
-}
-}
-const chordEv = parseEvents(cfg.chords);
-const barChords = Array.from({ length: cfg.bars }, () => []);
-for (let i = 0; i < chordEv.length; i++) {
-const e = chordEv[i];
-const notes = e.val.split(',').map(noteFreq);
-barChords[e.b].push({ st: e.st, notes });
-const v = hum(cfg.padVol / Math.sqrt(notes.length));
-for (let j = 0; j < notes.length; j++) {
-playDetuned(notes[j], e.t, e.dur, v, waves[cfg.padWave], 6, 0.22, 0.35, padBus, true);
-}
-}
-for (let b = 0; b < cfg.bars; b++) {
-const patIdx = parseInt(cfg.arpMap[b] || '0', 10);
-const toks = cfg.arp[patIdx].split(' ');
-const cs = barChords[b];
-let st = 0;
-for (let i = 0; i < toks.length; i++) {
-const p = toks[i].split(':');
-const len = parseInt(p[1], 10);
-if (p[0] !== 'r' && p[0] !== '-') {
-const deg = parseInt(p[0], 10);
-let active = cs[0].notes;
-for (let k = 0; k < cs.length; k++) if (cs[k].st <= st) active = cs[k].notes;
-const f = active[deg % active.length] * 2;
-const t = stepTime(b, st);
-const dur = Math.max(0.04, stepTime(b, st + len) - t);
-const v = hum(cfg.arpVol * (st === 0 || st === 8 ? 1.12 : 0.92));
-if (cfg.arpMode === 'bell' && b < 8) {
-playFM(f, t, dur, v * 0.95, 2.756, 2.0, 0.32, 0.65, arpBus);
-} else {
-playPluck(f, t, dur, v, arpBus);
-}
-}
-st += len;
-}
-}
-const bassEv = parseEvents(cfg.bass);
-for (let i = 0; i < bassEv.length; i++) {
-const e = bassEv[i];
-playBass(noteFreq(e.val), e.t, e.dur, hum(cfg.bassVol));
-}
-for (let b = 0; b < cfg.bars; b++) {
-const pat = cfg.drums[parseInt(cfg.drumMap[b], 10)];
-for (let st = 0; st < 16; st++) {
-const ch = pat[st];
-if (ch === '.') continue;
-const t = stepTime(b, st);
-const dv = hum(cfg.drumVol);
-if (ch === 'K') playKick(t, dv * 1.15);
-else if (ch === 'k') playKick(t, dv * 0.85);
-else if (ch === 'S') playSnare(t, dv * 0.92, false);
-else if (ch === 's') playSnare(t, dv * 0.64, false);
-else if (ch === 'r') playSnare(t, dv * 0.56, true);
-else if (ch === 'H') playHat(t, dv * 0.42, true);
-else if (ch === 'h') playHat(t, dv * 0.30, false);
-else if (ch === 'T') playTom(t, dv * 0.78, 230);
-else if (ch === 'M') playTom(t, dv * 0.78, 175);
-else if (ch === 'L') playTom(t, dv * 0.82, 130);
-}
-}
-const rendered = await new Promise((resolve, reject) => {
-let settled = false;
-ctx.oncomplete = e => {
-if (!settled) { settled = true; resolve(e.renderedBuffer); }
-};
-try {
-const p = ctx.startRendering();
-if (p && typeof p.then === 'function') {
-p.then(buf => { if (!settled) { settled = true; resolve(buf); } }, reject);
-}
-} catch (err) {
-reject(err);
+reflections.forEach(([time, level], k) => {
+const start = Math.round((time + side * (0.002 + 0.0013 * k)) * sampleRate);
+for (let i = 0; i < 36; i++) {
+samples[start + i] += level * Math.exp(-i / 8) * Math.cos(i * 0.73);
 }
 });
-const src = rendered.getChannelData(0);
-const outBuf = ctx.createBuffer(1, loopSamples, sr);
-const dst = outBuf.getChannelData(0);
-for (let i = 0; i < loopSamples; i++) dst[i] = src[i];
-const tailLen = Math.min(loopSamples, src.length - loopSamples);
-for (let i = 0; i < tailLen; i++) dst[i] += src[loopSamples + i];
-let sumSq = 0;
-for (let i = 0; i < loopSamples; i++) sumSq += dst[i] * dst[i];
-const rms = Math.sqrt(sumSq / loopSamples) || 1;
-const preGain = 0.19 / rms;
+}
+const pre = ctx.createDelay(0.1);
+pre.delayTime.value = 0.032;
+const hall = ctx.createConvolver();
+hall.buffer = room;
+const hallColor = filter("lowpass", 3600);
+const hallLevel = ctx.createGain();
+hallLevel.gain.value = 0.62;
+pre.connect(hall);
+hall.connect(hallColor);
+hallColor.connect(hallLevel);
+hallLevel.connect(master);
+const echo = ctx.createGain();
+for (const [division, level, pan] of [[0.75, 0.115, 0.34], [1.5, 0.046, -0.37]]) {
+const delay = ctx.createDelay(1);
+delay.delayTime.value = division * beat;
+const color = filter("lowpass", division === 0.75 ? 2600 : 1770);
+const position = ctx.createStereoPanner();
+position.pan.value = pan;
+const gain = ctx.createGain();
+gain.gain.value = level;
+echo.connect(delay);
+delay.connect(color);
+color.connect(position);
+position.connect(gain);
+gain.connect(master);
+gain.connect(pre);
+}
+function bus(pan, low, high, send, lead = false) {
+const input = filter(low ? "highpass" : "lowpass", low || high);
+const color = low ? filter("lowpass", high) : input;
+if (low) input.connect(color);
+const position = ctx.createStereoPanner();
+position.pan.value = pan;
+color.connect(position);
+position.connect(master);
+if (send) {
+const wet = ctx.createGain();
+wet.gain.value = send;
+position.connect(wet);
+wet.connect(pre);
+}
+if (lead) color.connect(echo);
+return input;
+}
+const buses = {
+kal: bus(-0.15, 175, 4200, 0.27, true),
+mar: bus(-0.07, 155, 3800, 0.24, true),
+flute: bus(0.17, 180, 4850, 0.33, true),
+pizz: bus(-0.31, 145, 3450, 0.20),
+harp: bus(0.34, 170, 4400, 0.31),
+bass: bus(0.01, 0, 1600, 0.065),
+drum: bus(-0.05, 0, 2600, 0.12),
+shaker: bus(0.32, 280, 5650, 0.08),
+snap: bus(-0.22, 240, 4750, 0.14),
+block: bus(0.21, 250, 4300, 0.16),
+bell: bus(0.28, 300, 5400, 0.45)
+};
+const samples = { kal: [], mar: [], bell: [], harp: [], pizz: [], bass: [] };
+function mallet(kind, midi) {
+const spec = {
+kal: [[1, 1, 0.39], [2.76, 0.23, 0.14], [5.43, 0.11, 0.061], [8.21, 0.038, 0.027]],
+mar: [[1, 1, 0.31], [3.98, 0.32, 0.095], [9.12, 0.085, 0.032], [12.7, 0.026, 0.017]],
+bell: [[1, 1, 0.48], [2.71, 0.30, 0.18], [5.21, 0.12, 0.081], [8.08, 0.037, 0.024]]
+}[kind];
+const modes = spec.filter(([ratio]) => hz(midi) * ratio < rate * 0.39).map(
+([ratio, amp, decay], i) => {
+const w = tau * hz(midi) * ratio / rate;
+return { s: 0, c: amp, sw: Math.sin(w), cw: Math.cos(w),
+loss: Math.exp(-1 / (rate * decay)), weight: i ? 0.98 : 1 };
+});
+let low = 0;
+return mono(kind === "bell" ? 1.62 : 1.21, t => {
+let y = 0;
+for (const mode of modes) {
+const next = (mode.s * mode.cw + mode.c * mode.sw) * mode.loss;
+mode.c = (mode.c * mode.cw - mode.s * mode.sw) * mode.loss;
+mode.s = next;
+y += next * mode.weight;
+}
+if (t < 0.024) {
+const n = noise();
+low += 0.29 * (n - low);
+y += (n - low) * (kind === "mar" ? 0.24 : 0.15) * Math.exp(-t * 280);
+}
+return y * Math.min(1, t * 530);
+});
+}
+function pluck(kind, midi) {
+const isBass = kind === "bass";
+const isHarp = kind === "harp";
+const blend = isBass ? 0.54 : isHarp ? 0.27 : 0.46;
+const decay = isBass ? 0.79 : isHarp ? 0.64 : 0.28;
+const frequency = hz(midi);
+const delay = rate / frequency - blend;
+const loss = Math.exp(-1 / (frequency * decay));
+const line = new Float32Array(1024);
+const mask = line.length - 1;
+const pick = isHarp ? 0.20 : isBass ? 0.29 : 0.16;
+let smooth = 0;
+for (let k = 1; k <= Math.ceil(delay) + 3; k++) {
+const phase = (1 - (k / delay) % 1) % 1;
+const triangle = phase < pick ? phase / pick : (1 - phase) / (1 - pick);
+smooth += 0.4 * (noise() - smooth);
+line[-k & mask] = 1.5 * (triangle - 0.5) + (isHarp ? 0.23 : 0.32) * smooth;
+}
+const integer = Math.ceil(delay);
+const fraction = integer - delay;
+let previous = 0;
+let dc = 0;
+let body = 0;
+return mono(isBass ? 1.52 : isHarp ? 1.50 : 0.79, (t, i) => {
+const index = i - integer;
+const delayed = line[index & mask] * (1 - fraction)
++ line[(index + 1) & mask] * fraction;
+line[i & mask] = ((1 - blend) * delayed + blend * previous) * loss;
+previous = delayed;
+dc += 0.006 * (delayed - dc);
+const centered = delayed - dc;
+body += 0.21 * (centered - body);
+return (isBass ? 0.56 * centered + 0.68 * body : centered + 0.14 * body)
+* Math.min(1, t * (isBass ? 230 : 560));
+});
+}
+for (const [kind, pitches] of Object.entries({
+kal: [62, 67, 72, 77], mar: [62, 67, 72, 77], bell: [79, 84, 89],
+harp: [57, 63, 69, 75, 81], pizz: [55, 61, 67, 73], bass: [38, 43, 48, 53]
+})) {
+for (const pitch of pitches) {
+const buffer = kind === "kal" || kind === "mar" || kind === "bell"
+? mallet(kind, pitch) : pluck(kind, pitch);
+samples[kind].push([pitch, buffer]);
+}
+}
+function percussion(kind) {
+let slow = 0;
+let fast = 0;
+const duration = { drum: 0.41, shaker: 0.18, snap: 0.13, block: 0.18 }[kind];
+return mono(duration, t => {
+const n = noise();
+slow += 0.11 * (n - slow);
+fast += 0.51 * (n - fast);
+const grain = fast - slow;
+if (kind === "drum") {
+const phase = tau * (106 * t + 1.7 * (1 - Math.exp(-29 * t)));
+return Math.min(1, t * 750) * (
+0.79 * Math.sin(phase) * Math.exp(-t * 15) +
+0.24 * Math.sin(tau * 236 * t) * Math.exp(-t * 28) +
+0.33 * grain * Math.exp(-t * 69));
+}
+if (kind === "shaker") {
+const ripple = 0.67 + 0.33 * Math.sin(tau * 47 * t);
+return grain * ripple * Math.min(1, t * 83) * Math.exp(-t * 26);
+}
+if (kind === "snap") {
+const second = Math.max(0, t - 0.011);
+return (grain + 0.22 * Math.sin(tau * 880 * t))
+* (0.61 * Math.exp(-t * 230) * Math.min(1, t * 900)
++ 0.46 * Math.exp(-second * 92) * Math.min(1, second * 900));
+}
+return Math.min(1, t * 1200) * (
+0.61 * Math.sin(tau * 774 * t) * Math.exp(-t * 36) +
+0.26 * Math.sin(tau * 1289 * t) * Math.exp(-t * 57) +
+0.21 * grain * Math.exp(-t * 93));
+});
+}
+const hits = {};
+for (const kind of ["drum", "shaker", "snap", "block"]) hits[kind] = percussion(kind);
+let breathLow = 0;
+let breathHigh = 0;
+const breath = mono(0.81, () => {
+const n = noise();
+breathLow += 0.12 * (n - breathLow);
+breathHigh += 0.55 * (n - breathHigh);
+return breathHigh - breathLow;
+});
+const wood = ctx.createPeriodicWave(
+new Float32Array(7), new Float32Array([0, 1, 0.25, 0.13, 0.038, 0.017, 0.007])
+);
+const air = filter("bandpass", 2450, 0.78);
+air.connect(buses.flute);
+function sampleNote(kind, midi, t, velocity, gate) {
+const choices = samples[kind];
+let chosen = choices[0];
+for (const candidate of choices) {
+if (Math.abs(midi - candidate[0]) < Math.abs(midi - chosen[0])) chosen = candidate;
+}
+const source = ctx.createBufferSource();
+source.buffer = chosen[1];
+const ratio = Math.pow(2, (midi - chosen[0]) / 12);
+source.playbackRate.value = ratio;
+const level = ctx.createGain();
+const end = source.buffer.duration / ratio;
+const close = Math.min(end, gate);
+const release = Math.min(end, close + (kind === "bass" ? 0.105 : 0.20));
+level.gain.setValueAtTime(0, t);
+level.gain.linearRampToValueAtTime(velocity, t + 0.006);
+level.gain.setValueAtTime(velocity, t + close);
+level.gain.linearRampToValueAtTime(0, t + release);
+source.connect(level);
+level.connect(buses[kind]);
+source.start(t);
+source.stop(t + release + 0.002);
+}
+function flute(midi, t, length, velocity, connected) {
+const oscillator = ctx.createOscillator();
+oscillator.setPeriodicWave(wood);
+oscillator.frequency.value = hz(midi);
+const release = 0.115;
+const duration = length + release;
+const points = Math.max(8, Math.ceil(duration * 44));
+const pitch = new Float32Array(points);
+const phase = rnd() * tau;
+for (let i = 0; i < points; i++) {
+const s = duration * i / (points - 1);
+const vibrato = Math.min(1, Math.max(0, (s - 0.105) / 0.24));
+pitch[i] = -(connected ? 9 : 24) * Math.exp(-s * 33)
++ vibrato * 11 * Math.sin(tau * 5.25 * s + phase) + 2 * Math.sin(s * 8 + phase);
+}
+oscillator.detune.setValueCurveAtTime(pitch, t, duration);
+const voice = ctx.createGain();
+voice.gain.setValueAtTime(0, t);
+voice.gain.linearRampToValueAtTime(velocity, t + (connected ? 0.025 : 0.046));
+voice.gain.linearRampToValueAtTime(velocity * 0.79, t + length);
+voice.gain.linearRampToValueAtTime(0, t + duration);
+oscillator.connect(voice);
+voice.connect(buses.flute);
+oscillator.start(t);
+oscillator.stop(t + duration + 0.003);
+const hiss = ctx.createBufferSource();
+hiss.buffer = breath;
+hiss.loop = true;
+const puff = ctx.createGain();
+puff.gain.setValueAtTime(0, t);
+puff.gain.linearRampToValueAtTime(velocity * (connected ? 0.12 : 0.23), t + 0.026);
+puff.gain.linearRampToValueAtTime(velocity * 0.073, t + 0.090);
+puff.gain.setValueAtTime(velocity * 0.073, t + length);
+puff.gain.linearRampToValueAtTime(0, t + duration);
+hiss.connect(puff);
+puff.connect(air);
+hiss.start(t, rnd() * 0.67);
+hiss.stop(t + duration + 0.003);
+}
+function hit(kind, t, velocity, tuning = 1) {
+const source = ctx.createBufferSource();
+source.buffer = hits[kind];
+source.playbackRate.value = tuning * (0.96 + 0.08 * rnd());
+const level = ctx.createGain();
+level.gain.value = velocity;
+source.connect(level);
+level.connect(buses[kind]);
+source.start(t);
+}
+function grid(step) {
+return beat * (step * 0.5 + (step % 2 === 1 ? 0.085 : 0));
+}
+const start = 0.092;
+function timeAt(b, step, amount = 0.006) {
+return start + b * bar + grid(step) + noise() * amount;
+}
+const degrees = {
+"1": 62, "2": 64, "3": 66, "4": 67, "5": 69, "6": 71, "7": 73,
+"8": 74, "9": 76, T: 78, U: 79, V: 81, s: 70, m: 65,
+l: 59, v: 57, w: 55
+};
+const melody = [
+"52 82 71 61 52", "32 41 51 14", "32 62 51 31 22", "44 32 22",
+"24 41 51 62", "72 92 81 71 52", "32 52 41 m1 22", "72 51 21 14",
+"52 82 71 61 52", "32 41 51 14", "42 81 91 82 62", "54 31 71 s2",
+"34 63 81", "72 92 71 31 s2", "62 82 T2 92", "84 62 42",
+"42 62 82 92", "T4 92 82", "62 51 41 24", "r2 22 71 81 72",
+"52 82 71 61 52", "32 41 51 14", "42 62 71 91 72", "82 52 12 r2"
+];
+const answers = [
+"", "r5 51 62", "r4 81 91 T2", "82 61 51 r4",
+"r6 42", "r3 31 52 32", "r4 81 51 w2", "r6 32",
+"r4 31 51 62", "r4 82 52", "r2 42 51 61 82", "r2 72 92 r2",
+"r2 62 52 32", "r4 31 71 s2", "r4 62 52", "r1 41 62 r4",
+"r4 61 81 92", "r4 52 32", "r4 42 22", "r1 21 42 r4",
+"r4 31 51 62", "r4 81 71 52", "r4 52 41 22", ""
+];
+function line(b, score, instrument, volume) {
+let step = 0;
+let connected = false;
+for (const token of score.split(" ")) {
+if (!token) continue;
+const symbol = token[0];
+const span = Number(token[1]);
+const length = grid(step + span) - grid(step);
+if (symbol !== "r") {
+const pitch = degrees[symbol];
+const velocity = volume * (step === 0 ? 1.08 : step === 4 ? 1.03 : 0.93)
+* (0.94 + rnd() * 0.12);
+const t = timeAt(b, step);
+if (instrument === "flute") flute(pitch, t, length * 0.92, velocity, connected);
+else sampleNote(instrument, pitch, t, velocity, length * 0.90 + 0.075);
+}
+connected = symbol !== "r";
+step += span;
+}
+}
+const chords = {
+D:  [38, 45, 57, 62, 66],
+A:  [45, 40, 55, 61, 64],
+B:  [47, 42, 54, 59, 62],
+G:  [43, 38, 55, 59, 62],
+E:  [40, 47, 55, 59, 62],
+DF: [42, 45, 57, 62, 66],
+GM: [43, 38, 58, 62, 64],
+F:  [42, 49, 54, 58, 64],
+BA: [45, 42, 54, 59, 62]
+};
+const harmony = [
+"D", "A D", "B", "G", "E", "A", "DF GM", "A D",
+"D", "A D", "G", "F", "B", "F", "BA", "G",
+"G", "DF", "E", "A", "D", "A D", "G A", "D"
+];
+const pickups = { 1: 46, 3: 39, 7: 37, 11: 46, 14: 44, 15: 45, 17: 39, 19: 37 };
+for (let b = 0; b < bars; b++) {if(b%2===0)await bgmRest();
+const inB = b >= 12 && b < 20;
+const ending = b === 23;
+const lead = inB ? "flute" : (b < 4 || b >= 20 ? "kal" : "mar");
+line(b, melody[b], lead, inB ? 0.185 : lead === "kal" ? 0.245 : 0.23);
+line(b, answers[b], inB ? "mar" : "flute", inB ? 0.115 : 0.111);
+const progression = harmony[b].split(" ");
+const first = chords[progression[0]];
+const second = chords[progression[1] || progression[0]];
+const chordAt = step => step < 4 ? first : second;
+const bassSteps = ending ? [0, 4] : inB ? [0, 4, 7] : [0, 3, 4, 7];
+bassSteps.forEach((s, i) => {
+const chord = chordAt(s);
+const pitch = s === 0 || (s === 4 && (progression.length > 1 || inB))
+? chord[0] : s === 7 && pickups[b] !== undefined ? pickups[b] : chord[1];
+const next = i + 1 < bassSteps.length ? bassSteps[i + 1] : 8;
+const gate = (grid(next) - grid(s)) * (inB ? 0.82 : 0.74);
+sampleNote("bass", pitch, timeAt(b, s), (s === 0 ? 0.30 : s === 4 ? 0.24 : 0.17)
+* (0.94 + 0.12 * rnd()), gate);
+});
+if (!inB || b >= 16) {
+const steps = ending ? [2, 4] : b % 2 === 0 ? [2, 5, 6] : [2, 6];
+for (const s of steps) {
+const chord = chordAt(s);
+const t = timeAt(b, s);
+const strength = (s === 5 ? 0.063 : 0.102) * (0.90 + 0.20 * rnd());
+sampleNote("pizz", chord[s === 5 ? 3 : 2], t, strength, 0.17);
+if (s !== 5) sampleNote("pizz", chord[4], t + 0.014, strength * 0.84, 0.20);
+if (ending && s === 4) sampleNote("pizz", chord[3], t + 0.025, 0.10, 0.34);
+}
+}
+if ((b >= 4 && b < 8) || inB || b >= 20) {
+const steps = ending ? [1, 2, 3, 4]
+: inB ? [0, 2, 3, 5, 6] : b % 2 === 0 ? [1, 3, 5] : [3, 5, 7];
+steps.forEach((s, i) => {
+const chord = chordAt(s);
+const voice = [2, 3, 4, 3, 2][i];
+const octave = i === 2 || (ending && i === 3) ? 12 : 0;
+sampleNote("harp", chord[voice] + octave, timeAt(b, s, 0.010),
+(inB ? 0.114 : 0.086) * (0.89 + rnd() * 0.22), 0.30 + rnd() * 0.13);
+});
+}
+hit("drum", timeAt(b, 0), inB ? 0.123 : 0.174, b % 2 ? 0.94 : 1);
+if (!ending && (b < 12 || b >= 16)) {
+hit("drum", timeAt(b, 4), 0.118, 1.15);
+}
+if ([3, 7, 11, 19].includes(b)) {
+hit("drum", timeAt(b, 6), 0.103, 1.25);
+hit("drum", timeAt(b, 7), 0.081, 1.43);
+}
+if (!inB || b >= 16) {
+for (const s of ending ? [1, 3] : b < 4 ? [1, 3, 5, 7] : [1, 2, 3, 5, 6, 7]) {
+hit("shaker", timeAt(b, s, 0.013), (s === 3 || s === 7 ? 0.15 : 0.084)
+* (0.88 + 0.24 * rnd()));
+}
+}
+if (b >= 4 && !inB && !ending) {
+hit("snap", timeAt(b, 2, 0.012), 0.125);
+hit("snap", timeAt(b, 6, 0.012), 0.102);
+}
+if ([0, 2, 5, 8, 10, 16, 18, 20, 22].includes(b)) {
+hit("block", timeAt(b, 3), 0.066, 1.05);
+hit("block", timeAt(b, 7), 0.047, 0.87);
+}
+if ([1, 7, 9, 15, 17, 21, 23].includes(b)) {
+const tones = b === 15 ? [[4, 79], [6, 83]]
+: b === 17 ? [[4, 81], [6, 78]]
+: b === 23 ? [[0, 86], [4, 81]] : [[4, 86], [6, 81]];
+for (const [s, pitch] of tones) {
+sampleNote("bell", pitch, timeAt(b, s), s === 4 ? 0.047 : 0.034, 0.62);
+}
+}
+}
+await bgmRest();
+const rendered = await ctx.startRendering();await bgmRest();
+const loop = ctx.createBuffer(2, frames, sampleRate);
+const channels = [loop.getChannelData(0), loop.getChannelData(1)];
 let peak = 0;
-for (let i = 0; i < loopSamples; i++) {
-let v = dst[i] * preGain;
-const a = v < 0 ? -v : v;
-if (a > 0.62) {
-const u = a - 0.62;
-const s = 0.62 + 0.18 * (u / (0.18 + u));
-v = v < 0 ? -s : s;
+for (let c = 0; c < 2; c++) {await bgmRest();
+const source = rendered.getChannelData(c);
+const output = channels[c];
+output.set(source.subarray(0, frames));
+for (let i = 0; i < Math.min(frames, source.length - frames); i++) {
+output[i] += source[frames + i];
 }
-dst[i] = v;
-const av = v < 0 ? -v : v;
-if (av > peak) peak = av;
+for (let i = 0; i < frames; i++) peak = Math.max(peak, Math.abs(output[i]));
 }
-if (peak > 0) {
-const norm = 0.8 / peak;
-for (let i = 0; i < loopSamples; i++) dst[i] *= norm;
+if (peak > 0) {await bgmRest();
+const target = 0.16 * 0.16;
+const probe = new Float32Array(Math.ceil(frames / 127) * 2);
+let n = 0;
+for (let i = 0; i < frames; i += 127) {
+probe[n++] = Math.abs(channels[0][i]) / peak;
+probe[n++] = Math.abs(channels[1][i]) / peak;
 }
-return outBuf;
+let lower = -0.65;
+let upper = 5;
+for (let iteration = 0; iteration < 13; iteration++) {
+const k = (lower + upper) * 0.5;
+let power = 0;
+for (let i = 0; i < n; i++) {
+const a = probe[i];
+const y = 0.8 * a * (1 + k) / (1 + k * a);
+power += y * y;
 }
+if (power / n < target) lower = k;
+else upper = k;
+}
+const k = (lower + upper) * 0.5;
+const scale = 0.8 * (1 + k) / peak;
+const shape = k / peak;
+for (const output of channels) {
+await bgmRest();      for (let i = 0; i < frames; i++) {
+const x = output[i];
+output[i] = scale * x / (1 + shape * Math.abs(x));
+}
+}
+}
+return loop;
+}
+return renderSong})();
+SONGS[2]=(()=>{
+async function renderSong(sampleRate) {
+const Offline = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+const beat = 60 / 140;
+const bar = 4 * beat;
+const frames = Math.round(32 * bar * sampleRate);
+const tail = Math.round(4 * sampleRate);
+const ctx = new Offline(2, frames + tail, sampleRate);
+const end = (frames + tail) / sampleRate;
+const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+let seed = 0x6d2b79f5;
+function random() {
+seed ^= seed << 13;
+seed ^= seed >>> 17;
+seed ^= seed << 5;
+return (seed >>> 0) / 4294967296;
+}
+function gain(value, destination) {
+const node = ctx.createGain();
+node.gain.value = value;
+if (destination) node.connect(destination);
+return node;
+}
+function filter(type, frequency, q, destination) {
+const node = ctx.createBiquadFilter();
+node.type = type;
+node.frequency.value = frequency;
+node.Q.value = q;
+if (destination) node.connect(destination);
+return node;
+}
+const compressor = ctx.createDynamicsCompressor();
+compressor.threshold.value = -17;
+compressor.knee.value = 18;
+compressor.ratio.value = 1.7;
+compressor.attack.value = 0.012;
+compressor.release.value = 0.13;
+compressor.connect(ctx.destination);
+const mix = gain(0.92, compressor);
+const hallFrames = Math.round(sampleRate * 2.05);
+const impulse = ctx.createBuffer(2, hallFrames, sampleRate);
+const reflections = [
+[[0.011, .21], [.023, -.13], [.037, .12], [.054, .08], [.078, -.06]],
+[[0.015, .19], [.028, .14], [.042, -.11], [.061, .09], [.087, .06]]
+];
+for (let ch = 0; ch < 2; ch++) {
+const data = impulse.getChannelData(ch);
+let dark = 0;
+for (let i = 0; i < hallFrames; i++) {
+const p = i / hallFrames;
+const w = 1 - p;
+const noise = random() * 2 - 1;
+dark += (.34 - .29 * p) * (noise - dark);
+data[i] = dark * w * w * w * Math.min(1, i / (sampleRate * .045)) * .07;
+}
+for (const [time, level] of reflections[ch]) {
+const index = Math.round(time * sampleRate);
+for (let i = 0; i < 18; i++) data[index + i] += level * (1 - i / 18) * .28;
+}
+}
+const hallOut = filter("lowpass", 3600, .65, gain(.27, mix));
+const hall = ctx.createConvolver();
+hall.buffer = impulse;
+hall.connect(hallOut);
+const predelay = ctx.createDelay(.1);
+predelay.delayTime.value = .028;
+predelay.connect(hall);
+const echo = ctx.createDelay(1);
+echo.delayTime.value = .75 * beat;
+const echoTone = filter("lowpass", 2050, .66, gain(.095, mix));
+echo.connect(echoTone);
+echoTone.connect(gain(.19, echo));
+echoTone.connect(gain(.21, predelay));
+function channel(pan, level, low, high, room, leadEcho) {
+const tone = filter("lowpass", high, .68);
+const input = low ? filter("highpass", low, .7, tone) : tone;
+let spatial;
+if (ctx.createStereoPanner) {
+spatial = ctx.createStereoPanner();
+spatial.pan.value = pan;
+} else {
+spatial = ctx.createPanner();
+spatial.panningModel = "equalpower";
+spatial.setPosition(pan, 0, 1 - Math.abs(pan) * .2);
+}
+tone.connect(gain(level, spatial));
+spatial.connect(mix);
+spatial.connect(gain(room, predelay));
+if (leadEcho) spatial.connect(gain(leadEcho, echo));
+return input;
+}
+const spic = channel(-.24, .69, 130, 3150, .20);
+const violins = channel(-.33, .68, 155, 3300, .44, .32);
+const violas = channel(.29, .53, 135, 2580, .40);
+const horns = channel(.15, .85, 125, 3400, .48, 1);
+const brass = channel(-.07, .60, 94, 2600, .32);
+const cello = channel(-.04, .75, 0, 1750, .14);
+const marimba = channel(.38, .69, 145, 3900, .36);
+const taiko = channel(-.08, .85, 0, 3600, .27);
+const frame = channel(.24, .66, 0, 4100, .22);
+const cymbal = channel(.39, .43, 1050, 4750, .49);
+function wave(partials) {
+return ctx.createPeriodicWave(
+new Float32Array(partials.length + 1),
+new Float32Array([0, ...partials])
+);
+}
+const bowWave = wave([1, .48, .33, .24, .16, .13, .088, .067, .05, .041, .035]);
+const bowDark = wave([1, .39, .30, .17, .12, .079, .065, .043, .034]);
+const hornWave = wave([1, .52, .34, .25, .19, .14, .104, .077, .063, .05, .043]);
+const bassWave = wave([1, .36, .28, .16, .10, .07, .045]);
+const skinWave = wave([1, .29, .12, .068, .028]);
+const drift = ctx.createOscillator();
+drift.frequency.value = .64;
+const driftDepth = gain(2.6);
+drift.connect(driftDepth);
+drift.start(0);
+drift.stop(end);
+function voice(shape, pitch, detune, t, stop, output, moving) {
+const osc = ctx.createOscillator();
+osc.setPeriodicWave(shape);
+osc.frequency.value = pitch;
+osc.detune.value = detune;
+if (moving) driftDepth.connect(osc.detune);
+osc.connect(output);
+osc.start(t);
+osc.stop(stop);
+return osc;
+}
+const floor = .00001;
+function envelope(output, t, level, attack, hold, release, sustain) {
+const node = gain(floor, output);
+const a = node.gain;
+a.setValueAtTime(floor, t);
+a.linearRampToValueAtTime(level, t + attack);
+a.exponentialRampToValueAtTime(level * sustain, t + attack + hold * .34);
+a.setValueAtTime(level * sustain, t + attack + hold);
+a.exponentialRampToValueAtTime(floor, t + attack + hold + release);
+return node;
+}
+function stringNote(n, t, duration, v, output, short, tremolo) {
+const attack = short ? .014 : (tremolo ? .055 : .09);
+const release = short ? .074 : .17;
+const hold = Math.max(.012, duration - attack);
+const level = v * (short ? .069 : .037);
+const g = envelope(output, t, level, attack, hold, release, short ? .41 : .79);
+const stop = t + attack + hold + release + .003;
+const p = hz(n);
+voice(bowWave, p, short ? -4 : -12, t, stop, g, !short);
+voice(bowDark, p, short ? 5 : 10, t, stop, g, !short);
+if (!short) {
+voice(bowWave, p, -3, t, stop, g, true);
+voice(bowDark, p, 4, t, stop, g, false);
+}
+if (tremolo) {
+const depth = gain(0, g.gain);
+depth.gain.setValueAtTime(0, t);
+depth.gain.linearRampToValueAtTime(level * .56, t + duration * .72);
+depth.gain.linearRampToValueAtTime(0, t + duration + .035);
+const osc = ctx.createOscillator();
+osc.frequency.setValueAtTime(9.4, t);
+osc.frequency.linearRampToValueAtTime(13, t + duration);
+osc.connect(depth);
+osc.start(t);
+osc.stop(stop);
+}
+}
+function hornNote(n, t, duration, v, low) {
+const attack = low ? .038 : .065;
+const release = low ? .13 : .185;
+const hold = Math.max(.019, duration - attack);
+const g = envelope(low ? brass : horns, t, v * (low ? .108 : .111),
+attack, hold, release, low ? .58 : .78);
+const f = filter("lowpass", 450, .75, g);
+f.frequency.setValueAtTime(low ? 450 : 620, t);
+f.frequency.exponentialRampToValueAtTime((low ? 970 : 1430) + 850 * v, t + attack);
+f.frequency.exponentialRampToValueAtTime(low ? 610 : 930, t + duration + release * .8);
+const stop = t + attack + hold + release + .003;
+const p = hz(n);
+voice(hornWave, p, -4, t, stop, f, !low);
+voice(low ? bassWave : hornWave, p, 6, t, stop, f, false);
+}
+function bassNote(n, t, duration, v) {
+const hold = Math.max(.02, duration - .035);
+const g = envelope(cello, t, .155 * v, .035, hold, .095, .70);
+const stop = t + .035 + hold + .098;
+const p = hz(n);
+voice(bassWave, p, 0, t, stop, g, false);
+voice(bowDark, 2 * p, -3, t, stop, gain(.23, g), false);
+}
+const noise = ctx.createBuffer(1, Math.ceil(sampleRate * .57), sampleRate);
+const noiseData = noise.getChannelData(0);
+for (let i = 0; i < noiseData.length; i++) noiseData[i] = 2 * random() - 1;
+function noiseHit(t, duration, level, attack, type, frequency, q, destination) {
+const g = envelope(destination, t, level, attack, .012, duration - attack - .012, .61);
+const source = ctx.createBufferSource();
+source.buffer = noise;
+source.connect(filter(type, frequency, q, g));
+source.start(t, random() * (.55 - duration), duration);
+}
+function drum(t, v, small) {
+const length = small ? .20 : .37;
+const output = small ? frame : taiko;
+const g = envelope(output, t, v * (small ? .18 : .30), .005, .034, length - .039, .56);
+const startPitch = small ? 225 : 129;
+const osc = voice(skinWave, startPitch, 0, t, t + length + .003, g, false);
+osc.frequency.exponentialRampToValueAtTime(small ? 134 : 69, t + .052);
+osc.frequency.exponentialRampToValueAtTime(small ? 111 : 54, t + length * .84);
+noiseHit(t, small ? .10 : .13, v * (small ? .27 : .26), .004,
+"bandpass", small ? 2100 : 1170, .82, output);
+}
+const mallets = new Map();
+const malletRate = 16000;
+const malletLength = Math.round(malletRate * .59);
+for (const n of [65, 70, 75, 80, 85]) {
+const buffer = ctx.createBuffer(1, malletLength, malletRate);
+const d = buffer.getChannelData(0);
+const p = hz(n);
+const modes = [[1, .70, .123], [3.98, .23, .038], [9.1, .10, .017], [15.7, .052, .009]];
+for (const [multiple, level, decay] of modes) {
+const frequency = p * multiple;
+if (frequency >= malletRate * .45) continue;
+const angle = 2 * Math.PI * frequency / malletRate;
+const loss = Math.exp(-1 / (malletRate * decay));
+const rotationX = Math.cos(angle) * loss;
+const rotationY = Math.sin(angle) * loss;
+let x = level;
+let y = 0;
+for (let i = 0; i < malletLength; i++) {
+d[i] += y;
+const nextX = x * rotationX - y * rotationY;
+y = y * rotationX + x * rotationY;
+x = nextX;
+}
+}
+let prev = 0;
+for (let i = 0; i < malletLength; i++) {
+if (i < 160) {
+const fresh = 2 * random() - 1;
+d[i] += .079 * (fresh - prev) * (1 - i / 160) ** 3;
+prev = fresh;
+}
+d[i] *= Math.min(1, i / 21, (malletLength - 1 - i) / 240);
+}
+mallets.set(n, buffer);
+}
+function mallet(n, t, v) {
+const anchor = Math.min(85, Math.max(65, 65 + 5 * Math.round((n - 65) / 5)));
+const s = ctx.createBufferSource();
+s.buffer = mallets.get(anchor);
+s.playbackRate.value = hz(n) / hz(anchor);
+s.connect(gain(.185 * v, marimba));
+s.start(t);
+}
+const harmony = [
+[38,45,57,62,65], [34,41,58,62,65], [43,38,58,62,67], [33,40,57,61,67],
+[41,45,57,62,65], [34,41,58,62,65], [40,46,58,62,67], [33,40,57,61,67],
+[38,45,57,62,65], [40,43,55,60,64], [41,48,57,60,65], [34,41,58,62,65],
+[43,38,58,62,67], [45,38,57,62,65], [34,41,58,62,65], [33,40,57,61,67],
+[41,48,57,60,65], [40,43,55,60,64], [38,45,57,62,65], [34,41,58,62,65],
+[45,41,57,60,65], [43,38,58,62,67], [34,41,58,62,65], [33,40,57,61,67],
+[38,45,57,62,65], [34,41,58,62,65], [43,38,58,62,67], [33,40,57,61,67],
+[41,45,57,62,65], [40,46,58,62,67], [33,40,57,62,67], [33,40,57,61,67]
+];
+const call = [
+"69 2 74 2 72 1 70 1 69 2", "65 2 67 1 69 1 62 4",
+"0 1 67 1 70 2 74 3 72 1", "70 2 69 3 0 1 73 2",
+"74 3 77 1 76 1 74 1 69 2", "70 2 74 1 77 3 76 1 74 1",
+"67 2 70 2 76 3 74 1", "73 4 69 2 0 2",
+"69 2 74 2 76 1 77 1 76 2", "72 3 67 1 69 2 72 2",
+"77 4 76 1 74 1 72 2", "74 2 70 4 0 2",
+"70 2 74 2 79 3 77 1", "76 2 74 2 69 4",
+"0 1 70 1 74 2 77 2 76 1 74 1", "73 5 0 3",
+"0 8", "0 8", "0 8", "0 8",
+"0 8", "0 8", "0 4 62 1 65 1 70 2", "69 3 67 1 64 2 73 2",
+"69 2 74 2 72 1 70 1 69 2", "65 2 67 1 69 1 74 4",
+"74 2 79 3 77 1 74 2", "73 2 76 2 82 2 81 2",
+"77 3 76 1 74 2 69 2", "70 2 74 1 76 3 79 2",
+"77 2 76 2 74 3 0 1", "73 2 70 1 69 1 64 2 73 1 0 1"
+];
+const singing = [
+"0 1 72 1 77 3 76 1 77 2", "79 3 76 1 72 2 76 2",
+"81 4 79 1 77 1 76 2", "77 3 74 1 72 2 70 2",
+"72 2 77 2 81 3 79 1", "82 3 81 1 79 2 74 2",
+"77 3 76 1 74 2 70 2", "69 3 70 1 76 2 73 2"
+];
+const answers = [
+"3 77 2 6 76 1 7 74 1", "5 77 1 6 74 1 7 70 1",
+"3 74 1 5 77 1 7 79 1", "2 77 1 4 76 1",
+"3 84 2 6 81 1 7 79 1", "5 77 1 6 76 1 7 74 1",
+"2 77 1 4 74 1 6 72 1", "4 73 1 6 76 1 7 73 1"
+];
+const toNumbers = row => row.split(" ").map(Number);
+function time(b, eighth, looseness = .004) {
+return Math.max(0, b * bar + eighth * beat * .5 + (random() * 2 - 1) * looseness);
+}
+function dynamics(v) {
+return v * (.92 + random() * .16);
+}
+function phrase(score, b, forStrings) {
+const data = toNumbers(score);
+let eighth = 0;
+for (let i = 0; i < data.length; i += 2) {
+const n = data[i];
+const steps = data[i + 1];
+if (n) {
+const t = time(b, eighth, .0026);
+const v = dynamics((eighth === 0 ? 1 : .88) * (b >= 24 ? 1.06 : 1));
+const notesFollow = data[i + 2] > 0;
+const length = steps * beat * .5 + (notesFollow ? .021 : -.035);
+if (forStrings) stringNote(n, t, length, v * 1.15, violins, false, false);
+else hornNote(n, t, length, v, false);
+}
+eighth += steps;
+}
+}
+const pulse = [0, 1, 3, 4, 5, 7];
+const march = [0, 1.5, 3, 4, 6, 7];
+const eighths = [0, 1, 2, 3, 4, 5, 6, 7];
+const accents = [1, .59, .69, .69, .87, .57, .72, .63];
+const ostinatoOrder = [0, 2, 1, 2, 0, 1, 2, 1];
+for (let b = 0; b < 32; b++) {if(b%2===0)await bgmRest();
+const [root, alt, a, c, d] = harmony[b];
+const chord = [a, c, d];
+const local = b % 8;
+const bridge = b >= 16 && b < 24;
+const closing = b >= 24;
+phrase(call[b], b, false);
+if (bridge) phrase(singing[local], b, true);
+const nextRoot = harmony[(b + 1) % 32][0];
+const approach = nextRoot + (b === 31 || b === 7 || b === 23 ? -1 : b % 2 ? 2 : -2);
+if (bridge && local < 5) {
+bassNote(root, time(b, 0), beat * 2.16, dynamics(.83));
+bassNote(alt, time(b, 4.5), beat * 1.25, dynamics(.62));
+} else {
+bassNote(root, time(b, 0), beat * 1.35, dynamics(1));
+bassNote(alt, time(b, 3), beat * .39, dynamics(.72));
+bassNote(root, time(b, 4), beat * 1.16, dynamics(.83));
+bassNote(approach, time(b, 7), beat * .34, dynamics(.65));
+}
+const ticks = bridge && local < 5 ? [0, 3, 6] :
+closing && local < 7 ? eighths : (local % 2 ? march : pulse);
+for (let i = 0; i < ticks.length; i++) {
+const k = ticks[i];
+const n = chord[ostinatoOrder[(i + (local % 2 ? 2 : 0)) % 8]];
+const v = dynamics(accents[Math.floor(k)] * (bridge && local < 5 ? .58 : 1));
+stringNote(n, time(b, k), beat * .20, v, spic, true, false);
+if ((k === 0 || k === 4 || k === 7) && !bridge && (local > 1 || closing)) {
+stringNote(chord[k === 4 ? 1 : 0] - 12, time(b, k, .005),
+beat * .23, v * .83, violas, true, false);
+}
+}
+if (bridge && local < 6) {
+stringNote(a, time(b, 0, .008), bar - .14, dynamics(.40), violas, false, false);
+stringNote(c, time(b, 2, .008), beat * 2.75, dynamics(.32), violas, false, false);
+if (local === 1 || local === 3 || local === 5) {
+stringNote(d + 12, time(b, 5), beat * 1.32, dynamics(.35), violas, false, false);
+}
+}
+if (local === 3 || local === 7 || (closing && local === 6)) {
+const swellAt = bridge || local === 7 ? 4 : 5;
+const swellLength = (8 - swellAt) * beat * .5 - .035;
+stringNote(c + 12, time(b, swellAt), swellLength, dynamics(.64), violins, false, true);
+stringNote(d, time(b, swellAt + .25), swellLength - beat * .125,
+dynamics(.60), violas, false, true);
+noiseHit(time(b, 7.5), .42, dynamics(closing ? .089 : .067),
+.051, "highpass", 2300, .67, cymbal);
+}
+if (b < 16 && (local === 1 || local === 2 || local === 5)) {
+const reply = local === 1 ? [69, 65] : local === 2 ? [62, 67] : [65, 70];
+stringNote(reply[0], time(b, 4.5), beat * .68, dynamics(.49), violas, false, false);
+stringNote(reply[1], time(b, 6), beat * .88, dynamics(.53), violas, false, false);
+}
+if (local === 0 || (!bridge && (local === 3 || local === 7)) || b === 30) {
+hornNote(root + 12, time(b, 0, .005), beat * .75, dynamics(.80), true);
+const inner = a >= 57 ? a - 12 : a;
+hornNote(inner === root + 12 ? d - 12 : inner, time(b, .03, .003),
+beat * .68, dynamics(.54), true);
+}
+if ((!bridge && local === 5) || b === 29) {
+hornNote(alt + 12, time(b, 4), beat * .51, dynamics(.60), true);
+}
+drum(time(b, 0, .006), dynamics(local === 0 ? 1 : bridge ? .53 : .86), false);
+if (!bridge || local >= 5) {
+drum(time(b, local % 2 ? 5 : 4, .007), dynamics(.69), false);
+if (closing && local < 7) drum(time(b, 6.5, .005), dynamics(.46), false);
+for (const k of local % 2 ? [1.5, 3, 6] : [2, 3.5, 6, 7.5]) {
+drum(time(b, k, .008), dynamics((k === 2 || k === 6) ? .58 : .37), true);
+}
+} else {
+drum(time(b, 4, .008), dynamics(.40), true);
+}
+if (local === 7) {
+for (let i = 0; i < 4; i++) {
+drum(time(b, 6 + i * .5, .004), dynamics(.35 + i * .10), true);
+}
+}
+if ([1, 3, 5, 7, 9, 11, 17, 19, 23, 25, 29, 31].includes(b)) {
+const notes = toNumbers(answers[local]);
+for (let i = 0; i < notes.length; i += 3) {
+mallet(notes[i + 1], time(b, notes[i], .005),
+dynamics(i === 0 ? .63 : .47));
+}
+}
+}
+await bgmRest();
+const rendered = await ctx.startRendering();await bgmRest();
+const result = ctx.createBuffer(2, frames, sampleRate);
+const left = result.getChannelData(0);
+const right = result.getChannelData(1);
+let peak = 0;
+for (let ch = 0; ch < 2; ch++) {await bgmRest();
+const source = rendered.getChannelData(ch);
+const out = ch ? right : left;
+out.set(source.subarray(0, frames));
+for (let i = 0; i < tail; i++) out[i] += source[frames + i];
+for (let i = 0; i < frames; i++) peak = Math.max(peak, Math.abs(out[i]));
+}
+if (peak > 0) {await bgmRest();
+const bins = 2048;
+const histogram = new Uint32Array(bins + 1);
+const indexScale = bins / peak;
+for (let i = 0; i < frames; i++) {
+histogram[Math.min(bins, Math.round(Math.abs(left[i]) * indexScale))]++;
+histogram[Math.min(bins, Math.round(Math.abs(right[i]) * indexScale))]++;
+}
+let lo = -.92;
+let hi = 8;
+const targetEnergy = 2 * frames * (.16 / .8) ** 2;
+for (let step = 0; step < 16; step++) {
+const k = (lo + hi) * .5;
+let energy = 0;
+for (let j = 1; j <= bins; j++) {
+const x = j / bins;
+const y = x / (1 + k * (1 - x));
+energy += histogram[j] * y * y;
+}
+if (energy > targetEnergy) lo = k;
+else hi = k;
+}
+const k = (lo + hi) * .5;
+await bgmRest();    const level = .8 / peak;
+for (let i = 0; i < frames; i++) {
+const l = left[i];
+const r = right[i];
+left[i] = level * l / (1 + k * (1 - Math.abs(l) / peak));
+right[i] = level * r / (1 + k * (1 - Math.abs(r) / peak));
+}
+}
+return result;
+}
+return renderSong})();
+SONGS[3]=(()=>{
+async function renderSong(sampleRate) {
+const Offline = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+const beat = 60 / 92;
+const bar = beat * 4;
+const frames = Math.round(24 * bar * sampleRate);
+const tailFrames = Math.round(4 * sampleRate);
+const ctx = new Offline(2, frames + tailFrames, sampleRate);
+const tau = 2 * Math.PI;
+const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+function seeded(state) {
+return () => {
+state ^= state << 13;
+state ^= state >>> 17;
+state ^= state << 5;
+return (state >>> 0) / 4294967296;
+};
+}
+const noise = seeded(0x5bc182d3);
+const human = seeded(0x6f1a38c9);
+function mono(seconds) {
+return ctx.createBuffer(1, Math.ceil(seconds * sampleRate), sampleRate);
+}
+function gain(value, destination) {
+const node = ctx.createGain();
+node.gain.value = value;
+if (destination) node.connect(destination);
+return node;
+}
+function filter(type, frequency, q, destination) {
+const node = ctx.createBiquadFilter();
+node.type = type;
+node.frequency.value = frequency;
+node.Q.value = q;
+node.connect(destination);
+return node;
+}
+function pan(position, destination) {
+if (ctx.createStereoPanner) {
+const node = ctx.createStereoPanner();
+node.pan.value = position;
+node.connect(destination);
+return node;
+}
+const input = gain(1);
+const merge = ctx.createChannelMerger(2);
+const angle = (position + 1) * Math.PI / 4;
+input.connect(gain(Math.cos(angle))).connect(merge, 0, 0);
+input.connect(gain(Math.sin(angle))).connect(merge, 0, 1);
+merge.connect(destination);
+return input;
+}
+const bus = ctx.createDynamicsCompressor();
+bus.threshold.value = -17;
+bus.knee.value = 14;
+bus.ratio.value = 1.45;
+bus.attack.value = 0.024;
+bus.release.value = 0.19;
+bus.connect(ctx.destination);
+const hall = ctx.createConvolver();
+const impulse = ctx.createBuffer(2, Math.round(2.18 * sampleRate), sampleRate);
+const reflections = [0.013, 0.024, 0.037, 0.058, 0.081, 0.109, 0.148];
+for (let channel = 0; channel < 2; channel++) {
+const data = impulse.getChannelData(channel);
+let dark = 0;
+for (let i = 0; i < data.length; i++) {
+const t = i / sampleRate;
+const white = noise() * 2 - 1;
+dark += (0.035 + 0.32 / (1 + 8 * t)) * (white - dark);
+const end = 1 - i / data.length;
+data[i] = dark * Math.min(1, t * 35) * Math.exp(-2.6 * t) * end * end;
+}
+for (let i = 0; i < reflections.length; i++) {
+const offset = Math.round((reflections[i] + channel * (0.003 - i * 0.00066)) * sampleRate);
+for (let j = 0; j < 28; j++) {
+data[offset + j] += (noise() * 2 - 1) * (1 - j / 28) * 0.23 / (1 + i * 0.45);
+}
+}
+}
+hall.buffer = impulse;
+hall.connect(filter("lowpass", 4020, 0.55, gain(0.33, bus)));
+const preDelay = ctx.createDelay(0.1);
+preDelay.delayTime.value = 0.039;
+preDelay.connect(hall);
+const room = filter("highpass", 200, 0.55, preDelay);
+const echo = ctx.createDelay(0.8);
+echo.delayTime.value = beat * 0.75;
+const echoTone = filter("lowpass", 2600, 0.52, gain(0.14, pan(0.31, bus)));
+echo.connect(echoTone);
+echoTone.connect(gain(0.22, echo));
+echoTone.connect(gain(0.24, room));
+function strip(position, trim, low, high, wet, repeat = 0) {
+const input = filter("lowpass", high, 0.63, gain(trim, pan(position, bus)));
+const out = low ? filter("highpass", low, 0.62, input) : input;
+input.connect(gain(trim * wet, pan(position * 0.65, room)));
+if (repeat) input.connect(gain(repeat, echo));
+return out;
+}
+const boxBus = strip(-0.14, 0.77, 265, 5100, 0.66, 0.75);
+const luteL = strip(-0.33, 0.62, 122, 3150, 0.26);
+const luteR = strip(0.35, 0.56, 122, 3250, 0.30);
+const bassBus = strip(0, 0.77, 0, 1150, 0.09);
+const padL = strip(-0.45, 0.46, 155, 1260, 0.46);
+const padR = strip(0.44, 0.46, 155, 1360, 0.46);
+const soloBus = strip(0.12, 0.71, 167, 2770, 0.54, 0.30);
+const drumBus = strip(0, 0.85, 0, 2440, 0.16);
+const metalL = strip(-0.55, 0.48, 480, 5450, 0.93);
+const metalR = strip(0.54, 0.49, 480, 5400, 0.95);
+const vowel = gain(1);
+const choirBus = strip(0.26, 0.58, 220, 3260, 0.93);
+const formants = [
+[505, 3.0, 0.66], [870, 3.5, 0.25], [1220, 4.1, 0.19], [2460, 4.4, 0.09]
+];
+for (const [frequency, q, level] of formants) {
+vowel.connect(filter("bandpass", frequency, q, gain(level, choirBus)));
+}
+function softSaw(harmonics, slope) {
+const real = new Float32Array(harmonics + 1);
+const imag = new Float32Array(harmonics + 1);
+for (let i = 1; i <= harmonics; i++) {
+imag[i] = (i % 2 ? 1 : -1) / Math.pow(i, slope);
+}
+return ctx.createPeriodicWave(real, imag);
+}
+const bowedWave = softSaw(14, 1.12);
+const choirWave = softSaw(18, 1.04);
+const quartet = [-8.0, -2.7, 3.6, 8.3];
+const pair = [-3.4, 4.1];
+function envelope(t, hold, attack, release, amplitude, destination, sustain) {
+const node = gain(0.00001, destination);
+const param = node.gain;
+param.setValueAtTime(0.00001, t);
+param.exponentialRampToValueAtTime(amplitude, t + attack);
+const releaseStart = t + Math.max(hold, attack + 0.023);
+param.exponentialRampToValueAtTime(amplitude * sustain, releaseStart);
+const end = releaseStart + release;
+param.exponentialRampToValueAtTime(0.00001, end);
+return [node, end];
+}
+function bow(n, t, hold, amplitude, kind, destination) {
+const pad = kind === "pad";
+const solo = kind === "solo";
+const choir = kind === "choir";
+const attack = pad ? 0.72 : choir ? 0.58 : solo ? 0.11 : 0.13;
+const release = pad ? 0.94 : choir ? 0.88 : solo ? 0.30 : 0.26;
+const detunes = pad || solo ? quartet : pair;
+const drive = filter("lowpass", pad ? 920 : choir ? 2900 : 1120, 0.66, destination);
+const cutoff = drive.frequency;
+const bright = pad ? 1480 : choir ? 3400 : solo ? 2670 : 1500;
+cutoff.setValueAtTime(pad ? 630 : choir ? 1500 : solo ? 1160 : 750, t);
+cutoff.exponentialRampToValueAtTime(bright, t + attack + 0.045);
+cutoff.exponentialRampToValueAtTime(bright * 0.71, t + Math.max(attack + 0.09, hold));
+const [voice, end] = envelope(t, hold, attack, release, amplitude / detunes.length, drive, 0.75);
+const frequency = hz(n);
+const drift = (human() - 0.5) * 4;
+const vibratoStart = t + Math.min(0.29, hold * 0.45);
+const rate = 5.0 + human() * 0.45;
+for (let k = 0; k < detunes.length; k++) {
+const oscillator = ctx.createOscillator();
+oscillator.setPeriodicWave(choir ? choirWave : bowedWave);
+oscillator.frequency.value = frequency;
+const tuning = detunes[k];
+oscillator.detune.setValueAtTime(tuning + drift - (solo ? 19 : 4), t);
+oscillator.detune.linearRampToValueAtTime(tuning + drift, t + attack * 0.85);
+if (solo) {
+oscillator.detune.linearRampToValueAtTime(tuning + drift, vibratoStart);
+for (let time = vibratoStart + 0.25 / rate; time < end; time += 0.5 / rate) {
+const phase = Math.round((time - vibratoStart) * rate * 2 - 0.5);
+const depth = Math.min(1, (time - vibratoStart) * 2.9) * 16;
+oscillator.detune.linearRampToValueAtTime(tuning + drift + (phase % 2 ? -depth : depth), time);
+}
+} else {
+oscillator.detune.linearRampToValueAtTime(tuning - drift * 0.72 + (k % 2 ? 2.5 : -2.1), end);
+}
+oscillator.connect(voice);
+oscillator.start(t);
+oscillator.stop(end);
+}
+}
+function pluckBuffer(n) {
+const buffer = mono(1.70);
+const data = buffer.getChannelData(0);
+const pitch = hz(n);
+const delay = sampleRate / pitch - 0.48;
+const size = Math.ceil(delay) + 2;
+const ring = new Float32Array(size);
+let previous = 0;
+let dc = 0;
+let body = 0;
+let bodyOld = 0;
+const bodyDecay = Math.exp(-Math.PI * 56 / sampleRate);
+const bodyA = 2 * bodyDecay * Math.cos(tau * 286 / sampleRate);
+const bodyB = bodyDecay * bodyDecay;
+for (let i = 0; i < data.length; i++) {
+const index = i % size;
+let sample;
+if (i < Math.ceil(delay)) {
+const raw = noise() * 2 - 1;
+sample = raw * 0.73 + previous * 0.27;
+} else {
+let read = index - delay;
+if (read < 0) read += size;
+const j = Math.floor(read);
+const a = ring[j];
+const b = ring[(j + 1) % size];
+const delayed = a + (b - a) * (read - j);
+sample = (delayed * 0.53 + previous * 0.47) * 0.993;
+previous = delayed;
+}
+if (i < Math.ceil(delay)) previous = sample;
+ring[index] = sample;
+dc += 0.017 * (sample - dc);
+const resonant = bodyA * body - bodyB * bodyOld + (sample - dc) * 0.008;
+bodyOld = body;
+body = resonant;
+const edge = Math.min(1, i / (0.0015 * sampleRate), (data.length - 1 - i) / (0.27 * sampleRate));
+data[i] = (0.73 * (sample - dc) + 0.18 * body) * edge;
+}
+return buffer;
+}
+function modalBuffer(n, drop) {
+const buffer = mono(drop ? 2.2 : 1.95);
+const data = buffer.getChannelData(0);
+const ratios = drop ? [1, 1.48, 2.34, 3.83] : [1, 2.015, 3.982, 6.13];
+const levels = drop ? [0.43, 0.22, 0.12, 0.05] : [0.64, 0.17, 0.082, 0.028];
+const decays = drop ? [0.61, 0.49, 0.29, 0.11] : [0.50, 0.31, 0.14, 0.063];
+for (let k = 0; k < ratios.length; k++) {
+const angle = tau * hz(n) * ratios[k] / sampleRate;
+if (angle >= Math.PI * 0.82) continue;
+let a = 0;
+let b = Math.sin(angle) * levels[k];
+const decay = Math.exp(-1 / (sampleRate * decays[k]));
+const c = 2 * Math.cos(angle) * decay;
+const d = decay * decay;
+for (let i = 0; i < data.length; i++) {
+data[i] += a;
+const next = c * b - d * a;
+a = b;
+b = next;
+}
+}
+let last = 0;
+let strike = drop ? 0.08 : 0.12;
+const strikeDecay = Math.exp(-1 / (sampleRate * 0.0038));
+for (let i = 0; i < data.length; i++) {
+const t = i / sampleRate;
+const raw = noise() * 2 - 1;
+data[i] = (data[i] + (raw - last) * strike) *
+Math.min(1, t / 0.0019, (data.length - 1 - i) / (sampleRate * 0.17));
+last = raw;
+strike *= strikeDecay;
+}
+return buffer;
+}
+const fretNotes = [47, 52, 57, 62, 67];
+const tineNotes = [62, 67, 72, 77];
+const frets = fretNotes.map(pluckBuffer);
+const tines = tineNotes.map(n => modalBuffer(n, false));
+const drop = modalBuffer(78, true);
+const drum = mono(0.76);
+{
+const data = drum.getChannelData(0);
+let phase = 0;
+let skin = 0;
+for (let i = 0; i < data.length; i++) {
+const t = i / sampleRate;
+const raw = noise() * 2 - 1;
+skin += 0.11 * (raw - skin);
+phase += tau * (47 + 61 * Math.exp(-t * 35)) / sampleRate;
+data[i] = (
+0.76 * Math.sin(phase) * Math.exp(-t * 8.9) +
+0.19 * Math.sin(phase * 1.59) * Math.exp(-t * 18) +
+0.08 * Math.sin(phase * 2.74) * Math.exp(-t * 29) +
+0.24 * skin * Math.exp(-t * 39)
+) * Math.min(1, t * 440, (data.length - 1 - i) / (0.085 * sampleRate));
+}
+}
+function sample(buffer, t, rate, amplitude, destination) {
+const source = ctx.createBufferSource();
+source.buffer = buffer;
+source.playbackRate.value = rate;
+source.connect(gain(amplitude, destination));
+source.start(t);
+}
+function pitched(n, t, amplitude, destination, notes, buffers) {
+let index = 0;
+for (let i = 1; i < notes.length; i++) {
+if (Math.abs(notes[i] - n) < Math.abs(notes[index] - n)) index = i;
+}
+sample(buffers[index], t, Math.pow(2, (n - notes[index] + (human() - 0.5) * 0.045) / 12),
+amplitude, destination);
+}
+function when(m, b, spread = 0.012) {
+return Math.max(0, (m * 4 + b) * beat + (human() - 0.5) * spread);
+}
+const harmony = [
+[38,45, 53,57,64, 50,57,62,65,64,57], // Dm(add9)
+[39,46, 55,62,69, 51,58,62,67,65,58], // E♭maj7(#11)
+[34,41, 53,57,62, 46,53,57,62,65,57], // B♭maj7
+[45,37, 55,58,61, 45,52,57,62,61,55], // A7sus4 → A7(♭9)
+[41,45, 53,57,64, 53,57,62,64,65,57], // Dm/F
+[43,38, 53,58,62, 55,58,62,65,69,62], // Gm9
+[43,39, 55,58,62, 51,55,58,62,65,58], // E♭maj9/G
+[45,40, 55,57,61, 45,52,55,58,61,55], // A7(♭9)
+[38,45, 53,57,64, 50,57,62,65,64,57],
+[39,43, 55,62,69, 51,58,62,67,69,62],
+[34,41, 53,57,62, 46,53,57,62,65,57],
+[45,37, 55,58,61, 45,52,57,62,61,55],
+[43,38, 55,58,65, 55,58,62,65,62,58], // Gm7
+[43,48, 55,60,63, 48,55,60,63,67,60], // Cm/G
+[39,46, 55,58,62, 51,55,58,62,67,62], // E♭maj7
+[42,45, 54,60,62, 54,57,60,62,66,60], // D7/F♯
+[43,38, 55,58,65, 55,58,62,65,69,62],
+[41,46, 53,57,62, 53,58,62,65,69,62], // B♭maj7/F
+[42,39, 54,58,63, 54,58,63,66,70,63], // E♭m/G♭
+[40,37, 55,58,61, 52,55,58,61,64,55], // A7(♭9)/E
+[38,45, 53,57,64, 50,57,62,65,69,64],
+[39,43, 55,62,67, 51,55,58,62,67,62],
+[34,41, 53,57,62, 46,53,57,62,65,57],
+[45,37, 55,58,61, 45,52,57,62,61,55]
+];
+const patterns = [
+[[0.04,0,1], [0.76,1,0.61], [1.51,2,0.81], [2.50,3,0.74], [3.28,5,0.53]],
+[[0.04,0,0.94], [1.02,1,0.65], [1.77,2,0.64], [2.54,4,0.77], [3.53,5,0.47]],
+[[0.05,0,0.83], [1.32,2,0.60], [2.29,1,0.56], [3.18,3,0.64]],
+[[0.04,0,0.95], [0.77,1,0.57], [1.51,3,0.68], [2.55,4,0.70], [3.29,5,0.49]]
+];
+for (let m = 0; m < 24; m++) {if(m%2===0)await bgmRest();
+const chord = harmony[m];
+const middle = m >= 12 && m < 20;
+const cadence = m === 3 || m === 7 || m === 11 || m === 19 || m === 23;
+const turn = cadence ? 3.18 : m % 2 ? 2.77 : 2.48;
+const rootTime = when(m, 0.036);
+bow(chord[0], rootTime, (turn - 0.047) * beat, middle ? 0.125 : 0.145, "bass", bassBus);
+bow(chord[1], when(m, turn), (3.94 - turn) * beat, cadence ? 0.087 : 0.103, "bass", bassBus);
+for (let v = 0; v < 3; v++) {
+if (m < 2 && v === 2) continue;
+if (middle && m < 16 && v === 2) continue;
+const t = when(m, 0.09 + v * 0.16 + (v === 2 && cadence ? 1.22 : 0));
+const level = (middle ? 0.080 : 0.100) * (v === 2 ? 0.68 : 1);
+bow(chord[2 + v], t, (m * 4 + 3.51) * beat - t, level,
+"pad", (v + (m >= 16 ? 1 : 0)) % 2 ? padR : padL);
+}
+const pattern = cadence ? patterns[3] : middle ? patterns[2] : patterns[m % 2];
+for (const [b, i, accent] of pattern) {
+const level = (middle ? 0.24 : 0.32) * accent * (0.89 + human() * 0.22);
+pitched(chord[5 + i], when(m, b, 0.017), level, i === 0 || i === 3 ? luteL : luteR,
+fretNotes, frets);
+}
+if (m >= 2 && m !== 12 && m !== 13 && m !== 23) {
+const strong = m % 4 === 0 || m % 4 === 2;
+sample(drum, when(m, 0.11, 0.019), 0.90 + human() * 0.13,
+strong ? 0.225 : 0.155, drumBus);
+if (strong || m === 11 || m === 19) {
+sample(drum, when(m, strong ? 0.91 : 3.42, 0.023), 1.08 + human() * 0.09,
+strong ? 0.102 : 0.085, drumBus);
+}
+}
+}
+const melody = [
+[0,.54,69,.42], [0,2.34,74,.52],
+[1,.48,72,.34], [1,1.52,70,.37], [1,3.08,69,.45],
+[2,.51,65,.39], [2,1.77,67,.33], [2,2.77,69,.45], [4,.19,62,.49],
+[4,2.52,65,.30], [5,.83,70,.40], [5,2.26,69,.27], [5,3.43,67,.33],
+[6,1.04,74,.40], [6,2.65,70,.30], [7,.72,69,.41], [7,3.14,64,.23],
+[8,.44,69,.43], [8,2.72,74,.53],
+[9,.63,72,.35], [9,1.50,70,.36], [9,3.20,69,.44],
+[10,.37,65,.39], [10,1.64,67,.31], [10,2.68,69,.48],
+[11,.48,62,.41], [11,2.27,61,.28], [11,3.31,64,.23],
+[13,3.47,75,.19], [15,3.49,66,.21], [17,2.82,77,.18], [19,3.32,73,.18],
+[20,.55,69,.45], [20,2.44,74,.53],
+[21,.61,72,.36], [21,1.65,70,.36], [21,3.17,69,.44],
+[22,.47,65,.38], [22,1.69,67,.32], [22,2.63,69,.47],
+[23,.40,62,.48], [23,2.19,61,.28], [23,3.17,64,.21]
+];
+for (const [m,b,n,v] of melody) {
+pitched(n, when(m, b), v * (0.94 + human() * 0.12), boxBus, tineNotes, tines);
+}
+const answers = [
+[1,2.49,58,.12], [2,3.54,62,.11], [3,1.45,64,.17],
+[4,3.42,60,.12], [5,3.64,62,.14], [6,.43,63,.16], [6,2.13,62,.13],
+[7,1.54,58,.11], [7,2.30,57,.12], [9,2.50,55,.13],
+[10,3.47,62,.14], [11,1.49,58,.14], [11,2.76,57,.11],
+[20,3.47,64,.12], [21,2.60,62,.13], [22,3.38,58,.15], [23,1.27,55,.11]
+];
+for (const [m,b,n,v] of answers) {
+pitched(n, when(m,b), v, luteR, fretNotes, frets);
+}
+const solo = [
+[12,.27,62,1.43,.177], [12,1.72,67,1.32,.224], [12,3.07,69,.92,.183],
+[13,.06,70,1.45,.227], [13,1.54,67,1.74,.207], [13,3.37,63,.62,.150],
+[14,.03,67,1.85,.208], [14,1.93,74,1.52,.249], [14,3.50,72,.52,.168],
+[15,.06,69,1.48,.192], [15,1.58,66,1.59,.207],
+[16,.10,67,.95,.197], [16,1.08,70,1.32,.223], [16,2.43,74,1.49,.258],
+[17,.06,77,1.49,.233], [17,1.60,76,.47,.145], [17,2.10,74,1.56,.211],
+[18,.08,75,1.72,.241], [18,1.84,70,.82,.188], [18,2.69,66,1.13,.185],
+[19,.02,67,1.03,.186], [19,1.08,64,.94,.167], [19,2.06,61,1.28,.177],
+[20,.05,62,1.28,.171]
+];
+for (const [m,b,n,d,v] of solo) {
+bow(n, when(m,b), d * beat, v * (0.95 + human() * 0.10), "solo", soloBus);
+}
+const choir = [
+[4,1.02,65,2.62,.164], [5,.58,65,2.77,.132], [5,1.15,70,2.26,.087],
+[6,.22,67,3.16,.160], [7,.42,67,1.78,.133], [7,2.10,64,1.39,.106],
+[8,.12,65,1.58,.118], [10,1.28,69,2.16,.150], [11,.38,67,2.54,.165],
+[16,1.03,65,2.49,.124], [17,.42,65,2.92,.144], [17,1.20,69,2.25,.085],
+[18,.37,66,3.12,.154], [19,.46,67,2.51,.149], [19,1.31,70,1.54,.089],
+[20,.31,69,2.81,.170], [20,1.40,65,1.92,.098],
+[21,.51,67,2.52,.153], [22,.66,65,2.85,.135], [23,.48,64,2.37,.115]
+];
+for (const [m,b,n,d,v] of choir) {
+bow(n, when(m,b,0.025), d * beat, v, "choir", vowel);
+}
+const sparks = [
+[1,2.85,.79,.083], [3,3.58,1,.084], [6,.19,.93,.075], [7,3.70,.72,.092],
+[9,2.96,.85,.079], [11,3.75,1.13,.081], [14,3.10,.76,.075],
+[16,3.67,.93,.064], [18,.17,.71,.094], [19,3.57,1.07,.073],
+[21,2.79,.82,.083], [23,3.70,.75,.077]
+];
+for (let i = 0; i < sparks.length; i++) {
+const [m,b,rate,v] = sparks[i];
+sample(drop, when(m,b,0.021), rate, v, i % 2 ? metalR : metalL);
+}
+await bgmRest();
+const rendered = await ctx.startRendering();await bgmRest();
+const result = ctx.createBuffer(2, frames, sampleRate);
+const channels = [result.getChannelData(0), result.getChannelData(1)];
+let peak = 0;
+for (let channel = 0; channel < 2; channel++) {await bgmRest();
+const source = rendered.getChannelData(channel);
+const output = channels[channel];
+output.set(source.subarray(0, frames));
+for (let i = 0; i < tailFrames; i++) output[i] += source[frames + i];
+for (let i = 0; i < frames; i++) peak = Math.max(peak, Math.abs(output[i]));
+}
+if (peak > 0) {await bgmRest();
+const inversePeak = 1 / peak;
+const magnitudes = new Float32Array(2 * Math.ceil(frames / 53));
+let count = 0;
+for (const output of channels) {
+for (let i = 0; i < frames; i += 53) magnitudes[count++] = Math.abs(output[i]) * inversePeak;
+}
+let lo = -0.82;
+let hi = 3.0;
+for (let iteration = 0; iteration < 12; iteration++) {
+const shape = (lo + hi) * 0.5;
+let energy = 0;
+for (let i = 0; i < count; i++) {
+const x = magnitudes[i];
+const y = x / (1 + shape * (1 - x));
+energy += y * y;
+}
+if (energy > count * 0.04) lo = shape;
+else hi = shape;
+}
+const shape = (lo + hi) * 0.5;
+for (const output of channels) {
+await bgmRest();      for (let i = 0; i < frames; i++) {
+const x = output[i] * inversePeak;
+output[i] = 0.8 * x / (1 + shape * (1 - Math.abs(x)));
+}
+}
+}
+return result;
+}
+return renderSong})();
+SONGS[4]=(()=>{
+async function renderSong(sampleRate) {
+const Offline = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+const beat = 60 / 164;
+const bar = 4 * beat;
+const bars = 40;
+const loopFrames = Math.round(bars * bar * sampleRate);
+const ctx = new Offline(2, loopFrames + Math.round(4 * sampleRate), sampleRate);
+const tau = 2 * Math.PI;
+const hz = note => 440 * Math.pow(2, (note - 69) / 12);
+let seed = 0x6c419bf3;
+function random() {
+seed ^= seed << 13;
+seed ^= seed >>> 17;
+seed ^= seed << 5;
+return (seed >>> 0) / 4294967296;
+}
+const bipolar = () => 2 * random() - 1;
+function gain(value) {
+const node = ctx.createGain();
+node.gain.value = value;
+return node;
+}
+function filter(type, frequency, q = 0.707) {
+const node = ctx.createBiquadFilter();
+node.type = type;
+node.frequency.value = frequency;
+node.Q.value = q;
+return node;
+}
+function pan(input, output, position) {
+if (ctx.createStereoPanner) {
+const node = ctx.createStereoPanner();
+node.pan.value = position;
+input.connect(node);
+node.connect(output);
+return;
+}
+const left = gain(Math.sqrt((1 - position) * 0.5));
+const right = gain(Math.sqrt((1 + position) * 0.5));
+const merge = ctx.createChannelMerger(2);
+input.connect(left);
+input.connect(right);
+left.connect(merge, 0, 0);
+right.connect(merge, 0, 1);
+merge.connect(output);
+}
+function mono(seconds) {
+return ctx.createBuffer(1, Math.ceil(seconds * sampleRate), sampleRate);
+}
+const sum = gain(0.84);
+const compressor = ctx.createDynamicsCompressor();
+compressor.threshold.value = -16;
+compressor.knee.value = 16;
+compressor.ratio.value = 1.7;
+compressor.attack.value = 0.012;
+compressor.release.value = 0.095;
+sum.connect(compressor);
+compressor.connect(ctx.destination);
+const wetIn = gain(1);
+const pre = ctx.createDelay(0.08);
+pre.delayTime.value = 0.027;
+const hall = ctx.createConvolver();
+const impulse = ctx.createBuffer(2, Math.ceil(1.82 * sampleRate), sampleRate);
+for (let side = 0; side < 2; side++) {
+const out = impulse.getChannelData(side);
+let low = 0;
+let dc = 0;
+for (let i = 0; i < out.length; i++) {
+const t = i / sampleRate;
+low += (bipolar() - low) * (0.31 / (1 + 4 * t));
+dc += (low - dc) * 0.027;
+const end = 1 - i / out.length;
+out[i] = (low - dc) * (t < 0.035 ? t / 0.035 : 1) *
+Math.exp(-2.8 * t) * end * end;
+}
+const reflections = side === 0 ? [0.006, 0.023, 0.046] : [0.011, 0.031, 0.057];
+for (let j = 0; j < reflections.length; j++) {
+const at = Math.round(reflections[j] * sampleRate);
+out[at] += j === 1 ? -0.5 : 0.65;
+}
+}
+hall.buffer = impulse;
+wetIn.connect(pre);
+pre.connect(hall);
+const wetLow = filter("highpass", 185);
+const wetHigh = filter("lowpass", 3650);
+hall.connect(wetLow);
+wetLow.connect(wetHigh);
+wetHigh.connect(sum);
+function bus(position, level, low, high, room) {
+const input = gain(level);
+const top = filter("lowpass", high);
+if (low) {
+const bottom = filter("highpass", low);
+input.connect(bottom);
+bottom.connect(top);
+} else {
+input.connect(top);
+}
+pan(top, sum, position);
+if (room) {
+const send = gain(room);
+top.connect(send);
+pan(send, wetIn, position * 0.65);
+}
+return { input, top };
+}
+const bass = bus(0, 0.75, 0, 830, 0).input;
+const lowLeft = bus(-0.22, 0.73, 76, 2200, 0.13).input;
+const lowRight = bus(0.22, 0.73, 76, 2200, 0.13).input;
+const brass = bus(-0.12, 0.72, 96, 2450, 0.24).input;
+const lead = bus(0.11, 0.78, 270, 4650, 0.29);
+const answer = bus(-0.38, 0.55, 250, 3550, 0.32).input;
+const tension = bus(0.39, 0.52, 290, 3900, 0.26).input;
+const bell = bus(-0.35, 0.56, 220, 4100, 0.39).input;
+const drum = bus(0, 0.88, 0, 4100, 0.12).input;
+const floorLeft = bus(-0.29, 0.77, 0, 4500, 0.17).input;
+const floorRight = bus(0.29, 0.77, 0, 4500, 0.17).input;
+const metal = bus(0.34, 0.53, 390, 5500, 0.24).input;
+const choirL = bus(-0.31, 0.61, 155, 3450, 0.36).input;
+const choirR = bus(0.31, 0.61, 155, 3450, 0.36).input;
+for (const [time, level, position] of [[0.75, 0.135, -0.43], [1.5, 0.065, 0.43]]) {
+const echo = ctx.createDelay(0.75);
+const dark = filter("lowpass", 2280);
+const tap = gain(level);
+echo.delayTime.value = beat * time;
+lead.top.connect(echo);
+echo.connect(dark);
+dark.connect(tap);
+pan(tap, sum, position);
+}
+function wave(weights) {
+const real = new Float32Array(weights.length + 1);
+const imag = new Float32Array(weights.length + 1);
+imag.set(weights, 1);
+return ctx.createPeriodicWave(real, imag);
+}
+const bassWave = wave([1, 0.43, 0.23, 0.09, 0.042, 0.019]);
+const hornWave = wave(Array.from({ length: 28 }, (_, i) => 1 / (i + 1)));
+const vowelWave = wave(Array.from({ length: 24 }, (_, i) => {
+const n = i + 1;
+return (i % 2 ? 0.83 : 1) / Math.pow(n, 0.88);
+}));
+function bowSample(root, harmonics, brightness) {
+const size = 2048;
+const mask = size - 1;
+const table = new Float32Array(size);
+for (let i = 0; i < size; i++) {
+const phase = tau * i / size;
+for (let h = 1; h <= harmonics; h++) {
+const weight = Math.exp(-h * brightness) / h;
+table[i] -= weight * Math.sin(h * phase + 0.36 * Math.sin(h * 1.61));
+}
+}
+const buffer = mono(2.05);
+const out = buffer.getChannelData(0);
+const cents = [-11, -5, 0, 6, 12];
+const weights = [0.16, 0.18, 0.30, 0.20, 0.16];
+const phases = [0.03, 0.17, 0, 0.68, 0.91].map(f => f * size);
+const steps = cents.map(c => hz(root) * Math.pow(2, c / 1200) * size / sampleRate);
+let drift = 0;
+let low = 0;
+for (let i = 0; i < out.length; i++) {
+if ((i & 63) === 0) {
+drift = 0.00115 * Math.sin(i * 14 / sampleRate) +
+0.00068 * Math.sin(i * 29 / sampleRate + 1);
+}
+let voice = 0;
+for (let j = 0; j < 5; j++) {
+const p = phases[j];
+const idx = p | 0;
+const a = table[idx & mask];
+voice += weights[j] * (a + (table[(idx + 1) & mask] - a) * (p - idx));
+phases[j] = p + steps[j] * (1 + drift * (j - 2));
+}
+low += 0.35 * (voice - low);
+out[i] = low * 0.82;
+}
+return { root, buffer };
+}
+const bows = [
+bowSample(44, 26, 0.036),
+bowSample(57, 20, 0.045),
+bowSample(69, 14, 0.057),
+bowSample(82, 9, 0.085)
+];
+function skin(seconds, pitch, decay, grit) {
+const buffer = mono(seconds);
+const out = buffer.getChannelData(0);
+let phase = 0;
+let skinLow = 0;
+let air = 0;
+for (let i = 0; i < out.length; i++) {
+const t = i / sampleRate;
+const noise = bipolar();
+skinLow += 0.22 * (noise - skinLow);
+air += 0.047 * (skinLow - air);
+phase += tau * pitch * (1 + 0.56 * Math.exp(-39 * t)) / sampleRate;
+const head = 0.73 * Math.sin(phase) * Math.exp(-decay * t) +
+0.26 * Math.sin(1.58 * phase + 0.31) * Math.exp(-2.8 * decay * t) +
+0.17 * Math.sin(2.21 * phase + 0.49) * Math.exp(-4.3 * decay * t);
+const strike = grit * (skinLow - air) * Math.exp(-24 * t);
+out[i] = (head + strike) * Math.min(1, t * 740) * Math.min(1, (seconds - t) * 24);
+}
+return buffer;
+}
+const bigSkin = skin(0.57, 54, 7.2, 0.53);
+const sideSkin = skin(0.38, 83, 11.5, 0.77);
+const heartSkin = skin(0.48, 48, 10, 0.12);
+function noiseSample(seconds, kind) {
+const buffer = mono(seconds);
+const out = buffer.getChannelData(0);
+let fast = 0;
+let slow = 0;
+let phase = 0;
+for (let i = 0; i < out.length; i++) {
+const t = i / sampleRate;
+const x = t / seconds;
+const noise = bipolar();
+if (kind === 2) {
+fast += (0.07 + 0.41 * x * x) * (noise - fast);
+slow += 0.025 * (fast - slow);
+phase += tau * (94 + 790 * x * x) / sampleRate;
+out[i] = ((fast - slow) * 0.82 + 0.11 * Math.sin(phase) +
+0.071 * Math.sin(1.064 * phase)) * x * x * Math.min(1, (1 - x) * 16);
+} else {
+fast += 0.55 * (noise - fast);
+slow += 0.135 * (fast - slow);
+const edge = Math.min(1, t * 480, (seconds - t) * 130);
+out[i] = (fast - slow) * edge * Math.exp(-(kind === 0 ? 52 : 5.3) * t);
+}
+}
+return buffer;
+}
+const scrape = noiseSample(0.095, 0);
+const splash = noiseSample(0.66, 1);
+const rise = noiseSample(1.13, 2);
+const tollBuffer = mono(1.96);
+{
+const out = tollBuffer.getChannelData(0);
+for (let i = 0; i < out.length; i++) {
+const t = i / sampleRate;
+const p = tau * hz(56) * t;
+out[i] = Math.min(1, t * 940, (1.96 - t) * 13) * (
+0.56 * Math.sin(p) * Math.exp(-2.8 * t) +
+0.26 * Math.sin(1.197 * p) * Math.exp(-3.5 * t) +
+0.21 * Math.sin(1.509 * p) * Math.exp(-4.1 * t) +
+0.15 * Math.sin(2.43 * p) * Math.exp(-6.9 * t) +
+0.09 * Math.sin(3.67 * p) * Math.exp(-13 * t)
+);
+}
+}
+function shot(buffer, out, time, level, rate = 1) {
+const source = ctx.createBufferSource();
+const amp = gain(level);
+source.buffer = buffer;
+source.playbackRate.value = rate;
+source.connect(amp);
+amp.connect(out);
+source.start(time);
+}
+function envelope(out, time, level, attack, hold, release, sustain) {
+const amp = gain(0);
+const a = amp.gain;
+a.setValueAtTime(0, time);
+a.linearRampToValueAtTime(level, time + attack);
+a.linearRampToValueAtTime(level * sustain, time + attack + hold);
+a.linearRampToValueAtTime(0, time + attack + hold + release);
+amp.connect(out);
+return amp;
+}
+function bowed(note, out, time, length, level, attack, release, scoop = 0) {
+const slot = note < 51 ? 0 : note < 63 ? 1 : note < 75 ? 2 : 3;
+const { root, buffer } = bows[slot];
+const src = ctx.createBufferSource();
+src.buffer = buffer;
+src.playbackRate.value = Math.pow(2, (note - root) / 12);
+if (scoop) {
+src.detune.setValueAtTime(scoop, time);
+src.detune.linearRampToValueAtTime(0, time + Math.min(length * 0.6, 0.09));
+}
+const amp = envelope(out, time, level, attack, Math.max(0.004, length - attack), release, 0.72);
+src.connect(amp);
+src.start(time);
+src.stop(time + Math.max(length, attack + 0.004) + release + 0.003);
+}
+function bottom(note, time, length, level, drop = false) {
+const src = ctx.createOscillator();
+src.setPeriodicWave(bassWave);
+const f = hz(note);
+src.frequency.setValueAtTime(drop ? f * 1.84 : f, time);
+if (drop) src.frequency.exponentialRampToValueAtTime(f, time + 0.23);
+const attack = drop ? 0.026 : 0.014;
+const release = drop ? 0.24 : 0.085;
+src.connect(envelope(bass, time, level, attack, length - attack, release, drop ? 0.37 : 0.69));
+src.start(time);
+src.stop(time + length + release + 0.003);
+}
+function horn(note, time, length, level, bite) {
+const tone = filter("lowpass", 480, 0.92);
+const attack = bite ? 0.033 : 0.071;
+tone.frequency.setValueAtTime(410, time);
+tone.frequency.exponentialRampToValueAtTime(760 + level * 3900, time + attack + 0.026);
+tone.frequency.exponentialRampToValueAtTime(490, time + length + 0.12);
+const amp = envelope(brass, time, level, attack, length - attack, 0.16, 0.59);
+tone.connect(amp);
+for (let j = 0; j < 2; j++) {
+const src = ctx.createOscillator();
+src.setPeriodicWave(hornWave);
+src.frequency.value = hz(note);
+const detune = j ? 7 : -6;
+src.detune.setValueAtTime(detune - 31, time);
+src.detune.linearRampToValueAtTime(detune, time + 0.065);
+src.connect(tone);
+src.start(time);
+src.stop(time + length + 0.164);
+}
+}
+function vowelBus(out, centers) {
+const entry = gain(1);
+const levels = [0.69, 0.47, 0.14];
+const widths = [1.85, 2.9, 4.1];
+for (let i = 0; i < centers.length; i++) {
+const formant = filter("bandpass", centers[i], widths[i]);
+const amp = gain(levels[i]);
+entry.connect(formant);
+formant.connect(amp);
+amp.connect(out);
+}
+return entry;
+}
+const openVowel = vowelBus(choirL, [675, 1085, 2530]);
+const roundVowel = vowelBus(choirR, [480, 890, 2320]);
+function chant(note, time, length, level, side, shout) {
+const src = ctx.createOscillator();
+src.setPeriodicWave(vowelWave);
+src.frequency.value = hz(note);
+const center = side ? 5 : -5;
+const driftAt = time + length * 0.58;
+src.detune.setValueAtTime(center - (shout ? 24 : 9), time);
+src.detune.linearRampToValueAtTime(center + 6, time + 0.15);
+src.detune.linearRampToValueAtTime(center - 4, driftAt);
+src.detune.linearRampToValueAtTime(center + 3, time + length);
+const attack = shout ? 0.074 : 0.20;
+src.connect(envelope(side ? roundVowel : openVowel, time, level, attack, length - attack, 0.26, 0.78));
+src.start(time);
+src.stop(time + length + 0.264);
+}
+const score = [
+[38, 50,57,56,53,51, 57,62,65], [38, 50,57,58,53,49, 57,62,65],
+[34, 46,53,52,57,50, 57,62,65], [33, 45,52,51,55,49, 55,61,64],
+[38, 50,57,56,53,51, 57,62,65], [42, 54,60,57,56,51, 57,63,66],
+[39, 51,58,57,55,50, 58,63,67], [38, 50,56,51,53,49, 56,62,65],
+[38, 50,57,56,53,51, 57,62,65], [41, 53,60,59,56,52, 56,60,65],
+[34, 46,53,52,57,50, 57,62,65], [37, 49,55,58,52,50, 58,61,64],
+[38, 50,57,58,53,51, 57,62,65], [44, 56,62,63,59,55, 59,62,65],
+[39, 51,58,57,55,54, 58,63,67], [33, 45,52,51,55,49, 55,61,64],
+[38, 50,57,56,53,51, 57,62,65], [38, 50,57,56,53,51, 56,62,65],
+[39, 51,58,57,55,50, 55,62,63], [39, 51,58,57,55,50, 55,61,63],
+[38, 50,57,56,53,51, 57,62,65], [38, 50,57,58,53,49, 57,62,65],
+[34, 46,53,52,57,50, 57,62,65], [33, 45,52,51,55,49, 55,61,64],
+[38, 50,57,56,53,51, 57,62,65], [35, 47,53,56,50,48, 56,62,65],
+[34, 46,53,57,50,52, 57,62,65], [39, 51,58,57,55,54, 58,63,67],
+[38, 50,57,56,53,51, 57,62,65], [41, 53,60,59,56,52, 56,60,65],
+[34, 46,53,52,57,50, 57,62,65], [37, 49,55,58,52,50, 58,61,64],
+[38, 50,57,58,53,51, 57,62,65], [44, 56,62,63,59,55, 59,62,65],
+[43, 55,62,61,58,54, 58,62,67], [39, 51,58,57,55,54, 58,63,67],
+[38, 50,57,56,53,51, 57,62,65], [33, 45,52,51,55,49, 55,61,64],
+[39, 51,58,57,55,50, 55,63,67], [38, 50,56,57,53,51, 56,62,65]
+];
+const cry = [[0,81,0.43,1], [0.75,86,0.69,1.18], [1.75,85,0.20,0.91],
+[2.02,82,0.37,1], [2.77,81,0.77,0.94]];
+const reply = [[0.25,77,0.52,0.83], [1.02,79,0.26,0.85],
+[1.51,81,0.75,1.09], [3,74,0.45,1]];
+const torn = [[0.25,81,0.24,0.92], [1.50,86,0.88,1.16], [2.68,85,0.19,1],
+[2.92,82,0.28,0.99], [3.34,81,0.37,0.86]];
+const falling = [[0,77,0.31,0.97], [0.78,79,0.19,0.95],
+[1.52,81,0.54,1.1], [2.75,74,0.73,1.07]];
+const cries = {
+0: cry, 1: reply, 4: torn, 6: falling,
+8: torn, 9: [[1,81,0.55,1], [2.45,86,0.91,1.16]], 10: falling,
+12: cry, 14: [[0.75,85,0.21,0.9], [1.01,82,0.32,1], [2.5,81,0.74,0.95]],
+15: [[0,77,0.55,1], [1.48,79,0.24,0.9], [1.95,81,1.08,1.16]],
+20: cry, 21: reply, 24: torn, 26: falling,
+28: cry, 29: [[0.37,86,0.71,1.1], [1.50,85,0.23,0.98],
+[1.77,82,0.29,0.98], [2.27,81,0.41,0.91]],
+30: falling, 32: torn, 33: reply,
+36: cry, 37: [[0,77,0.53,1], [0.75,79,0.28,1], [1.50,81,1.22,1.14]],
+38: [[0,82,0.62,1.05], [1.5,79,0.64,0.92], [2.5,75,0.65,1.06]],
+39: [[0,74,0.91,1.06], [1.50,80,0.25,0.92], [2.04,81,0.30,0.98]]
+};
+const riffs = [
+[0,0,1,0,2,0,3,4],
+[0,1,0,2,0,3,1,4],
+[0,0,2,0,1,0,4,3],
+[0,2,0,3,0,1,0,4]
+];
+const cross = new Set([1, 4, 5, 8, 9, 12, 13, 14, 20, 21, 24, 25, 27, 28, 29, 32, 33, 34, 36, 38]);
+const answers = new Set([2, 3, 6, 7, 10, 11, 13, 22, 23, 26, 27, 30, 31, 34, 35, 38]);
+const tolls = { 0: 50, 5: 56, 8: 53, 14: 51, 20: 50, 25: 56, 28: 53, 34: 55, 38: 51 };
+const pickups = new Set([3, 7, 11, 15, 23, 27, 31, 35, 38]);
+const swells = new Set([6, 13, 19, 26, 34, 38]);
+const clock = (b, p) => 0.017 + b * bar + p * beat;
+const loose = (b, p, width = 0.009) => clock(b, p) + bipolar() * width;
+const vary = v => v * (0.91 + 0.18 * random());
+for (let b = 0; b < bars; b++) {if(b%2===0)await bgmRest();
+const row = score[b];
+const root = row[0];
+const position = b & 3;
+const drop = b >= 16 && b < 20;
+const heavy = b >= 20;
+const finalBar = b === bars - 1;
+const sync = cross.has(b);
+const mainHits = sync ? [0, 1.5, 3] : [0, 2, 3.25];
+if (drop) {
+for (const [p, strength] of [[0, 0.57], [0.43, 0.31], [2.48, 0.48], [2.88, 0.28]]) {
+if (b === 19 && p > 2.5) continue;
+shot(heartSkin, drum, loose(b, p), vary(strength), 0.97);
+}
+for (let j = 0; j < 3; j++) {
+const length = b === 19 ? 2.96 : 3.60;
+chant(row[6 + j], loose(b, 0.14 + j * 0.044), length * beat,
+vary(j === 0 ? 0.135 : 0.097), j & 1, false);
+}
+const held = [75, 80, 81, 82][b - 16];
+for (let j = 0; j < (b === 19 ? 9 : 12); j++) {
+const stretch = b === 19 ? 0.29 : 0.31;
+const shade = (0.62 + 0.038 * j) * (j % 3 === 0 ? 1 : 0.72);
+bowed(held, tension, loose(b, 0.20 + j * stretch, 0.005),
+(0.25 + (j % 2) * 0.06) * beat, vary(0.165 * shade), 0.025, 0.068, -9);
+}
+if (b === 19) shot(rise, metal, clock(b, 0.94), 0.42);
+continue;
+}
+const riff = riffs[position];
+for (let j = 0; j < 8; j++) {
+if ((position === 3 && j === 5) || (finalBar && j > 4)) continue;
+const accent = j === 0 || (sync ? j === 3 || j === 6 : j === 4);
+const n = row[1 + riff[j]] + (j === 6 && position === 2 ? 12 : 0);
+const length = (accent ? 0.43 : 0.27) * beat;
+const strength = (accent ? 0.295 : 0.198) * (heavy ? 1.08 : 1);
+const p = j * 0.5;
+bowed(n, j & 1 ? lowRight : lowLeft, loose(b, p), length, vary(strength), 0.015, 0.057);
+if (accent) {
+bowed(n + (heavy && j === 0 ? 12 : 0), j & 1 ? lowLeft : lowRight,
+loose(b, p + 0.026), length * 0.95, vary(strength * 0.56), 0.020, 0.055);
+}
+}
+const lowNote = root > 39 ? root - 12 : root;
+const lowPattern = sync ? [[0, 1.15], [1.5, 0.98], [3, 0.61]] :
+[[0, 1.49], [2, 0.85], [3.25, 0.48]];
+for (let j = 0; j < lowPattern.length; j++) {
+if (finalBar && j === 2) continue;
+const [p, length] = lowPattern[j];
+const nextRoot = score[(b + 1) % bars][0];
+const pickup = j === 2 && position === 3;
+const pitch = pickup ? nextRoot + (nextRoot > root ? -1 : 1) : lowNote;
+bottom(pitch, loose(b, p, 0.005), length * beat, vary(j === 0 ? 0.30 : 0.22));
+}
+for (let j = 0; j < mainHits.length; j++) {
+if (finalBar && j > 1) continue;
+const p = mainHits[j];
+shot(bigSkin, drum, loose(b, p, 0.006),
+vary((j === 0 ? 0.72 : 0.53) * (heavy ? 1 : 0.89)),
+(j === 0 ? 0.96 : 1.07) + bipolar() * 0.035);
+if (heavy && j !== 1) {
+shot(sideSkin, j ? floorRight : floorLeft, loose(b, p + 0.05, 0.004),
+vary(0.38), 0.84 + j * 0.12);
+}
+}
+const hands = pickups.has(b) ? [0.75, 1.25, 2.25, 2.75, 3.37, 3.61, 3.79] :
+sync ? [0.75, 1.25, 2.25, 2.75, 3.52] : [0.75, 1.52, 2.63, 3.74];
+for (let j = 0; j < hands.length; j++) {
+const p = hands[j];
+if (finalBar && p > 2.5) continue;
+const rate = (j & 1 ? 1.1 : 0.94) + bipolar() * 0.038;
+shot(sideSkin, j & 1 ? floorRight : floorLeft, loose(b, p, 0.011),
+vary(j === 2 ? 0.34 : 0.235), rate);
+if (!finalBar && (heavy ? j % 3 !== 1 : j === 1 || j === 3)) {
+shot(scrape, metal, loose(b, p + 0.018), vary(0.22), 0.88 + random() * 0.27);
+}
+}
+if (b === 0 || b === 8 || b === 20 || b === 28 || b === 36) {
+shot(splash, metal, clock(b, 0.041), b === 20 ? 0.48 : 0.32);
+}
+if (b === 8 || b === 20 || b === 28 || b === 36) {
+bottom(26, clock(b, 0.033), 0.40, b === 20 ? 0.25 : 0.18, true);
+}
+if (tolls[b] !== undefined) {
+shot(tollBuffer, bell, loose(b, b === 5 ? 1.5 : 0.08),
+b === 20 || b === 38 ? 0.37 : 0.26, Math.pow(2, (tolls[b] - 56) / 12));
+}
+if ((position !== 2 || heavy) && b !== 1 && b !== 9) {
+const stops = finalBar ? [[0, 1.04]] :
+position === 3 ? [[0, 0.72], [2.50, 1.03]] :
+sync ? [[0, 0.83], [1.50, 1.02]] : [[0, 1.21], [2, 0.66]];
+for (let j = 0; j < stops.length; j++) {
+const [p, length] = stops[j];
+const n = row[j === 1 && b === 38 ? 3 : 1] - 5;
+horn(n, loose(b, p + 0.043), length * beat, vary(heavy ? 0.202 : 0.161), j !== 0);
+if (heavy || position === 0 || position === 3) {
+horn(row[j ? 3 : 2], loose(b, p + 0.071), length * beat * 0.88,
+vary(heavy ? 0.121 : 0.097), true);
+}
+}
+}
+if ((b < 8 && position === 3) || (b >= 8 && b < 16 && position !== 1) ||
+(heavy && (position !== 1 || b === 37))) {
+for (let j = 0; j < 3; j++) {
+const delay = 0.095 + j * 0.059;
+const length = finalBar ? 2.11 : position === 3 ? 2.86 : 3.2;
+const strength = heavy ? 0.172 : 0.124;
+chant(row[6 + j], loose(b, delay), length * beat, vary(strength * (j === 0 ? 1 : 0.78)), j & 1, heavy);
+if (heavy && position === 0) {
+chant(row[6 + j] + (j === 0 ? -12 : 0), loose(b, delay + 0.045), length * beat * 0.95,
+vary(strength * 0.58), (j + 1) & 1, true);
+}
+}
+}
+if (cries[b]) {
+for (const [p, note, length, accent] of cries[b]) {
+const time = loose(b, p, 0.006);
+const duration = length * beat;
+const level = accent * (heavy ? 0.423 : 0.375);
+bowed(note, lead.input, time, duration, vary(level),
+length > 0.5 ? 0.033 : 0.016, length > 0.5 ? 0.122 : 0.067, note === 86 ? -58 : -22);
+if (heavy && (accent > 1 || length > 0.65)) {
+bowed(note - 12, lead.input, time + 0.018, duration * 0.97,
+vary(level * 0.43), 0.028, 0.108, -33);
+}
+}
+}
+if (answers.has(b)) {
+const [start, middle, last] = position === 3 ?
+[row[6], row[7] + 2, row[8] - 1] : [row[7], row[6], row[6] - 1];
+for (const [p, note, length] of [[0.44, start, 0.77], [1.36, middle, 0.52], [2.14, last, 1.11]]) {
+bowed(note + 12, answer, loose(b, p), length * beat, vary(0.205), 0.048, 0.145, -18);
+}
+}
+if (swells.has(b)) {
+for (let j = 0; j < 7; j++) {
+const n = row[8] + 12 + (j >= 4 ? 1 : 0) + (j === 6 ? 1 : 0);
+bowed(n, tension, loose(b, 1.76 + j * 0.26, 0.005), 0.21 * beat,
+vary(0.10 + j * 0.023), 0.019, 0.056, -19);
+}
+if (b === 13 || b === 34 || b === 38) shot(rise, metal, clock(b, 1.12), 0.25, 1.19);
+}
+}
+await bgmRest();
+const rendered = await ctx.startRendering();await bgmRest();
+const result = ctx.createBuffer(2, loopFrames, sampleRate);
+const left = result.getChannelData(0);
+const right = result.getChannelData(1);
+let peak = 0;
+for (let ch = 0; ch < 2; ch++) {await bgmRest();
+const full = rendered.getChannelData(ch);
+const out = ch ? right : left;
+out.set(full.subarray(0, loopFrames));
+for (let i = loopFrames; i < full.length; i++) out[i - loopFrames] += full[i];
+for (let i = 0; i < loopFrames; i++) peak = Math.max(peak, Math.abs(out[i]));
+}
+await bgmRest();
+const invPeak = 1 / peak;
+let lower = -0.86;
+let upper = 6;
+for (let pass = 0; pass < 14; pass++) {
+const k = (lower + upper) * 0.5;
+const scale = 0.8 * (1 + k);
+let squares = 0;
+let count = 0;
+for (let i = 0; i < loopFrames; i += 37) {
+const l = left[i] * invPeak;
+const r = right[i] * invPeak;
+const a = scale * l / (1 + k * Math.abs(l));
+const b = scale * r / (1 + k * Math.abs(r));
+squares += a * a + b * b;
+count += 2;
+}
+if (squares / count > 0.0256) upper = k;
+else lower = k;
+}
+await bgmRest();  const k = (lower + upper) * 0.5;
+const scale = 0.8 * (1 + k);
+for (let i = 0; i < loopFrames; i++) {
+const l = left[i] * invPeak;
+const r = right[i] * invPeak;
+left[i] = scale * l / (1 + k * Math.abs(l));
+right[i] = scale * r / (1 + k * Math.abs(r));
+}
+return result;
+}
+return renderSong})();
+const renderBgm=(id,sampleRate)=>SONGS[id](sampleRate);
 /* ---------- sound ---------- */
 function beep(f,d=0.08,type='square',v=0.04,f2){if(muted)return;try{audioOn();
  const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
@@ -7520,6 +8904,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 20:01','배경음악 4곡 교체: 악기 느낌을 살린 새 곡으로, 길이 36초 안팎 → 53~63초, 좌우로 퍼지는 소리'],
  ['12/25 19:39','태초 강화: 자기 속성만 15% → 자기 속성 15% + 다른 속성 7.5%씩. 빛 태초는 세 속성 합계의 3분의 1 → 모두 15%'],
  ['12/25 19:24','배경음악 추가(일반·보스·무한·무한 보스 4곡, 보스 때 자동 전환). 소리 버튼에서 배경음·효과음 크기를 따로 조절. 음악이 나올 때 둥둥 북소리는 끔'],
  ['12/25 17:36','모든 캐릭 평타·투사체: 선·원 도형 → 그림(불·물·풀·빛, 투사체 16종). 전설·신화 공통 스킬 7종도 그림 추가(바다뱀 물 소용돌이 등)'],
@@ -7548,8 +8933,7 @@ const DEV=[
  ['12/25 13:09','해제를 눌러도 잠금처럼 캐릭 선택이 풀림'],
  ['12/25 13:08','개인 미션이 겹치면 3단계 → 2단계 → 1단계 순으로 먼저 공격(전에는 앞에 가는 몹부터)'],
  ['12/25 13:06','잠금·해제 단추를 확정 단추처럼 캐릭 가운데에 크게 띄움(머리 위 작은 자물쇠는 잠김 표시)'],
- ['12/25 12:55','헬 6라 몹 체력 20% 낮춤(155 → 124)'],
- ['12/25 12:53','옮길 자리 미리보기가 엉뚱한 곳에 뜨던 오류 고침(고른 칸에 정확히 뜸)']];
+ ['12/25 12:55','헬 6라 몹 체력 20% 낮춤(155 → 124)']];
 function showDev(){const m=document.createElement('div');m.id='pn';const b=document.createElement('div');b.className='pnc';
  const h=document.createElement('h2');h.textContent='개발노트';const n=document.createElement('div');n.className='pnd';n.textContent='고칠 때마다 바로 적어요. 맨 위가 최신이에요.';
  const l=document.createElement('ul');for(const [t,x] of DEV){const li=document.createElement('li'),k=document.createElement('b');k.style.color='var(--gold)';k.textContent=t+' ';li.append(k,x);l.append(li)}
