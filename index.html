@@ -655,7 +655,7 @@ function pigHit(s,tw){if(!isPig(tw)||s.phase!=='wave'||(tw.pg||0)>=PIG_CAP||rnd(
 // 복돼지 둘이면 랜덤 빛 신화, 하나면 같이 합친 전설의 신화
 function pigResult(a,b){if(isPig(a)&&isPig(b)){const fs=[];for(let f=21;f<39;f++)if(BEASTS[f].el==='빛'&&!RETIRED.has(f))fs.push(f);return pick(fs)}return isPig(a)?b.family:a.family}
 function canPair(a,b,s){
- return !!a&&!!b&&a!==b&&!a.hero&&!b.hero&&a.rar===b.rar&&a.rar<TOP-1&&(a.rar===2||a.family===b.family||a.rar===3&&(isPig(a)||isPig(b)))&&!transLock(a,s);
+ return !!a&&!!b&&a!==b&&!a.lk&&!b.lk&&!a.hero&&!b.hero&&a.rar===b.rar&&a.rar<TOP-1&&(a.rar===2||a.family===b.family||a.rar===3&&(isPig(a)||isPig(b)))&&!transLock(a,s);
 }
 // 태초 힘 맞춤: 같은 속성 초월 평균 공격력 기준으로 맞춰 초월의 약 2배가 되게
 function famB(f){const k=BEASTS[f].skill;return typeof k==='string'?MY[k]:TYPES[k]}
@@ -978,7 +978,7 @@ function merge(s,a,b){
  s.towers=s.towers.filter(t=>t!==a&&t!==b);const keep=[a.item,b.item].filter(Boolean);
  let rar=a.rar+1;let jump=false;
  const at=centerSlot(s)||{c:b.c,r:b.r}; // 합성 결과는 맵 가운데에서 가장 가까운 빈 칸으로
- const tw=addTower(s,at.c,at.r,0,rar,rar===3&&s.dif===3&&rnd()<PIG_P?PIG:rar===3||rar===6?drawFamily(rar):pigResult(a,b));if(keep.length){keep.sort((x,y)=>itemScore(y)-itemScore(x));tw.item=keep[0];if(keep[1]){if(s.inv.length<8)s.inv.push(keep[1]);else s.gold+=IRAR[keep[1].r].sell}}
+ const tw=addTower(s,at.c,at.r,0,rar,rar===3&&s.dif===3&&rnd()<PIG_P?PIG:rar===3||rar===6?drawFamily(rar):pigResult(a,b));if(isPig(tw))tw.lk=true;if(keep.length){keep.sort((x,y)=>itemScore(y)-itemScore(x));tw.item=keep[0];if(keep[1]){if(s.inv.length<8)s.inv.push(keep[1]);else s.gold+=IRAR[keep[1].r].sell}}
  s.ev.push({k:'merge',rar,tw,jump});return tw}
 const USK={arrow:{name:'화살비',cd:14},fire:{name:'운석 낙하',cd:18},water:{name:'대해일',cd:20},bolt:{name:'천벌',cd:12},wood:{name:'가시 감옥',cd:20},stone:{name:'대지 분쇄',cd:16},dice:{name:'잭팟',cd:15}};
 function castUnique(s,tw){const T=TYPES[tw.t],k=USK[T.id],P=tStats(s,tw).dmg*(tw.rar>=5?2.5:tw.rar===3?0.4:1);const live=s.enemies.filter(e=>!e.dead);if(!live.length)return false;
@@ -5868,6 +5868,7 @@ function ui(){ rosterUI();
    $('bMerge').textContent=sel.rar===TOP?'최종':sel.rar===TOP-1?'태초 변신':random||isPig(sel)||isPig(pr)?'합성':'진화';$('bMerge').disabled=sel.rar===TOP-1?!canPrimal(S,sel):!pr;
    if(sel.rar===TOP-1)tx.textContent+=' · 태초 변신권 '+(S.ptTk||0)+'장'+(hasRar(S,TOP)?' (태초는 한 마리만)':(S.ptTk||0)>0?' → 랜덤 속성 태초로':' (초월 3종을 모으면 받아요)');
    else if(transLock(sel,S))tx.textContent+=' · 이 종류 초월은 이미 있어요';
+   else if(sel.lk&&sel.rar<TOP)tx.textContent+=' · 잠겨 있어요. 자물쇠를 눌러 풀면 합성돼요';
    else if(isPig(sel)||isPig(pr))tx.textContent+=!pr?' · 아무 전설과 합성돼요':' · '+towerName(pr)+'와 합성 → '+(isPig(sel)&&isPig(pr)?'랜덤 빛 신화':'신화 '+BEASTS[(isPig(sel)?pr:sel).family].names[1]);
    else if(sel.rar<TOP)tx.textContent+=(pr?' · '+towerName(pr)+'와':' · '+(random?'같은 등급과':'같은 종류와'))+(random?' 합성 → 랜덤 '+RAR[sel.rar+1].name:' 진화 → '+BEASTS[sel.family].names[sel.rar%3+1]);
    {const mv=canMove(S,sel);$('bMove').disabled=!pendMove;$('bMove').firstChild.textContent=pendMove?'확정 ':'이동 ';$('mvC').textContent=pendMove?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'교체':'이동'):mv?'가능':sel.mv+'라부터';$('bMove').classList.toggle('arm',moveArm&&mv)}
@@ -6071,7 +6072,7 @@ function showMissions(){document.getElementById('pn')?.remove();const m=document
  {const n=Math.min(3,Object.keys(S.col||{}).filter(x=>x.startsWith('5_')).length),row=document.createElement('div');row.id='ptMis';row.style.cssText='margin:4px 0;font-size:12px;line-height:1.5'; // 태초 변신권 획득 미션
   row.innerHTML='<b style="color:#b0408a">태초 변신권</b> <span style="color:#8a6a4a">초월 1마리를 태초로 바꿔요</span><div style="padding-left:8px;color:'+(S.ptGot?'#5a8a5a':'#4a3a2a')+'">'+(S.ptGot?'✔ ':'')+'<b>초월 3종 모으기</b> '+(S.ptGot?3:n)+'/3 · 속성 상관없이 서로 다른 종류'+(S.ptGot?(S.ptTk>0?' <small>· 변신권 '+S.ptTk+'장 보유</small>':' <small>· 사용함</small>'):'')+'</div>';b.append(row)}
  const ok=document.createElement('button');ok.className='b go';ok.textContent='닫기';ok.onclick=()=>m.remove();b.append(ok);m.append(b);document.body.append(m)}
-// 잠금: 자동조합에서만 빠짐. 이동과 직접 누르는 합성은 그대로
+// 잠금: 자동조합과 직접 합성 모두 막음(이동·자리 교체는 그대로). 복돼지는 잠긴 채로 나옴
 $('bLock').onclick=ev=>{ev.stopPropagation();if(!sel||sel.hero)return;sel.lk=!sel.lk;const c=S.phase==='wave'&&checkpoint&&checkpoint.towers.find(t=>t[0]===sel.c&&t[1]===sel.r&&t[3]===sel.rar&&t[7]===sel.family);if(c)c[8]=sel.lk?1:0;beep(sel.lk?880:440,0.05);ui()};
 $('bMerge').onclick=()=>{if(!sel)return;if(sel.rar===TOP-1){const n=primalize(S,sel);if(n)sel=n;ui();return}const p=pairOf(S,sel);if(p)sel=merge(S,p,sel);ui()};
 // 속성 변경 창: 결과를 창 안에 보여주고, 닫지 않고 이어서 시도
@@ -6258,7 +6259,7 @@ function showBeasts(){
      const pic=portrait(start+j,id);
      pic.style.cssText='display:block;margin:auto;width:100%;max-width:86px;box-shadow:none;border:0';
      const base=famB(id),rank=start+j;
-     const lines=id===PIG?['헬에서 영웅을 합성할 때 '+Math.round(PIG_P*100)+'% 확률로 나와요','평타마다 '+Math.round(PIG_HIT*100)+'% 확률로 '+PIG_G+'G (한 마리가 라운드마다 최대 '+PIG_CAP+'G)','아무 전설과 합성하면 그 전설이 신화로, 복돼지끼리는 랜덤 빛 신화로','자동조합에서는 빠져요']:[base.txt];
+     const lines=id===PIG?['헬에서 영웅을 합성할 때 '+Math.round(PIG_P*100)+'% 확률로 나와요','평타마다 '+Math.round(PIG_HIT*100)+'% 확률로 '+PIG_G+'G (한 마리가 라운드마다 최대 '+PIG_CAP+'G)','아무 전설과 합성하면 그 전설이 신화로, 복돼지끼리는 랜덤 빛 신화로','잠긴 채로 나와요. 합성하려면 자물쇠를 눌러 푸세요. 풀어도 자동조합에서는 빠져요']:[base.txt];
      const skill=base.sk||(id<21?USK[base.id]?.name:'');
      if(rank>=3&&skill&&id!==PIG)lines.push('필살기 '+skill+' · 기본 대기 '+(base.cd||USK[base.id].cd)+'초');
      if(rank===6)lines.push('속성 내 등장 비중 '+(PRIMAL_W[id]||0)+'%');
@@ -6514,6 +6515,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/25 12:50','복돼지는 잠긴 채로 나옴. 잠긴 캐릭은 직접 눌러도 합성되지 않고 자리만 바뀜(합성하려면 자물쇠를 눌러 풀기)'],
  ['12/25 12:49','판매 금액 소환비 70%를 모든 모드에 적용. 초보·중수·고수: 일반 14, 희귀 28, 영웅 56, 전설 112(전 180), 신화 224(전 450), 초월 448G(전 1200)'],
  ['12/25 12:46','헬 판매 금액을 만드는 소환비의 70%로: 일반 70, 희귀 140, 영웅 280, 전설 560(전 900), 신화 1120(전 2250), 초월 2240G. 태초는 못 팔게 막음'],
  ['12/25 12:45','잠금 단추를 캐릭 가운데 자물쇠로 옮김: 캐릭을 누르면 뜨고, 누르면 잠금·해제'],
