@@ -32,9 +32,6 @@ canvas{display:block;border:2px solid var(--edge);touch-action:none}
 #banner span{font:700 34px/1 Galmuri11,monospace;padding:10px 18px;background:#120b14d9;border:3px solid currentColor;text-shadow:3px 3px 0 #000}
 #banner.on{animation:pop 1.3s ease-out}
 #banner.top{place-items:start center;padding-top:46px}#banner.top span{font-size:22px;padding:6px 12px}
-#mvOk,#bLock{position:absolute;z-index:4;transform:translate(-50%,-50%);min-width:56px;min-height:34px;padding:2px 10px;font:700 14px/1 Galmuri11,monospace;color:#1a140e;background:#ffd23f;border:3px solid #120b14;box-shadow:0 0 0 2px #ffd23f88,0 3px 0 #000;cursor:pointer}
-#mvOk[hidden],#bLock[hidden]{display:none}
-#bLock{min-width:50px;min-height:34px;padding:2px 6px}
 #upPop{position:absolute;left:6px;right:6px;bottom:6px;z-index:5;background:#120b14ee;border:3px solid #b8883a;padding:6px;display:grid;gap:5px}#upPop[hidden]{display:none}
 #msPop{position:absolute;left:6px;right:6px;bottom:6px;z-index:5;background:#120b14ee;border:3px solid #8a5cc0;padding:6px;display:grid;gap:5px}#msPop[hidden]{display:none}
 #msPop .upT{font-size:13px;text-align:center;color:#ffe9b0}#msPop .upT small{display:block;color:#cdb99a;font-size:11px}
@@ -158,7 +155,7 @@ button.b small{color:#e5ead2}
 #upPop,#msPop{background:#18382ef5;border:1px solid #b9a971;border-radius:10px;box-shadow:0 4px 18px #07171199}
 #msPop .msb{background:linear-gradient(#68506e,#473451)}
 #msPop .msa{border:1px solid #907f9a;border-radius:6px}
-#mvOk,#bLock,.inv button,.heroes button{border-radius:8px}
+.inv button,.heroes button{border-radius:8px}
 #mute,#spd,#pz,#odb,#cam button{
  background:linear-gradient(#365c4c,#203f33);border:1px solid #798d65;
  border-radius:6px;color:var(--ink);box-shadow:0 2px 5px #07151155;
@@ -515,8 +512,6 @@ button.b small {
     <div id="toast"></div>
     <div id="flash"></div>
     <div id="banner"><span id="bannerT"></span></div>
-    <button id="mvOk" hidden>확정</button>
-    <button id="bLock" hidden aria-pressed="false">잠금</button>
     <div id="upPop" hidden><div class="upT">속성 강화 <small>빛은 세 강화 합계의 1/3</small></div><div class="upR"><button class="b upb" data-el="물"></button><button class="b upb" data-el="불"></button><button class="b upb" data-el="풀"></button></div></div>
 <div id="msPop" hidden><div class="upT">개인 미션 <small>보스를 잡으면 골드 · 미션마다 쿨 5분 · 놓치면 생명 −5</small></div><div class="upR"><button class="b msb" data-i="0"></button><button class="b msb" data-i="1"></button><button class="b msb" data-i="2"></button></div><div class="upR"><button class="msa" data-i="0">자동 끔</button><button class="msa" data-i="1">자동 끔</button><button class="msa" data-i="2">자동 끔</button></div></div>
     <button id="skill" hidden style="display:none"><canvas id="skIco" width="28" height="28"></canvas><span id="skN">스킬</span><i id="skCd"></i></button>
@@ -652,12 +647,12 @@ function setFamily(tw,id){
 // 복돼지: 영웅 합성으로 전설이 나올 때 PIG_P 확률. 평타마다 PIG_HIT 확률로 PIG_G골드, 마리당 라운드에 PIG_CAP까지. 공격력은 다른 전설의 절반쯤(PIG_DMG)
 const PIG_P=0.15,PIG_HIT=0.2,PIG_G=10,PIG_CAP=70,PIG_DMG=0.5;
 function isPig(t){return !!t&&!t.hero&&t.family===PIG}
-function noAuto(t){return isPig(t)||!!t.lk} // 자동조합에서 빠지는 유닛(직접 누르는 합성은 됨)
+function noAuto(t){return isPig(t)} // 자동조합에서 빠지는 유닛(직접 누르는 합성은 됨)
 function pigHit(s,tw){if(!isPig(tw)||s.phase!=='wave'||(tw.pg||0)>=PIG_CAP||rnd()>=PIG_HIT)return;tw.pg=(tw.pg||0)+PIG_G;s.gold+=PIG_G;s.texts.push({coin:1,x:tw.x,y:tw.y,life:0.7})}
 // 복돼지 둘이면 랜덤 빛 신화, 하나면 같이 합친 전설의 신화
 function pigResult(a,b){if(isPig(a)&&isPig(b)){const fs=[];for(let f=21;f<39;f++)if(BEASTS[f].el==='빛'&&!RETIRED.has(f))fs.push(f);return pick(fs)}return isPig(a)?b.family:a.family}
 function canPair(a,b,s){
- return !!a&&!!b&&a!==b&&!a.lk&&!b.lk&&!a.hero&&!b.hero&&a.rar===b.rar&&a.rar<TOP-1&&(a.rar===2||a.family===b.family||a.rar===3&&(isPig(a)||isPig(b))||a.rar===TOP-2&&BEASTS[a.family].el===BEASTS[b.family].el)&&(a.rar!==TOP-2||transOut(a,b,s).length>0);
+ return !!a&&!!b&&a!==b&&!a.hero&&!b.hero&&a.rar===b.rar&&a.rar<TOP-1&&(a.rar===2||a.family===b.family||a.rar===3&&(isPig(a)||isPig(b))||a.rar===TOP-2&&BEASTS[a.family].el===BEASTS[b.family].el)&&(a.rar!==TOP-2||transOut(a,b,s).length>0);
 }
 // 태초 힘 맞춤: 같은 속성 초월 평균 공격력 기준으로 맞춰 초월의 약 2배가 되게
 function famB(f){const k=BEASTS[f].skill;return typeof k==='string'?MY[k]:TYPES[k]}
@@ -1603,14 +1598,14 @@ function summon(s,forceMin,at){
  let fam;if(rar===TOP-1){const left=[];for(let f=21;f<39;f++)if(!RETIRED.has(f)&&!hasTrans(s,f))left.push(f);if(left.length)fam=pick(left);else rar=TOP-2}
  const p=pick(fs);const tw=addTower(s,p.c,p.r,ri(TYPES.length),rar,fam);
  s.ev.push({k:'summon',rar,tw});return tw}
-// 합성 짝: 안 잠긴 유닛을 먼저, 그중 같은 종류를 먼저, 없으면 복돼지
-function pairOf(s,tw){let b,bs=-1;for(const o of s.towers)if(canPair(tw,o,s)){const v=(o.lk?0:4)+(isPig(o)===isPig(tw)?2:0)+(o.family===tw.family?1:0);if(v>bs){bs=v;b=o}}return b}
+// 합성 짝: 같은 종류를 먼저, 없으면 복돼지
+function pairOf(s,tw){let b,bs=-1;for(const o of s.towers)if(canPair(tw,o,s)){const v=(isPig(o)===isPig(tw)?2:0)+(o.family===tw.family?1:0);if(v>bs){bs=v;b=o}}return b}
 function merge(s,a,b){
  if(!canPair(a,b,s)||!s.towers.includes(a)||!s.towers.includes(b))return null;
  s.towers=s.towers.filter(t=>t!==a&&t!==b);const keep=[a.item,b.item].filter(Boolean);
  let rar=a.rar+1;let jump=false;const out=a.rar===TOP-2?pick(transOut(a,b,s)):null; // 신화 합성은 같은 속성 초월 중 아직 없는 것에서 랜덤
  const at=centerSlot(s)||{c:b.c,r:b.r}; // 합성 결과는 맵 가운데에서 가장 가까운 빈 칸으로
- const tw=addTower(s,at.c,at.r,0,rar,rar===3&&HELL_RULE&&rnd()<PIG_P?PIG:rar===3||rar===6?drawFamily(rar):out??pigResult(a,b));if(isPig(tw))tw.lk=true;if(keep.length){keep.sort((x,y)=>itemScore(y)-itemScore(x));tw.item=keep[0];if(keep[1]){if(s.inv.length<8)s.inv.push(keep[1]);else s.gold+=IRAR[keep[1].r].sell}}
+ const tw=addTower(s,at.c,at.r,0,rar,rar===3&&HELL_RULE&&rnd()<PIG_P?PIG:rar===3||rar===6?drawFamily(rar):out??pigResult(a,b));if(keep.length){keep.sort((x,y)=>itemScore(y)-itemScore(x));tw.item=keep[0];if(keep[1]){if(s.inv.length<8)s.inv.push(keep[1]);else s.gold+=IRAR[keep[1].r].sell}}
  s.ev.push({k:'merge',rar,tw,jump});return tw}
 const USK={arrow:{name:'화살비',cd:14},fire:{name:'운석 낙하',cd:18},water:{name:'대해일',cd:20},bolt:{name:'천벌',cd:12},wood:{name:'가시 감옥',cd:20},stone:{name:'대지 분쇄',cd:16},dice:{name:'잭팟',cd:15}};
 function castUnique(s,tw){const T=TYPES[tw.t],k=USK[T.id],P=tStats(s,tw).dmg*(tw.rar>=5?2.5:tw.rar===3?0.4:1);const live=s.enemies.filter(e=>!e.dead);if(!live.length)return false;
@@ -8858,7 +8853,6 @@ function ui(){ rosterUI();
    $('bMerge').textContent=sel.rar===TOP?'최종':sel.rar===TOP-1?'태초 변신':random||isPig(sel)||isPig(pr)?'합성':'진화';$('bMerge').disabled=sel.rar===TOP-1?!canPrimal(S,sel):!pr;
    if(sel.rar===TOP-1)tx.textContent+=' · 태초 변신권 '+(S.ptTk||0)+'장'+(hasRar(S,TOP)?' (태초는 한 마리만)':(S.ptTk||0)>0?' → 랜덤 속성 태초로':' (초월 3종을 모으면 받아요)');
    else if(!pr&&transLock(sel,S))tx.textContent+=' · 이 속성 초월은 다 모았어요';
-   else if(sel.lk&&sel.rar<TOP)tx.textContent+=' · 잠겨 있어요. 해제를 누르면 합성할 수 있어요';
    else if(isPig(sel)||isPig(pr))tx.textContent+=!pr?' · 아무 전설과 합성돼요':' · '+towerName(pr)+'와 합성 → '+(isPig(sel)&&isPig(pr)?'랜덤 빛 신화':'신화 '+BEASTS[(isPig(sel)?pr:sel).family].names[1]);
    else if(sel.rar===TOP-2)tx.textContent=(pr?towerName(pr)+'와 합성 → 랜덤 '+BEASTS[sel.family].el+' 초월':'같은 속성 신화와 합성돼요')+' · '+tx.textContent;
    else if(sel.rar<TOP)tx.textContent+=(pr?' · '+towerName(pr)+'와':' · '+(random?'같은 등급과':'같은 종류와'))+(random?' 합성 → 랜덤 '+RAR[sel.rar+1].name:' 진화 → '+BEASTS[sel.family].names[sel.rar%3+1]);
@@ -8871,7 +8865,7 @@ function ui(){ rosterUI();
    if(pendMove||moveArm){$('bSell').firstChild.textContent='취소 ';$('seC').textContent='';$('bSell').disabled=false}else $('bSell').firstChild.textContent='판매 ';
   info.append(tg,tx)}
  else{const dd=S.drg?DEL.filter(k=>S.drg.k[k]).map(k=>DRG[k].name+' x'+S.drg.k[k]+(soulOn(S,k)?' (속성 고정: '+DRG[k].soul+')':'')):[];if(S.drg&&S.drg.elderT>0)dd.push('장로용 처형 '+Math.ceil(S.drg.elderT)+'초');const all=dd;
-  info.textContent=pendMove&&sel?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'확정을 누르면 자리를 바꿔요. 그 타워를 한 번 더 누르면 대신 선택해요.':'확정을 누르면 이 자리로 옮겨요. 다른 자리를 눌러 바꿀 수 있어요.'):moveArm&&sel?'옮길 자리를 누르세요. 타워가 있으면 서로 자리를 바꿔요. (유닛마다 라운드당 한 번)':sumArm?'빈 자리를 누르면 그 자리에 소환돼요. 소환 버튼을 한 번 더 누르면 맵 가운데에서 가장 가까운 빈 자리에 소환돼요.':(all.length?all.join(' · '):'같은 몬스터 2마리로 진화해요. 영웅끼리는 종류가 달라도 합성할 수 있어요.');
+  info.textContent=pendMove&&sel?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'아래 확정을 누르면 자리를 바꿔요. 그 타워를 한 번 더 누르면 대신 선택해요.':'아래 확정을 누르면 이 자리로 옮겨요. 다른 자리를 눌러 바꿀 수 있어요.'):moveArm&&sel?'옮길 자리를 누르세요. 타워가 있으면 서로 자리를 바꿔요. (유닛마다 라운드당 한 번)':sumArm?'빈 자리를 누르면 그 자리에 소환돼요. 소환 버튼을 한 번 더 누르면 맵 가운데에서 가장 가까운 빈 자리에 소환돼요.':(all.length?all.join(' · '):'같은 몬스터 2마리로 진화해요. 영웅끼리는 종류가 달라도 합성할 수 있어요.');
   $('bMerge').disabled=true;$('bRe').disabled=true;$('bSell').disabled=true;$('reC').textContent='-';$('seC').textContent='-'}}
 
 /* ---------- quarter view ---------- */
@@ -8932,7 +8926,7 @@ function draw(){
   if(tw.hero){ctx.font='5px Galmuri11, monospace';ctx.textAlign='center';ctx.fillStyle=OL;ctx.fillRect(px+3,py+12.4,10,3);ctx.fillStyle='#ffd23f';ctx.fillText('Lv'+tw.lvl,px+8,py+15)}
   if(false){ctx.fillStyle=OL;ctx.fillRect(px+0.5,py+9.5,3,3);ctx.fillStyle=IRAR[tw.item.r].col;ctx.fillRect(px+1,py+10,2,2)}
   if(!tw.hero&&tw.rar===3){for(let i=0;i<2;i++){const ang=t*2+i*3.14+tw.id;ctx.fillStyle='#fff6b0';ctx.fillRect(px+8+Math.cos(ang)*7.5,py+6+Math.sin(ang)*6,0.75,0.75)}}
-  if(tw.lk&&lockIm){ctx.drawImage(lockIm,px+4.8,py+lockY(tw)-3.2,6.4,6.4)}
+
   else if(pairs.has(tw)&&Math.floor(t*3)%2){ctx.fillStyle=OL;ctx.fillRect(px+11.5,py-0.5,4,4.5);ctx.fillStyle='#ffd23f';ctx.fillRect(px+13,py,1,3.5);ctx.fillRect(px+12,py+1,3,1);ctx.fillRect(px+12.5,py+0.5,2,0.5)}};
  const manyEn=S.enemies.length>40;
  // 적 외관 강화: 라운드가 지날수록(10라마다) 커지고 기운·테두리·불꽃이 붙음. 개인 미션 몹은 1·2·3단계마다 색·별 개수가 다름
@@ -9073,8 +9067,6 @@ function showMissions(){document.getElementById('pn')?.remove();const m=document
  {const n=Math.min(3,Object.keys(S.col||{}).filter(x=>x.startsWith('5_')).length),row=document.createElement('div');row.id='ptMis';row.style.cssText='margin:4px 0;font-size:12px;line-height:1.5'; // 태초 변신권 획득 미션
   row.innerHTML='<b style="color:#b0408a">태초 변신권</b> <span style="color:#8a6a4a">초월 1마리를 태초로 바꿔요</span><div style="padding-left:8px;color:'+(S.ptGot?'#5a8a5a':'#4a3a2a')+'">'+(S.ptGot?'✔ ':'')+'<b>초월 3종 모으기</b> '+(S.ptGot?3:n)+'/3 · 속성 상관없이 서로 다른 종류'+(S.ptGot?(S.ptTk>0?' <small>· 변신권 '+S.ptTk+'장 보유</small>':' <small>· 사용함</small>'):'')+'</div>';b.append(row)}
  const ok=document.createElement('button');ok.className='b go';ok.textContent='닫기';ok.onclick=()=>m.remove();b.append(ok);m.append(b);document.body.append(m)}
-// 잠금: 자동조합과 직접 합성 모두 막음(이동·자리 교체는 그대로). 복돼지는 잠긴 채로 나옴
-$('bLock').onclick=ev=>{ev.stopPropagation();if(!sel||sel.hero)return;sel.lk=!sel.lk;const c=S.phase==='wave'&&checkpoint&&checkpoint.towers.find(t=>t[0]===sel.c&&t[1]===sel.r&&t[3]===sel.rar&&t[7]===sel.family);if(c)c[8]=sel.lk?1:0;beep(sel.lk?880:440,0.05);sel=null;ui()}; // 잠그거나 풀면 선택도 풀림
 $('bMerge').onclick=()=>{if(!sel)return;if(sel.rar===TOP-1){const n=primalize(S,sel);if(n)sel=n;ui();return}const p=pairOf(S,sel);if(p)sel=merge(S,p,sel);ui()};
 // 속성 변경 창: 결과를 창 안에 보여주고, 닫지 않고 이어서 시도
 function showMythElementChange(tw){
@@ -9113,18 +9105,6 @@ $('bRe').onclick=()=>{
 };
 function doMove(){if(!sel||!pendMove)return;const {c,r}=pendMove;const ok=S.towers.some(t=>t.c===c&&t.r===r)?swapTower(S,sel,c,r):(canMove(S,sel)&&moveTower(S,sel,c,r)&&(sel.mv=S.wave+MOVE_WAIT,true));beep(ok?560:200,0.05);moveArm=false;pendMove=null;if(ok)sel=null}
 $('bMove').onclick=()=>{if(sel&&pendMove)doMove();ui()};
-$('mvOk').onclick=ev=>{ev.stopPropagation();if(sel&&pendMove)doMove();ui()};
-// 자물쇠 자리: 머리 꼭대기(칸 위쪽 기준 높이)
-function lockY(tw){const sp=beastSprite(tw);return 14-(sp&&sp.dh||14)*allyScale(tw)}
-// 고른 캐릭 가운데에 확정 버튼처럼 잠금·해제 버튼. 옮길 자리를 고르는 동안은 숨김
-function placeLock(){const b=$('bLock');if(!sel||sel.hero||pendMove){if(!b.hidden)b.hidden=true;return}
- const on=String(!!sel.lk);if(b.getAttribute('aria-pressed')!==on)b.setAttribute('aria-pressed',on);const lab=sel.lk?'해제':'잠금';if(b.textContent!==lab)b.textContent=lab;
- const p=PJ(sel.c*CS+8,sel.r*CS+8,7),st=$('stage');b.style.left=Math.max(26,Math.min(st.clientWidth-26,(p[0]-VX0-CAM.x)*CAM.z*CAM.sc))+'px';b.style.top=Math.max(18,Math.min(st.clientHeight-18,(p[1]-VY0-CAM.y)*CAM.z*CAM.sc))+'px';b.hidden=false}
-// 옮길 자리 바로 위에 확정 버튼을 띄움
-function placeMvOk(){const b=$('mvOk');if(!(sel&&pendMove)){if(!b.hidden)b.hidden=true;return}
- const swap=S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r);const lab=swap?'교체':'확정';if(b.textContent!==lab)b.textContent=lab;
- const p=PJ(pendMove.c*CS+8,pendMove.r*CS+8,7);const x=(p[0]-VX0-CAM.x)*CAM.z*CAM.sc,y=(p[1]-VY0-CAM.y)*CAM.z*CAM.sc;
- const st=$('stage');b.style.left=Math.max(30,Math.min(st.clientWidth-30,x))+'px';b.style.top=Math.max(20,Math.min(st.clientHeight-20,y))+'px';b.hidden=false}
 $('bSell').onclick=()=>{if(pendMove||moveArm){pendMove=null;moveArm=false;ui();return}if(sel){sell(S,sel);sel=null}ui()};
 $('odb').onclick=()=>showOdds();
 $('bDrg').onclick=()=>{$('upPop').hidden=true;$('msPop').hidden=!$('msPop').hidden;ui()};
@@ -9271,7 +9251,7 @@ function showBeasts(){
      const pic=portrait(start+j,id);
      pic.style.cssText='display:block;margin:auto;width:100%;max-width:86px;box-shadow:none;border:0';
      const base=famB(id),rank=start+j;
-     const lines=id===PIG?['헬에서 영웅을 합성할 때 '+Math.round(PIG_P*100)+'% 확률로 나와요','평타마다 '+Math.round(PIG_HIT*100)+'% 확률로 '+PIG_G+'G (한 마리가 라운드마다 최대 '+PIG_CAP+'G)','아무 전설과 합성하면 그 전설이 신화로, 복돼지끼리는 랜덤 빛 신화로','잠긴 채로 나와요. 합성하려면 먼저 해제를 누르세요. 풀어도 자동조합에서는 빠져요']:[base.txt];
+     const lines=id===PIG?['헬에서 영웅을 합성할 때 '+Math.round(PIG_P*100)+'% 확률로 나와요','평타마다 '+Math.round(PIG_HIT*100)+'% 확률로 '+PIG_G+'G (한 마리가 라운드마다 최대 '+PIG_CAP+'G)','아무 전설과 합성하면 그 전설이 신화로, 복돼지끼리는 랜덤 빛 신화로','자동조합에서는 빠져요. 합성하려면 직접 누르세요']:[base.txt];
      const skill=base.sk||(id<21?USK[base.id]?.name:'');
      if(rank>=3&&skill&&id!==PIG)lines.push('필살기 '+skill+' · 기본 대기 '+(base.cd||USK[base.id].cd)+'초');
      if(rank===6)lines.push('속성 내 등장 비중 '+(PRIMAL_W[id]||0)+'%');
@@ -9527,6 +9507,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/26 15:35','캐릭 몸에 뜨던 이동 확정·잠금 버튼 삭제: 이동 확정은 아래 확정 버튼으로, 잠금 기능은 없앰(잠긴 캐릭은 모두 풀림). 복돼지는 전처럼 자동조합에서 빠짐'],
  ['12/26 07:25','헬 12~17라 몹 체력 10% 낮춤(부대장 포함, 다른 난이도도 같은 비율). 보스·개인 미션은 그대로'],
  ['12/26 07:20','조합 우선 버튼 추가(자동 줄, 모두 소환 왼쪽): 켜면 수집 미션용 캐릭도 남기지 않고 자동조합, 끄면 전처럼 미션용 1마리 남김. 미션 보상은 켜 둬도 그대로'],
  ['12/25 21:01','필살기 모양 3차 13마리: 천마 별똥별, 창세의신룡 은하, 조류의지배자 물 고리, 불비룡 운석, 어린정령 저주 버섯밭, 화산의군주 화산, 태초의세계수 뿌리, 불멸의태양조 일식(맞는 범위도 모양대로, 세기는 전과 비슷). 세이렌·숲의용·용암거인·새싹고릴라·천상의수호신은 그림만 교체'],
@@ -9555,8 +9536,7 @@ const DEV=[
  ['12/25 14:05','헬 45라부터 체력 +20%(50라 보스와 무한 라운드 포함)'],
  ['12/25 14:03','캐릭 발밑 얇은 테두리 → 등급 색으로 꽉 찬 원판(폰에서 등급이 잘 보이게)'],
  ['12/25 14:00','현황 창 맨 위에 초월 목록 추가(가진 초월, 없는 초월과 재료 신화, 지금 합성되는지 표시)'],
- ['12/25 13:48','헬 무한 라운드 체력: 일반 몹 1.8배, 보스 2.2배(51라가 49라보다, 60라 보스가 50라 보스보다 약 10% 세게 시작해서 라운드마다 +8%)'],
- ['12/25 13:45','헬 40~50라 체력 +20%(40라·50라 보스 포함, 무한 라운드는 그대로)']];
+ ['12/25 13:48','헬 무한 라운드 체력: 일반 몹 1.8배, 보스 2.2배(51라가 49라보다, 60라 보스가 50라 보스보다 약 10% 세게 시작해서 라운드마다 +8%)']];
 function showDev(){const m=document.createElement('div');m.id='pn';const b=document.createElement('div');b.className='pnc';
  const h=document.createElement('h2');h.textContent='개발노트';const n=document.createElement('div');n.className='pnd';n.textContent='고칠 때마다 바로 적어요. 맨 위가 최신이에요.';
  const l=document.createElement('ul');for(const [t,x] of DEV){const li=document.createElement('li'),k=document.createElement('b');k.style.color='var(--gold)';k.textContent=t+' ';li.append(k,x);l.append(li)}
@@ -9670,9 +9650,9 @@ function endScreen(win){
  $('again').onclick=()=>{clearSave();S=newGame(S.dif);syncAutomation();sel=null;checkpoint=null;ov.classList.remove('on');ui()}}
 
 /* ---------- hot reload state ---------- */
-function snap(){return{eco:6,auto:S.auto.slice(),msAuto:S.msAuto.slice(),endless:S.endless,autoSkip:S.autoSkip,offer:S.phase==='bless'&&S.blessOffer?S.blessOffer.map(b=>b.id):null,wave:S.phase==='wave'?S.wave-1:S.wave,gold:S.gold,lives:S.lives,upLv:S.upLv,upEl:S.upEl,ptTk:S.ptTk||0,ptGot:!!S.ptGot,msCd:mSt(S).cd,col:S.col||{},colDone:S.colDone||{},anyDone:S.anyDone||{},colOff:S.colOff||{},colStop:!!S.colStop,msClr:S.msClr||[0,0,0],summons:S.summons,bless:S.bless,best:S.best,kills:S.kills,towers:S.towers.filter(t=>!t.hero).map(t=>[t.c,t.r,t.t,t.rar,t.item||null,t.m||null,t.mv||0,t.family,t.lk?1:0]),hero:S.hero?{c:S.hero.c,r:S.hero.r,hid:S.hero.hid,lvl:S.hero.lvl,xp:S.hero.xp,item:S.hero.item||null}:null,inv:S.inv,nid:S.nid,phase:S.phase,dif:S.dif,drg:S.drg?{...S.drg,alive:false}:null}}
+function snap(){return{eco:6,auto:S.auto.slice(),msAuto:S.msAuto.slice(),endless:S.endless,autoSkip:S.autoSkip,offer:S.phase==='bless'&&S.blessOffer?S.blessOffer.map(b=>b.id):null,wave:S.phase==='wave'?S.wave-1:S.wave,gold:S.gold,lives:S.lives,upLv:S.upLv,upEl:S.upEl,ptTk:S.ptTk||0,ptGot:!!S.ptGot,msCd:mSt(S).cd,col:S.col||{},colDone:S.colDone||{},anyDone:S.anyDone||{},colOff:S.colOff||{},colStop:!!S.colStop,msClr:S.msClr||[0,0,0],summons:S.summons,bless:S.bless,best:S.best,kills:S.kills,towers:S.towers.filter(t=>!t.hero).map(t=>[t.c,t.r,t.t,t.rar,t.item||null,t.m||null,t.mv||0,t.family]),hero:S.hero?{c:S.hero.c,r:S.hero.r,hid:S.hero.hid,lvl:S.hero.lvl,xp:S.hero.xp,item:S.hero.item||null}:null,inv:S.inv,nid:S.nid,phase:S.phase,dif:S.dif,drg:S.drg?{...S.drg,alive:false}:null}}
 function restore(d){if(!d||!d.towers)return;S=newGame(d.dif??2);if(d.drg)S.drg={...d.drg,alive:false};Object.assign(S,{auto:restoreAutomation(d.auto,'unbbal-evo-auto',6),msAuto:restoreAutomation(d.msAuto,'unbbal-ms-auto',3),endless:!!d.endless,autoSkip:d.autoSkip,wave:d.wave,gold:saveGold(d),lives:d.lives,upLv:d.upLv,upEl:d.upEl||{물:0,불:0,풀:0},ptTk:d.ptTk||0,ptGot:!!d.ptGot,ms:{cd:(d.msCd||[0,0,0]).slice()},col:{...(d.col||{})},colDone:{...(d.colDone||{})},anyDone:{...(d.anyDone||{})},colOff:{...(d.colOff||{})},colStop:!!d.colStop,msClr:(d.msClr||[0,0,0]).slice(),dif:d.dif??2,gr:BAL.gr+DIFF[d.dif??2].dg,summons:d.summons,bless:d.bless||{},best:d.best||0,kills:d.kills||0});
- d.towers.filter(([c,r])=>MAP[r]&&MAP[r][c]==='o').forEach(([c,r,t,rar,it,m,mv,family,lk])=>{const tw=addTower(S,c,r,t,rar,family);tw.mv=mv||0;tw.lk=!!lk});S.inv=[];S.nid=Math.max(S.nid,d.nid||0);
+ d.towers.filter(([c,r])=>MAP[r]&&MAP[r][c]==='o').forEach(([c,r,t,rar,it,m,mv,family])=>{const tw=addTower(S,c,r,t,rar,family);tw.mv=mv||0});S.inv=[];S.nid=Math.max(S.nid,d.nid||0);
  if(d.hero){const h=pickHero(S,d.hero.hid);moveTower(S,h,d.hero.c,d.hero.r);h.lvl=d.hero.lvl;h.xp=d.hero.xp;h.item=d.hero.item}S.phase=d.phase==='ready'?'ready':(d.phase==='over'||d.phase==='win')?d.phase:'break';S.breakT=BAL.brk;S.ev=[];
  if(d.offer&&d.offer.length===3){S.blessOffer=d.offer.map(id=>BLESS.find(b=>b.id===id)).filter(Boolean);if(S.blessOffer.length===3)S.phase='bless'}}
 window.claude?.hot?.snapshot?.(snap);
@@ -9706,7 +9686,7 @@ addEventListener('pagehide',saveGame);
 let last=performance.now(),autoT=0;
 function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
  if(!ov.classList.contains('on')&&!paused){for(let i=0;i<speed;i++)update(S,dt);autoT-=dt*speed;if(autoT<=0&&S.phase!=='over'&&S.phase!=='win'){autoT=0.25;if(autoMerge(S))ui()}}
- saveT-=dt;if(saveT<=0){saveT=2;saveGame()}if(shake>0)shake-=dt;handleEvents();tension(dt);draw();placeMvOk();placeLock();if(Math.floor(now/200)!==Math.floor((now-dt*1000)/200)){ui();bgmTick();shapeWarm(S.towers)}requestAnimationFrame(loop)}
+ saveT-=dt;if(saveT<=0){saveT=2;saveGame()}if(shake>0)shake-=dt;handleEvents();tension(dt);draw();if(Math.floor(now/200)!==Math.floor((now-dt*1000)/200)){ui();bgmTick();shapeWarm(S.towers)}requestAnimationFrame(loop)}
 function start(d){if(!d||!d.towers){const sv=loadSave();if(sv&&sv.towers)resumeData=sv}restore(d);syncAutomation();fit();ui();if(S.phase==='ready'&&!S.towers.length)startScreen();else if(S.phase==='over'||S.phase==='win'){S=newGame();startScreen()}requestAnimationFrame(t=>{last=t;loop(t)})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
