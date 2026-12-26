@@ -491,6 +491,9 @@ button.b small {
 #bSum:disabled small { color: inherit; }
 #selRow button.b { padding-inline: 1px; font-size: 12px; line-height: 1.15; flex-direction: column; gap: 0; white-space: nowrap; }
 #selRow button.b small { display: block; }
+/* 버튼 글자가 두세 줄로 바뀌어도 칸 높이가 그대로라 맵이 밀리지 않게 */
+#panel > .row4 { height: 51px; grid-template-rows: 100%; }
+#panel > #selRow, #panel > #auto { height: 36px; grid-template-rows: 100%; }
 </style>
 </head>
 <body>
@@ -8772,7 +8775,7 @@ const HITS={
  dice:()=>{beep(1200,0.03,'square',0.02);noise(0.03,0.03,2000,8000)}};
 function hitSound(e){const now=performance.now();const gapMs=e.crit?40:70;if(now-(lastHit[e.ty]||0)<gapMs)return;lastHit[e.ty]=now;
  HITS[e.ty]&&HITS[e.ty]();
- if(e.crit){beep(80,0.3,'sine',0.12,35);noise(0.25,0.1,60,4000,200);shake=Math.max(shake,0.12)}
+ if(e.crit){beep(80,0.3,'sine',0.12,35);noise(0.25,0.1,60,4000,200)}
 }
 let drumT=0,beatN=0;
 // 보스 등장 경고음: 삐용 세 번 뒤 낮은 울림
@@ -8794,14 +8797,14 @@ let shake=0;
 function handleEvents(){
  for(const e of S.ev){
   if(e.k==='summon'||e.k==='merge'){const r=e.rar;
-   if(r>=2){banner(RAR[r].name+' · '+towerName(e.tw),RAR[r].col,true);if(r>=4)flash(RAR[r].col);shake=r*0.12;tune(r===2?[523,659,784,1047]:r===3?[523,659,784,1047,1319,1568]:[392,523,659,784,1047,1319,1568,2093],r===4?0.06:0.07)}
+   if(r>=2){banner(RAR[r].name+' · '+towerName(e.tw),RAR[r].col,true);if(r>=4)flash(RAR[r].col);if(r>=4)shake=r*0.12;tune(r===2?[523,659,784,1047]:r===3?[523,659,784,1047,1319,1568]:[392,523,659,784,1047,1319,1568,2093],r===4?0.06:0.07)}
    else if(r===1){tune([660,880]);}else beep(e.k==='merge'?520:440,0.06)
    if(e.k==='merge'&&r<2)beep(300,0.12,'square',0.04,900)}
   if(e.k==='upgrade'){banner(e.el+' 강화 +'+e.lv,EL_COLOR[e.el],true);tune([523,784])}
   if(e.k==='gamble'){const big=e.r===6;banner('주사위 '+e.r+' · '+(e.g?'+'+e.g+'G':'꽝'),big?'#ffd23f':e.r<=2?'#b9a7b4':'#f6ecd9');if(big){flash('#ffd23f');tune([784,988,1175,1568])}else if(e.r<=2)beep(150,0.25);else tune([523,659])}
   if(e.k==='captain'){banner(e.el+' 속성 부대장 출현!', '#ffcd63');tune([330,440,660])}
   if(e.k==='wave'){if(S.endless&&e.w>rec.best){rec.best=e.w;saveRec()}checkpoint=snap();checkpoint.wave=S.wave-1;checkpoint.phase='break';toast('['+waveElement(e.w)+'] '+(e.boss?'웨이브 '+e.w+' · '+e.mod.name+' 출현! '+e.mod.txt:'웨이브 '+e.w+(captainWave(e.w)?(waveElement(e.w)==='혼합'?' · 불·풀·물 부대장 셋 등장 예정':' · 부대장 등장 예정'):'')+' · '+e.mod.name+': '+e.mod.txt));if(e.boss)banner(e.mod.name,'#ff4d6d');if(e.boss){bossAlarm();shake=0.4}else beep(330,0.12)}
-  if(e.k==='leak'){beep(110,0.2,'sawtooth',0.05);shake=Math.max(shake,e.boss?0.5:0.15)}
+  if(e.k==='leak'){beep(110,0.2,'sawtooth',0.05);if(e.boss)shake=Math.max(shake,0.5)}
   if(e.k==='dragon'){banner(DRG[e.el].name+' 출현!',DRG[e.el].col);tune([196,262,330,392],0.1,'sawtooth')}
   if(e.k==='dragonkill'){banner(DRG[e.el].name+' 처치!',DRG[e.el].col);toast(DRG[e.el].name+': '+DRG[e.el].buf+(S.drg&&S.drg.n===3&&e.el!=='elder'?' · 속성 고정! '+DRG[e.el].soul:''));tune([523,659,784,1047],0.08)}
   if(e.k==='dragonleak'){toast('용이 달아났어요. 버프 없음')}
@@ -8820,7 +8823,7 @@ function handleEvents(){
   if(e.k==='forge'&&e.up&&e.it.r>=2){banner('장비 강화! '+IRAR[e.it.r].name,IRAR[e.it.r].col);tune([523,784,1047,1319],0.07)}
   if(e.k==='equip'&&e.it.r>=2)toast(towerName(e.tw)+' 장착: '+IRAR[e.it.r].name+' '+e.it.name);
   if(e.k==='lvl'){toast('지휘관 레벨 업! Lv'+e.lvl);tune([784,988,1175],0.06)}
-  if(e.k==='skill'&&e.x!=null){S.texts.push({x:e.x,y:e.y-14,t:e.name+'!',c:e.c||'#ffe14a',life:1.3});shake=Math.max(shake,0.15);beep(140,0.2,'sawtooth',0.05,60)}
+  if(e.k==='skill'&&e.x!=null){S.texts.push({x:e.x,y:e.y-14,t:e.name+'!',c:e.c||'#ffe14a',life:1.3});beep(140,0.2,'sawtooth',0.05,60)}
   else if(e.k==='skill'){banner(e.name+'!',e.c||'#ffe14a');shake=0.4;beep(90,0.5,'sawtooth',0.08,40);noise(0.5,0.12,60,5000,200)}
   if(e.k==='block')toast('신화는 한 명만 가질 수 있어요. 전설은 초월 각성 재료로 쓰세요.');
   if(e.k==='rage'){beep(140,0.4,'sawtooth',0.07,70);shake=0.3}
@@ -9008,8 +9011,8 @@ function draw(){
  ctx.setTransform(1,0,0,1,0,0)}
 
 function fit(){const st=$('stage');const aw=Math.max(50,st.clientWidth),ah=Math.max(50,st.clientHeight);
- const pv=VH;if(aw/ah<MW/MH){VW=MW;VH=MW*ah/aw}else{VH=MH;VW=MH*aw/ah}VX0=MX0-(VW-MW)/2;VY0=MY0-(VH-MH)/2;
- if(!camInit||Math.abs(pv-VH)>1){camInit=true;camDefault()}
+ const pv=VH,pw=VW,px=VX0,py=VY0;if(aw/ah<MW/MH){VW=MW;VH=MW*ah/aw}else{VH=MH;VW=MH*aw/ah}VX0=MX0-(VW-MW)/2;VY0=MY0-(VH-MH)/2;
+ if(!camInit||Math.abs(pw-VW)>1||Math.abs(pv-VH)>VH*0.12){camInit=true;camDefault()}else if(px!==VX0||py!==VY0){CAM.x+=px-VX0;CAM.y+=py-VY0;camClamp()} // 화면이 돌아가거나 크게 바뀔 때만 처음 시점으로, 조금 바뀌면 보던 자리 그대로
  const sc=aw/VW;cv.style.width=aw+'px';cv.style.height=ah+'px';const dpr=window.devicePixelRatio||1;CAM.sc=sc;let nk=sc*dpr*Math.min(CAM.z,2.5);nk=Math.max(0.5,Math.min(nk,Math.sqrt((LOWFX?2.5e6:5e6)/(VW*VH))));nk=Math.round(nk*4)/4;
  const cw=Math.round(VW*nk),ch=Math.round(VH*nk);if(nk!==K||cv.width!==cw||cv.height!==ch){K=nk;cv.width=cw;cv.height=ch}}
 function camDefault(){CAM.z=Math.min(Math.max(VW/MW,VH/MH),1.25);CAM.x=MW/2-VX0-VW/CAM.z/2;CAM.y=MH/2-VY0-VH/CAM.z/2;camClamp()}
@@ -9539,6 +9542,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/26 19:43','폰에서 화면이 움찔하던 것 수정: 스킬·기절·일반 몹 놓침·영웅·전설 합성 때 흔들림 없앰(보스와 신화 이상 합성은 그대로), 하단 버튼 높이 고정, 화면 크기가 조금 바뀌어도 보던 자리 유지'],
  ['12/26 19:40','눈늑대 처형 기준(전설/신화/초월): 평타 15/18/20%, 필살기 25/28/30%. 먹물괴수 체력 비례 피해 1/1.15/1.3배. 도감에서 캐릭·적을 누르면 설명이 새 창으로 뜸'],
  ['12/26 19:34','모든 캐릭 잠금 기능 되살림: 캐릭을 고르면 하단에 잠금·해제 버튼(잠그면 자동조합·직접 합성 모두 안 됨). 복돼지는 잠긴 채로 나옴. 고른 캐릭 네모 표시를 맵 칸 크기에 맞춤'],
  ['12/26 19:30','등급별 스킬 차등(전설/신화/초월): 옆 아군 버프 25/32/40%, 세이렌 15/19/24%, 필살기 아군 버프 30/35/40%, 기절·감속·저주 시간 1/1.15/1.3배, 평타 감속·저주 30/35/40%(바다뱀·전갈 35/40/45%), 세이렌 필살기 3/3.5/4초 단축. 도감도 등급별로 표시, 유닛을 누르면 이름·피해·스킬만 나옴'],
@@ -9567,8 +9571,7 @@ const DEV=[
  ['12/25 14:36','쉬움·보통·어려움 = 헬과 같은 규칙(돈·미션·복돼지)에 적 체력만 70·80·90%, 생명은 30·20·15 그대로, 황금 적 삭제'],
  ['12/25 14:36','쉬움·보통·어려움도 소환은 일반만 100%(전엔 희귀 16%·영웅 3.5% 등), 메인 화면 소환 확률 표시 삭제'],
  ['12/25 14:35','난이도 이름 초보·중수·고수 → 쉬움·보통·어려움(체력은 그대로)'],
- ['12/25 14:35','메인 화면 난이도 버튼의 클리어율 문구 삭제'],
- ['12/25 14:20','캐릭 발밑 단색 도넛 → 등급 색 안개 아우라(코덱스 그림, 천천히 밝아졌다 어두워짐)']];
+ ['12/25 14:35','메인 화면 난이도 버튼의 클리어율 문구 삭제']];
 function showDev(){const m=document.createElement('div');m.id='pn';const b=document.createElement('div');b.className='pnc';
  const h=document.createElement('h2');h.textContent='개발노트';const n=document.createElement('div');n.className='pnd';n.textContent='고칠 때마다 바로 적어요. 맨 위가 최신이에요.';
  const l=document.createElement('ul');for(const [t,x] of DEV){const li=document.createElement('li'),k=document.createElement('b');k.style.color='var(--gold)';k.textContent=t+' ';li.append(k,x);l.append(li)}
