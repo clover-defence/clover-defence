@@ -644,11 +644,11 @@ function setFamily(tw,id){
  tw.t=tw.m?TYPES.findIndex(t=>t.id===MY[tw.m].base):f.skill;
  tw.skCd=3;tw.cnt=0;tw.ammo=6;tw.reload=0;
 }
-// 복돼지: 영웅 합성으로 전설이 나올 때 PIG_P 확률. 평타마다 PIG_HIT 확률로 PIG_G골드, 마리당 라운드에 PIG_CAP까지. 공격력은 다른 전설의 절반쯤(PIG_DMG)
-const PIG_P=0.15,PIG_HIT=0.2,PIG_G=10,PIG_CAP=70,PIG_DMG=0.5;
+// 복돼지: 영웅 합성으로 전설이 나올 때 PIG_P 확률. 라운드가 끝날 때 마리당 PIG_G골드. 공격력은 다른 전설의 절반쯤(PIG_DMG)
+const PIG_P=0.15,PIG_G=50,COIN_T=1.3,PIG_DMG=0.5;
 function isPig(t){return !!t&&!t.hero&&t.family===PIG}
 function noAuto(t){return isPig(t)} // 자동조합에서 빠지는 유닛(직접 누르는 합성은 됨)
-function pigHit(s,tw){if(!isPig(tw)||s.phase!=='wave'||(tw.pg||0)>=PIG_CAP||rnd()>=PIG_HIT)return;tw.pg=(tw.pg||0)+PIG_G;s.gold+=PIG_G;s.texts.push({coin:1,x:tw.x,y:tw.y,life:0.7})}
+function pigPay(s){for(const tw of s.towers)if(isPig(tw)){s.gold+=PIG_G;s.texts.push({coin:1,x:tw.x,y:tw.y,life:COIN_T})}}
 // 복돼지 둘이면 랜덤 빛 신화, 하나면 같이 합친 전설의 신화
 function pigResult(a,b){if(isPig(a)&&isPig(b)){const fs=[];for(let f=21;f<39;f++)if(BEASTS[f].el==='빛'&&!RETIRED.has(f))fs.push(f);return pick(fs)}return isPig(a)?b.family:a.family}
 function canPair(a,b,s){
@@ -1705,11 +1705,11 @@ function startWave(s){
   q.push(o)}
  if(captainWave(w)){const cap={...base,captain:true,hp:base.hp*5,spd:base.spd*0.85,gold:base.gold+10,life:CAPTAIN_LEAK_LIVES,split:false};if(waveElement(w)==='혼합')['불','풀','물'].forEach((el,i)=>q.splice(10+i*5,0,{...cap,element:el}));else q.splice(15,0,cap)}
  if(boss){s.enemies=s.enemies.filter(e=>e.mission&&!e.dead);s.shots=[];s.zones=[];dSt(s).alive=false}
- for(const t of s.towers)t.pg=0;s.bossR=boss;s.roundT=BAL.rt;s.spawnQ=q.map(o=>({o,gap}));s.spawnT=0;s.phase='wave';
+ s.bossR=boss;s.roundT=BAL.rt;s.spawnQ=q.map(o=>({o,gap}));s.spawnT=0;s.phase='wave';
  s.ev.push({k:'wave',w,mod,boss})}
 function endWave(s){
  if(s.roundT>0){const m=mSt(s);for(let i=0;i<3;i++)m.cd[i]=Math.max(0,m.cd[i]-s.roundT);s.roundT=0} // 일찍 끝난 라운드의 남은 시간만큼 개인 미션 대기시간도 줄임
- s.gold+=roundG(s);
+ s.gold+=roundG(s);pigPay(s);
  if(s.bless.interest)s.gold+=Math.min(30,Math.floor(s.gold*0.05*s.bless.interest));
  s.ev.push({k:'clear',w:s.wave});
  if(!s.endless&&s.wave===MAXW){s.phase='win';s.ev.push({k:'win'});return}
@@ -2686,7 +2686,7 @@ function update(s,dt){
   for(const tw of s.towers){if(tw.rar>=3&&!tw.hero&&!isPig(tw)){tw.skCd=(tw.skCd??3)-dt;if(tw.skCd<=0&&s.enemies.length&&!(tw.m?castMyth:castUnique)(s,tw))tw.skCd=0.15}tw.cd-=dt;if(tw.cd>0)continue;const st=tStats(s,tw);
    const area=attackOval(tw,st.range);let tgt=null,bd=-1,br=-1;
    for(const e of s.enemies){if(e.dead)continue;const rk=foeRank(e);if((rk>br||rk===br&&e.d>bd)&&inOval(e,area)){br=rk;bd=e.d;tgt=e}}
-   if(tgt){towerFire(s,tw,st,tgt);pigHit(s,tw);tw.cd=1/st.rate;if(tw.reload){tw.cd+=tw.reload;tw.reload=0}tw.shot=s.t;tw.ax=tgt.x-tw.x;tw.ay=tgt.y-tw.y;if(st.it.echo&&tw.t===3&&!tw.hero&&rnd()<st.it.echo/100)towerFire(s,tw,st,tgt);tw.dir=((Math.round(Math.atan2(tw.ay,tw.ax)/(Math.PI/4))%8)+8)%8}else tw.cd=0.05}
+   if(tgt){towerFire(s,tw,st,tgt);tw.cd=1/st.rate;if(tw.reload){tw.cd+=tw.reload;tw.reload=0}tw.shot=s.t;tw.ax=tgt.x-tw.x;tw.ay=tgt.y-tw.y;if(st.it.echo&&tw.t===3&&!tw.hero&&rnd()<st.it.echo/100)towerFire(s,tw,st,tgt);tw.dir=((Math.round(Math.atan2(tw.ay,tw.ax)/(Math.PI/4))%8)+8)%8}else tw.cd=0.05}
   for(const sh of s.shots){if(sh.tgt&&!sh.tgt.dead){sh.tx=sh.tgt.x;sh.ty=sh.tgt.y}
    const dx=sh.tx-sh.x,dy=sh.ty-sh.y,d=Math.hypot(dx,dy),st=sh.sp*dt;
    if(d<=st+2){sh.x=sh.tx;sh.y=sh.ty;sh.done=true;shotHit(s,sh)}else{sh.x+=dx/d*st;sh.y+=dy/d*st}}
@@ -8847,7 +8847,7 @@ function ui(){ rosterUI();
    $('bMerge').textContent='합성';$('bMerge').disabled=true;$('bRe').disabled=true;$('reC').textContent='-';$('bSell').disabled=true;$('seC').textContent='-'}
   else{const T=TYPES[sel.t],R=RAR[sel.rar];const pr=pairOf(S,sel);{const el=towerElement(sel);tg.style.color=R.col;tg.innerHTML='<b style="color:'+R.col+'">'+R.name+'</b> · <b style="color:'+EL_COLOR[el]+'">'+el+'</b>'}
    if(sel.m){const M=MY[sel.m];tx.textContent=towerName(sel)+' · 피해 '+Math.round(st.dmg)+' · '+M.txt+' · 필살기 '+M.sk+' '+Math.max(0,Math.ceil(sel.skCd??3))+'초'+itx}
-   else if(isPig(sel))tx.textContent=towerName(sel)+' · 피해 '+Math.round(st.dmg)+' · 평타 '+Math.round(PIG_HIT*100)+'%로 +'+PIG_G+'G ('+(sel.pg||0)+'/'+PIG_CAP+')';
+   else if(isPig(sel))tx.textContent=towerName(sel)+' · 피해 '+Math.round(st.dmg)+' · 라운드가 끝날 때마다 +'+PIG_G+'G';
    else tx.textContent=towerName(sel)+' · 피해 '+Math.round(st.dmg)+' · '+(sel.rar>=3?'필살기 '+USK[T.id].name+' '+Math.max(0,Math.ceil(sel.skCd??3))+'초':T.txt)+itx;
    const random=sel.rar===2;
    $('bMerge').textContent=sel.rar===TOP?'최종':sel.rar===TOP-1?'태초 변신':random||isPig(sel)||isPig(pr)?'합성':'진화';$('bMerge').disabled=sel.rar===TOP-1?!canPrimal(S,sel):!pr;
@@ -9144,10 +9144,10 @@ $('mute').onclick=showSound;syncVol();
 const ov=$('ov'),card=$('card');
 const sheets=Array.from({length:8},()=>[]);
 const newAllySprites=new Map();
-// 복돼지가 돈을 벌 때 머리 위로 튀는 금닢(그림·움직임: 코덱스 시안)
-let coinIm=null,lockIm=null;
+// 라운드가 끝날 때 복돼지 머리 위로 튀는 금닢, 복돼지가 껴안은 동전과 같은 크기: 그림 220 중 102(그림·움직임: 코덱스 시안)
+const COIN_W=14*1.15*102/220;let coinIm=null,lockIm=null;
 const coinMove=p=>{const rise=Math.min(p/0.68,1),settle=Math.max(0,(p-0.68)/0.32),pop=1-Math.min(p/0.28,1),fade=Math.max(0,(p-0.55)/0.45);return{y:20*rise*(2-rise)-3*settle*settle,sx:1-0.26*pop*pop,sy:1+0.22*pop*pop,a:1-fade*fade*(3-2*fade)}};
-function drawCoin(tx){if(!coinIm)return;const m=coinMove(1-tx.life/0.7),pp=PJ(tx.x,tx.y,10);ST();ctx.translate(pp[0],pp[1]);ctx.scale(pp[2],pp[2]);ctx.globalAlpha=m.a;const w=8*m.sx,h=8*m.sy;ctx.drawImage(coinIm,-w/2,-m.y-h/2,w,h);ctx.globalAlpha=1}
+function drawCoin(tx){if(!coinIm)return;const m=coinMove(1-tx.life/COIN_T),pp=PJ(tx.x,tx.y,10);ST();ctx.translate(pp[0],pp[1]);ctx.scale(pp[2],pp[2]);ctx.globalAlpha=m.a;const z=COIN_W*allyScale({rar:3}),w=z*m.sx,h=z*m.sy;ctx.drawImage(coinIm,-w/2,-m.y-h/2,w,h);ctx.globalAlpha=1}
 // 발밑 안개 아우라(코덱스 그림, 흰 빛): 등급 색마다 한 번만 물들여 두고 계속 씀
 let auraIm=null;const AURA_C={};
 window.loadAuraArt=src=>{const i=new Image();i.onload=()=>{auraIm=i};i.src=src};
@@ -9258,7 +9258,7 @@ function showBeasts(){
      const pic=portrait(start+j,id);
      pic.style.cssText='display:block;margin:auto;width:100%;max-width:86px;box-shadow:none;border:0';
      const base=famB(id),rank=start+j;
-     const lines=id===PIG?['헬에서 영웅을 합성할 때 '+Math.round(PIG_P*100)+'% 확률로 나와요','평타마다 '+Math.round(PIG_HIT*100)+'% 확률로 '+PIG_G+'G (한 마리가 라운드마다 최대 '+PIG_CAP+'G)','아무 전설과 합성하면 그 전설이 신화로, 복돼지끼리는 랜덤 빛 신화로','잠긴 채로 나와요. 합성하려면 먼저 아래 해제를 누르세요. 풀어도 자동조합에서는 빠져요']:[base.txt];
+     const lines=id===PIG?['헬에서 영웅을 합성할 때 '+Math.round(PIG_P*100)+'% 확률로 나와요','갖고 있으면 라운드가 끝날 때마다 한 마리당 '+PIG_G+'G','아무 전설과 합성하면 그 전설이 신화로, 복돼지끼리는 랜덤 빛 신화로','잠긴 채로 나와요. 합성하려면 먼저 아래 해제를 누르세요. 풀어도 자동조합에서는 빠져요']:[base.txt];
      const skill=base.sk||(id<21?USK[base.id]?.name:'');
      if(rank>=3&&skill&&id!==PIG)lines.push('필살기 '+skill+' · 기본 대기 '+(base.cd||USK[base.id].cd)+'초');
      if(rank===6)lines.push('속성 내 등장 비중 '+(PRIMAL_W[id]||0)+'%');
@@ -9514,6 +9514,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/26 18:17','복돼지 돈: 평타 20%로 10G(라운드당 최대 70G) → 라운드가 끝날 때마다 마리당 50G. 동전은 복돼지가 껴안은 동전과 같은 크기, 떠 있는 시간 0.7초 → 1.3초'],
  ['12/26 18:01','복돼지가 잠긴 채로 나옴(자물쇠 표시): 복돼지를 고르고 아래 해제를 눌러야 합성됨. 풀어도 자동조합에서는 빠짐'],
  ['12/26 16:42','화면 깜빡임 수정: 캐릭을 고르거나 풀 때 게임 화면 크기가 바뀌면서 한순간 비던 것 → 바로 다시 그려서 안 비게 함'],
  ['12/26 15:35','캐릭 몸에 뜨던 이동 확정·잠금 버튼 삭제: 이동 확정은 아래 확정 버튼으로, 잠금 기능은 없앰(잠긴 캐릭은 모두 풀림). 복돼지는 전처럼 자동조합에서 빠짐'],
@@ -9542,8 +9543,7 @@ const DEV=[
  ['12/25 14:20','캐릭 발밑 단색 도넛 → 등급 색 안개 아우라(코덱스 그림, 천천히 밝아졌다 어두워짐)'],
  ['12/25 14:09','캐릭 발밑 도넛을 살짝 투명하게(70%)'],
  ['12/25 14:07','캐릭 발밑 원판 → 등급 색 도넛, 검은 테두리는 얇게(아래 검은 점 표시도 뺌)'],
- ['12/25 14:05','헬 45라부터 체력 +20%(50라 보스와 무한 라운드 포함)'],
- ['12/25 14:03','캐릭 발밑 얇은 테두리 → 등급 색으로 꽉 찬 원판(폰에서 등급이 잘 보이게)']];
+ ['12/25 14:05','헬 45라부터 체력 +20%(50라 보스와 무한 라운드 포함)']];
 function showDev(){const m=document.createElement('div');m.id='pn';const b=document.createElement('div');b.className='pnc';
  const h=document.createElement('h2');h.textContent='개발노트';const n=document.createElement('div');n.className='pnd';n.textContent='고칠 때마다 바로 적어요. 맨 위가 최신이에요.';
  const l=document.createElement('ul');for(const [t,x] of DEV){const li=document.createElement('li'),k=document.createElement('b');k.style.color='var(--gold)';k.textContent=t+' ';li.append(k,x);l.append(li)}
