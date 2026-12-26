@@ -8998,7 +8998,9 @@ function fit(){const st=$('stage');const aw=Math.max(50,st.clientWidth),ah=Math.
  const sc=aw/VW;cv.style.width=aw+'px';cv.style.height=ah+'px';const dpr=window.devicePixelRatio||1;CAM.sc=sc;let nk=sc*dpr*Math.min(CAM.z,2.5);nk=Math.max(0.5,Math.min(nk,Math.sqrt((LOWFX?2.5e6:5e6)/(VW*VH))));nk=Math.round(nk*4)/4;
  const cw=Math.round(VW*nk),ch=Math.round(VH*nk);if(nk!==K||cv.width!==cw||cv.height!==ch){K=nk;cv.width=cw;cv.height=ch}}
 function camDefault(){CAM.z=Math.min(Math.max(VW/MW,VH/MH),1.25);CAM.x=MW/2-VX0-VW/CAM.z/2;CAM.y=MH/2-VY0-VH/CAM.z/2;camClamp()}
-const fitObs=new ResizeObserver(fit);fitObs.observe($('stage'));
+// 크기를 바꾸면 캔버스가 비워지므로, 화면에 나가기 전에 바로 다시 그려서 까맣게 깜빡이지 않게 함
+function fitDraw(){const w=cv.width,h=cv.height,k=K;fit();if(last&&(cv.width!==w||cv.height!==h||K!==k))draw()}
+const fitObs=new ResizeObserver(fitDraw);fitObs.observe($('stage'));
 
 /* ---------- input ---------- */
 
@@ -9507,6 +9509,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/26 16:42','화면 깜빡임 수정: 캐릭을 고르거나 풀 때 게임 화면 크기가 바뀌면서 한순간 비던 것 → 바로 다시 그려서 안 비게 함'],
  ['12/26 15:35','캐릭 몸에 뜨던 이동 확정·잠금 버튼 삭제: 이동 확정은 아래 확정 버튼으로, 잠금 기능은 없앰(잠긴 캐릭은 모두 풀림). 복돼지는 전처럼 자동조합에서 빠짐'],
  ['12/26 07:25','헬 12~17라 몹 체력 10% 낮춤(부대장 포함, 다른 난이도도 같은 비율). 보스·개인 미션은 그대로'],
  ['12/26 07:20','조합 우선 버튼 추가(자동 줄, 모두 소환 왼쪽): 켜면 수집 미션용 캐릭도 남기지 않고 자동조합, 끄면 전처럼 미션용 1마리 남김. 미션 보상은 켜 둬도 그대로'],
@@ -9535,8 +9538,7 @@ const DEV=[
  ['12/25 14:07','캐릭 발밑 원판 → 등급 색 도넛, 검은 테두리는 얇게(아래 검은 점 표시도 뺌)'],
  ['12/25 14:05','헬 45라부터 체력 +20%(50라 보스와 무한 라운드 포함)'],
  ['12/25 14:03','캐릭 발밑 얇은 테두리 → 등급 색으로 꽉 찬 원판(폰에서 등급이 잘 보이게)'],
- ['12/25 14:00','현황 창 맨 위에 초월 목록 추가(가진 초월, 없는 초월과 재료 신화, 지금 합성되는지 표시)'],
- ['12/25 13:48','헬 무한 라운드 체력: 일반 몹 1.8배, 보스 2.2배(51라가 49라보다, 60라 보스가 50라 보스보다 약 10% 세게 시작해서 라운드마다 +8%)']];
+ ['12/25 14:00','현황 창 맨 위에 초월 목록 추가(가진 초월, 없는 초월과 재료 신화, 지금 합성되는지 표시)']];
 function showDev(){const m=document.createElement('div');m.id='pn';const b=document.createElement('div');b.className='pnc';
  const h=document.createElement('h2');h.textContent='개발노트';const n=document.createElement('div');n.className='pnd';n.textContent='고칠 때마다 바로 적어요. 맨 위가 최신이에요.';
  const l=document.createElement('ul');for(const [t,x] of DEV){const li=document.createElement('li'),k=document.createElement('b');k.style.color='var(--gold)';k.textContent=t+' ';li.append(k,x);l.append(li)}
