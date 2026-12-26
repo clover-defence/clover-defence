@@ -746,7 +746,7 @@ function mythHit(s,tw,e,dmg,sh){const M=MY[tw.m],mag=!M.phys,st=sh.it,live=()=>s
  const attackEl=towerElement(tw),hurt=elementalHit(attackEl);
  switch(M.id){
  case'viper':hurt(s,e,dmg*(e.boss?2:1),st,mag);break;
- case'nocturn':hurt(s,e,dmg,st,mag);if(!e.dead&&!e.boss&&e.hp<e.maxhp*0.15){kill(s,e);s.texts.push({x:e.x,y:e.y-8,t:'처형',c:'#c08cff',life:0.6})}break;
+ case'nocturn':hurt(s,e,dmg,st,mag);if(!e.dead&&!e.boss&&e.hp<e.maxhp*execAt(tw.rar,0.15)){kill(s,e);s.texts.push({x:e.x,y:e.y-8,t:'처형',c:'#c08cff',life:0.6})}break;
  case'kairen':tw.cnt=(tw.cnt||0)+1;if(tw.cnt%3===0){dmg*=4;s.texts.push({x:e.x,y:e.y-8,t:'일섬!',c:'#bfe6ff',life:0.5})}hurt(s,e,dmg,st,mag);break;
  case'ragna':{const area=attackOval(tw,tStats(s,tw).range*1.2),[tx,ty]=PJ(e.x,e.y+4,0);
   const dx=(tx-area.x)/area.rx,dy=(ty-area.y)/area.ry,len=Math.hypot(dx,dy)||1;
@@ -756,7 +756,7 @@ function mythHit(s,tw,e,dmg,sh){const M=MY[tw.m],mag=!M.phys,st=sh.it,live=()=>s
  case'rex':hurt(s,e,dmg,st,mag);break;
  case'ignis':{const R=CS*1.2;s.fx.push({k:'boom',x:e.x,y:e.y,r:R,t:0});for(const o of live())if(inR(o,e.x,e.y,R)){hurt(s,o,o===e?dmg:dmg*0.7,o===e?st:null,mag);if(!o.dead){o.burnT=3;o.burnD=Math.max(o.burnD||0,dmg*0.3*elementRate(attackEl,o))}}}break;
  case'toral':{const hs=new Set();let cur=e,d=dmg,px=tw.x,py=tw.y-4;for(let i=0;i<7&&cur;i++){hs.add(cur);s.fx.push({k:'bolt',x1:px,y1:py,x2:cur.x,y2:cur.y,t:0,c:'#ffe14a'});hurt(s,cur,d,i?null:st,mag);px=cur.x;py=cur.y;d*=0.9;cur=nearest(s,px,py,CS*1.8,hs)}}break;
- case'volter':hurt(s,e,dmg+e.maxhp*(e.boss?0.002:0.01),st,mag);break;
+ case'volter':hurt(s,e,dmg+e.maxhp*(e.boss?0.002:0.01)*gk(tw.rar),st,mag);break;
  case'eluna':{hurt(s,e,dmg,st,mag);const area=attackOval(tw,tStats(s,tw).range),c=live().filter(o=>inOval(o,area));for(let i=0;i<3&&c.length;i++){const o=pick(c);s.fx.push({k:'star',x:o.x,y:o.y,t:0});for(const q of c)if(inR(q,o.x,o.y,CS*0.8))hurt(s,q,dmg*0.5,null,mag)}}break;
  case'ifra':hurt(s,e,dmg,st,mag);if(s.zones.filter(z=>z.tw===tw.id).length<3)s.zones.push({element:attackEl,tw:tw.id,x:e.x,y:e.y,r:CS*0.9,dps:dmg*0.6,t:3,c:'fire'});break;
  case'seria':hurt(s,e,dmg,st,mag);if(!e.dead){slowE(e,tw.family,e.boss?0.25:0.5,2)}break;
@@ -825,10 +825,10 @@ function castShape(s,tw,kind,c){const {grp,live,far,P,R,hurt,mag}=c,p=PJ(tw.x,tw
  if(!hit.length&&!SHAPE_BUFF[kind])return false;
  if(kind==='claw')hit.sort((a,b)=>grp.includes(b.e)-grp.includes(a.e)||a.e.hp-b.e.hp);
  hit.forEach(({e},i)=>{if(e.dead)return;const k=e.boss?1:K;
-  if(kind==='fan')hurt(s,e,(P*4+e.maxhp*(e.boss?0.009:0.03))*k,null,mag);
+  if(kind==='fan')hurt(s,e,(P*4+e.maxhp*(e.boss?0.009:0.03)*gk(tw.rar))*k,null,mag);
   else if(kind==='line')hurt(s,e,e===main?P*(e.boss?50:22):P*5,null,mag);
   else if(kind==='cross')hurt(s,e,P*(e===main||!HELL_RULE?10:3*k),null,mag);
-  else if(kind==='claw'){hurt(s,e,P*6*(i&&HELL_RULE?0.3:1),null,mag);if(!e.dead&&!e.boss&&e.hp<e.maxhp*0.25)kill(s,e)}
+  else if(kind==='claw'){hurt(s,e,P*6*(i&&HELL_RULE?0.3:1),null,mag);if(!e.dead&&!e.boss&&e.hp<e.maxhp*execAt(tw.rar,0.25))kill(s,e)}
   else if(kind==='pull'){hurt(s,e,P*6*k,null,mag);if(!e.dead){if(!e.boss)e.d=Math.max(0,e.d-30);slowE(e,tw.family,0.5,2*gk(tw.rar))}}
   else if(kind==='chain')hurt(s,e,P*8,null,mag);
   else if(kind==='crack'){hurt(s,e,P*8*k,null,mag);if(!e.dead&&!e.boss)e.d=Math.max(0,e.d-20)}
@@ -1438,11 +1438,13 @@ function gk(rar){return rar===4?1.15:rar===5?1.3:1} // 기절·속박·정지·�
 function nearBuff(rar){return rar>=5?0.4:rar===4?0.32:0.25} // 주변 아군 버프(세이렌은 0.6배)
 function ultBuff(rar){return rar>=5?0.4:rar===4?0.35:0.3} // 필살기 아군 전체 버프
 function songCut(rar){return rar>=5?4:rar===4?3.5:3} // 세이렌 노래: 필살기 대기 단축(초)
+function execAt(rar,a){return a+(rar===4?0.03:rar===5?0.05:0)} // 눈늑대 처형 기준 체력. 먹물괴수 체력 비례 피해는 gk 배수
 function hitSlow(rar,a,boss){return a+(rar===4?1:rar===5?2:0)*(boss?0.02:0.05)} // 평타 감속·저주 세기
-const HIT_TXT={viper:()=>'보스에게 피해 2배',nocturn:()=>'체력 15% 이하 적 처형',kairen:()=>'3타마다 피해 4배',ragna:()=>'일직선 관통',rex:()=>'아주 빠른 연사',ignis:()=>'범위 폭발과 화상',toral:()=>'번개가 7마리까지 번짐',volter:()=>'체력 비례 추가 피해',eluna:()=>'공격마다 별 3개 낙하',
+function pc(x){return Math.round(x*10)/10}
+const HIT_TXT={viper:()=>'보스에게 피해 2배',nocturn:(p,t,r)=>'체력 '+Math.round(execAt(r,0.15)*100)+'% 이하 적 처형',kairen:()=>'3타마다 피해 4배',ragna:()=>'일직선 관통',rex:()=>'아주 빠른 연사',ignis:()=>'범위 폭발과 화상',toral:()=>'번개가 7마리까지 번짐',volter:(p,t,r)=>'적 체력의 '+pc(gk(r))+'% 추가 피해',eluna:()=>'공격마다 별 3개 낙하',
  seria:()=>'50% 감속',kronos:(p)=>'사거리 안 모든 적 '+p(hitSlow)+' 감속',gord:(p,t)=>'25% 확률로 '+t(1)+'초 속박',seira:(p)=>'범위 '+p(hitSlow,0.3)+' 감속',volk:(p)=>'옆 아군 공격력 +'+p(nearBuff),silva:(p)=>'두 칸 안 아군 공격속도 +'+p(nearBuff),siren:(p,t,r)=>'옆 아군 공격력·속도 +'+Math.round(nearBuff(r)*60)+'%',
  morgul:()=>'중독과 방어력 감소',lulu:(p)=>'적이 받는 피해 +'+p(hitSlow,0.3),phoenix:()=>'범위 화상이 쌓임',scorp:(p,t)=>p(hitSlow)+' 감속, 3타마다 '+t(1.2)+'초 마비',aegis:()=>'아군 공격+20% 속도+15%',verdant:()=>'속박, 4타마다 2.5초 수면',solar:()=>'화상, 3타마다 0.7초 기절',tidal:()=>'55% 감속, 4타마다 1초 기절'};
-const ULT_TXT={song:(p,t,r)=>'모든 아군 필살기 '+songCut(r)+'초 단축',fan:()=>'부채꼴로 체력 비례 피해',claw:()=>'범위 피해, 체력 25% 이하 처형',wave:(p,t)=>'모든 적 '+t(2.5)+'초 정지',pull:(p,t)=>'뒤로 끌어당기고 '+t(2)+'초 50% 감속',meteor:()=>'운석 범위 피해와 화상',firering:()=>'주변 불고리 피해와 화상',flame:()=>'일직선 불숨결',
+const ULT_TXT={song:(p,t,r)=>'모든 아군 필살기 '+songCut(r)+'초 단축',fan:(p,t,r)=>'부채꼴로 적 체력의 '+pc(3*SHAPE_K.fan*gk(r))+'% 피해',claw:(p,t,r)=>'범위 피해, 체력 '+Math.round(execAt(r,0.25)*100)+'% 이하 처형',wave:(p,t)=>'모든 적 '+t(2.5)+'초 정지',pull:(p,t)=>'뒤로 끌어당기고 '+t(2)+'초 50% 감속',meteor:()=>'운석 범위 피해와 화상',firering:()=>'주변 불고리 피해와 화상',flame:()=>'일직선 불숨결',
  lavaroar:(p)=>'모든 아군 공격력 +'+p(ultBuff)+' 8초',sproutroar:(p)=>'모든 아군 공격력 +'+p(ultBuff)+' 8초',gale:(p)=>'모든 아군 공격속도 +'+p(ultBuff)+' 6초',sting:(p,t)=>t(2.2)+'초 마비, 방어 감소',hex:(p,t)=>'넓게 받는 피해 +50% '+t(6)+'초',line:()=>'일직선 관통, 한 마리에게 큰 피해',star:(p,t)=>'한 마리 '+t(3)+'초 속박과 큰 피해',
  chain:()=>'번개가 5마리에게 번짐',starfall:()=>'별 12개가 떨어져 피해',cross:()=>'십자 베기, 한 마리에게 큰 피해',tsunami:()=>'길을 덮는 해일, 밀어내고 50% 감속',icewall:()=>'얼음벽 3개, 2초 빙결',tide:()=>'주변 3초 기절, 65% 감속',volcano:()=>'화산 폭발 범위 피해와 화상',eclipse:()=>'주변 2초 기절, 피해 +25%',pillar:()=>'십자 불기둥 피해',
  crack:()=>'땅을 갈라 피해, 뒤로 밀어냄',thorns:()=>'2.5초 속박, 50% 감속',worldroot:()=>'6초 동안 독 장판',halo:()=>'8초 공격+35% 속도+25%',genesis:()=>'별 12개가 떨어져 큰 피해'};
@@ -9275,7 +9277,7 @@ function showBeasts(){
      const skill=base.sk||(id<21?USK[base.id]?.name:'');
      if(rank>=3&&skill&&id!==PIG)lines.push('필살기 '+(skillLines(id,rank)[1]||skill),'필살기 대기 '+Math.round((base.cd||USK[base.id].cd)*(rank>=5?0.7:1)*10)/10+'초');
      if(rank===6)lines.push('속성 내 등장 비중 '+(PRIMAL_W[id]||0)+'%');
-     grid.append(dexEntry(name,pic,lines,RAR[rank].col));
+     grid.append(dexEntry(name,pic,lines,RAR[rank].col,RAR[rank].name+' · '+el));
     })
    });
    list.append(grid)
@@ -9286,20 +9288,30 @@ function showBeasts(){
  const close=document.createElement('button');close.className='b go';close.textContent='닫기';close.onclick=()=>panel.remove();
  box.append(tabs,list,close);panel.append(box);document.body.append(panel);show('물')
 }
-function dexEntry(name,portrait,lines,color){
+function dexEntry(name,portrait,lines,color,sub){
  const entry=document.createElement('details');
  entry.className='dex-entry';
  entry.style.cssText='border-radius:8px;padding:5px 7px;font-size:12px';
  const summary=document.createElement('summary');
- summary.textContent=name;summary.style.cssText='cursor:pointer;color:'+color+';text-align:center;overflow-wrap:anywhere';
+ summary.textContent=name;summary.style.cssText='cursor:pointer;list-style:none;color:'+color+';text-align:center;overflow-wrap:anywhere';
  summary.prepend(portrait);
+ summary.onclick=ev=>{ev.preventDefault();showDex(summary.closest('#pn')||document.body,name,portrait,lines,color,sub)};
  entry.append(summary);
- for(const line of lines.filter(Boolean)){
-  const description=document.createElement('p');
-  description.style.cssText='margin:5px 0;line-height:1.55';
-  description.textContent=line;entry.append(description);
- }
  return entry;
+}
+// 도감에서 누른 캐릭 설명: 도감 위에 새 창으로 띄움. 바깥이나 닫기를 누르면 도감으로 돌아감
+function showDex(host,name,portrait,lines,color,sub){
+ const back=document.createElement('div');back.id='dexPop';back.style.cssText='position:fixed;inset:0;z-index:60;background:#182d20a6;display:flex;align-items:center;justify-content:center;padding:24px';
+ const box=document.createElement('div');box.className='pnc';box.style.maxWidth='320px';
+ const top=document.createElement('div');top.className='dex-entry';top.style.cssText='border:0;background:none;box-shadow:none';
+ const head=document.createElement('summary');head.style.cssText='display:block;padding:10px;text-align:center;font-size:17px;color:'+color;
+ const pic=document.createElement('canvas');pic.width=pic.height=288;pic.style.cssText='display:block;margin:0 auto 6px;width:144px;height:144px;box-shadow:none;border:0;background:none';
+ if(portrait.dataset.evo){pic.dataset.evo=portrait.dataset.evo;paintEvo(pic)}else if(portrait.dataset.enemy){pic.width=240;pic.height=192;pic.style.height="115px";pic.dataset.enemy=portrait.dataset.enemy;paintEnemyPortrait(pic)}else pic.getContext('2d').drawImage(portrait,0,0,288,288);
+ head.append(pic,name);if(sub){const s=document.createElement('div');s.style.cssText='margin-top:4px;font-size:12px;color:#fff4d5';s.textContent=sub;head.append(s)}
+ top.append(head);box.append(top);
+ for(const line of lines.filter(Boolean)){const p=document.createElement('p');p.style.cssText='margin:9px 2px;font-size:14px;line-height:1.55';p.textContent=line;box.append(p)}
+ const close=document.createElement('button');close.className='b go';close.textContent='닫기';close.style.width='100%';close.onclick=()=>back.remove();
+ back.onclick=ev=>{if(ev.target===back)back.remove()};box.append(close);back.append(box);host.append(back);
 }
 // 라운드 구간별 새 몹(11~20/21~30/31~40/41~50, 물불풀암 순) + 개인 미션 보스 1·2·3단계: 256칸 4×5 시트
 const MOBS=[];
@@ -9527,6 +9539,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/26 19:40','눈늑대 처형 기준(전설/신화/초월): 평타 15/18/20%, 필살기 25/28/30%. 먹물괴수 체력 비례 피해 1/1.15/1.3배. 도감에서 캐릭·적을 누르면 설명이 새 창으로 뜸'],
  ['12/26 19:34','모든 캐릭 잠금 기능 되살림: 캐릭을 고르면 하단에 잠금·해제 버튼(잠그면 자동조합·직접 합성 모두 안 됨). 복돼지는 잠긴 채로 나옴. 고른 캐릭 네모 표시를 맵 칸 크기에 맞춤'],
  ['12/26 19:30','등급별 스킬 차등(전설/신화/초월): 옆 아군 버프 25/32/40%, 세이렌 15/19/24%, 필살기 아군 버프 30/35/40%, 기절·감속·저주 시간 1/1.15/1.3배, 평타 감속·저주 30/35/40%(바다뱀·전갈 35/40/45%), 세이렌 필살기 3/3.5/4초 단축. 도감도 등급별로 표시, 유닛을 누르면 이름·피해·스킬만 나옴'],
  ['12/26 18:17','복돼지 돈: 평타 20%로 10G(라운드당 최대 70G) → 라운드가 끝날 때마다 마리당 50G. 동전은 복돼지가 껴안은 동전과 같은 크기, 떠 있는 시간 0.7초 → 1.3초'],
@@ -9555,8 +9568,7 @@ const DEV=[
  ['12/25 14:36','쉬움·보통·어려움도 소환은 일반만 100%(전엔 희귀 16%·영웅 3.5% 등), 메인 화면 소환 확률 표시 삭제'],
  ['12/25 14:35','난이도 이름 초보·중수·고수 → 쉬움·보통·어려움(체력은 그대로)'],
  ['12/25 14:35','메인 화면 난이도 버튼의 클리어율 문구 삭제'],
- ['12/25 14:20','캐릭 발밑 단색 도넛 → 등급 색 안개 아우라(코덱스 그림, 천천히 밝아졌다 어두워짐)'],
- ['12/25 14:09','캐릭 발밑 도넛을 살짝 투명하게(70%)']];
+ ['12/25 14:20','캐릭 발밑 단색 도넛 → 등급 색 안개 아우라(코덱스 그림, 천천히 밝아졌다 어두워짐)']];
 function showDev(){const m=document.createElement('div');m.id='pn';const b=document.createElement('div');b.className='pnc';
  const h=document.createElement('h2');h.textContent='개발노트';const n=document.createElement('div');n.className='pnd';n.textContent='고칠 때마다 바로 적어요. 맨 위가 최신이에요.';
  const l=document.createElement('ul');for(const [t,x] of DEV){const li=document.createElement('li'),k=document.createElement('b');k.style.color='var(--gold)';k.textContent=t+' ';li.append(k,x);l.append(li)}
