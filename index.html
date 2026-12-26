@@ -762,16 +762,16 @@ function mythHit(s,tw,e,dmg,sh){const M=MY[tw.m],mag=!M.phys,st=sh.it,live=()=>s
  case'kronos':hurt(s,e,dmg,st,mag);break;
  case'aegis':case'siren':hurt(s,e,dmg,st,mag);break;
  case'phoenix':for(const o of live())if(inR(o,e.x,e.y,CS*1.1)){hurt(s,o,o===e?dmg:dmg*0.5,o===e?st:null,mag);if(!o.dead){o.burnT=Math.max(o.burnT||0,3);o.burnD=Math.min((o.burnD||0)+dmg*0.25*elementRate(attackEl,o),dmg*1.5)}}break;
- case'scorp':{tw.cnt=(tw.cnt||0)+1;const para=tw.cnt%3===0;hurt(s,e,dmg,st,mag);if(!e.dead){slowE(e,tw.family,e.boss?0.2:0.35,1.5);if(para){e.stunT=Math.max(e.stunT,e.boss?0.3:1.2);e.shredT=3;s.texts.push({x:e.x,y:e.y-8,t:'마비',c:'#ffb020',life:0.5})}}}break;
+ case'scorp':{tw.cnt=(tw.cnt||0)+1;const para=tw.cnt%3===0;hurt(s,e,dmg,st,mag);if(!e.dead){slowE(e,tw.family,hitSlow(tw.rar,e.boss?0.2:0.35,e.boss),1.5);if(para){e.stunT=Math.max(e.stunT,(e.boss?0.3:1.2)*gk(tw.rar));e.shredT=3;s.texts.push({x:e.x,y:e.y-8,t:'마비',c:'#ffb020',life:0.5})}}}break;
  case'verdant':{tw.cnt=(tw.cnt||0)+1;const sleep=tw.cnt%4===0;hurt(s,e,dmg,st,mag);if(!e.dead){e.vineT=Math.max(e.vineT||0,1.5);e.stunT=Math.max(e.stunT,sleep?(e.boss?0.6:2.5):(e.boss?0.15:0.5));if(sleep)s.texts.push({x:e.x,y:e.y-8,t:'쿨쿨',c:'#b6ff8a',life:0.6})}}break;
  case'solar':{tw.cnt=(tw.cnt||0)+1;const daze=tw.cnt%3===0;for(const o of live())if(inR(o,e.x,e.y,CS*1.1)){hurt(s,o,o===e?dmg:dmg*0.5,o===e?st:null,mag);if(!o.dead){o.burnT=Math.max(o.burnT||0,3);o.burnD=Math.max(o.burnD||0,dmg*0.4*elementRate(attackEl,o));if(daze)o.stunT=Math.max(o.stunT,o.boss?0.25:0.7)}}if(daze)s.texts.push({x:e.x,y:e.y-8,t:'눈부심',c:'#ffd23f',life:0.5})}break;
  case'tidal':{const hit=[e,...live().filter(o=>o!==e&&inR(o,e.x,e.y,CS*1.3)).slice(0,2)];tw.cnt=(tw.cnt||0)+1;const stun=tw.cnt%4===0;for(const o of hit){hurt(s,o,o===e?dmg:dmg*0.5,o===e?st:null,mag);if(!o.dead){slowE(o,tw.family,o.boss?0.3:0.55,2.2);if(stun)o.stunT=Math.max(o.stunT,o.boss?0.4:1)}}if(stun)s.texts.push({x:e.x,y:e.y-8,t:'휩쓸림',c:'#7ad7ff',life:0.5})}break;
- case'gord':hurt(s,e,dmg,st,mag);if(!e.dead&&rnd()<0.25){e.stunT=Math.max(e.stunT,e.boss?0.4:1);s.texts.push({x:e.x,y:e.y-8,t:'속박',c:'#c0b0a0',life:0.5})}break;
- case'seira':for(const o of live())if(inR(o,e.x,e.y,CS)){hurt(s,o,o===e?dmg:dmg*0.6,o===e?st:null,mag);if(!o.dead){slowE(o,tw.family,o.boss?0.15:0.3,1.5)}}break;
+ case'gord':hurt(s,e,dmg,st,mag);if(!e.dead&&rnd()<0.25){e.stunT=Math.max(e.stunT,(e.boss?0.4:1)*gk(tw.rar));s.texts.push({x:e.x,y:e.y-8,t:'속박',c:'#c0b0a0',life:0.5})}break;
+ case'seira':for(const o of live())if(inR(o,e.x,e.y,CS)){hurt(s,o,o===e?dmg:dmg*0.6,o===e?st:null,mag);if(!o.dead){slowE(o,tw.family,hitSlow(tw.rar,o.boss?0.15:0.3,o.boss),1.5)}}break;
  case'volk':for(const o of live())if(inR(o,e.x,e.y,CS*0.9))hurt(s,o,o===e?dmg:dmg*0.7,o===e?st:null,mag);break;
  case'silva':{hurt(s,e,dmg,st,mag);const area=attackOval(tw,tStats(s,tw).range),o=live().find(q=>q!==e&&inOval(q,area));if(o)hurt(s,o,dmg,null,mag)}break;
  case'morgul':hurt(s,e,dmg,st,mag);if(!e.dead){e.dotD=Math.max(e.dotT>0?e.dotD:0,dmg*0.6*elementRate(attackEl,e));e.dotT=3;e.shredT=3}break;
- case'lulu':hurt(s,e,dmg,st,mag);if(!e.dead){e.curseT=4;e.curseA=Math.max(e.curseT>0&&e.curseA||0,0.3)}break}
+ case'lulu':hurt(s,e,dmg,st,mag);if(!e.dead){e.curseA=Math.max(e.curseT>0&&e.curseA||0,hitSlow(tw.rar,0.3));e.curseT=Math.max(e.curseT||0,4)}break}
  s.ev.push({k:'hit',ty:M.base});s.fx.push(FXS[tw.family]&&s.fx.length<150?{k:'imp',el:towerElement(tw),x:e.x,y:e.y,t:0,f:tw.family,r:tw.rar,life:0.35}:{k:'spark',x:e.x,y:e.y,t:0,c:M.base})}
 // 때리는 순서(평타·필살기 공통): 보스 → 개인 미션 보스 → 부대장 → 일반 몹. 같은 순위면 가장 멀리 간 적
 function foeRank(e){return e.mission?2+(e.mission-1)*0.1:e.boss?3:e.captain?1:0}
@@ -815,9 +815,9 @@ function castShape(s,tw,kind,c){const {grp,live,far,P,R,hurt,mag}=c,p=PJ(tw.x,tw
  else if(kind==='pull')spot(2*sz);
  else if(kind==='wave'||kind==='tsunami'){at=[];for(let i=0;i<(kind==='wave'?8:16);i++){const d=Math.max(0,far.d-i*CS*0.8);const a=posAt(d),b=posAt(d+2),z=posAt(Math.max(0,d-2)),q=shBody(a),f=shBody(b),g=shBody(z);at.unshift({x:q.x,y:q.y,a:Math.atan2(f.y-g.y,f.x-g.x),s:1})}hit=E.filter(q=>at.some(z=>near(q,z,kind==='wave'?0.95:1.25)))}
  else{let cur=grp.reduce((a,e)=>e.hp>a.hp?e:a),z=o;hit=[];at=[];const left=new Set(E);for(let i=0;i<5&&cur;i++){const q=E.find(q=>q.e===cur);left.delete(q);hit.push(q);const x=q.x-z.x,y=q.y-z.y;at.push({x:z.x,y:z.y,a:Math.atan2(y,x),l:Math.max(0.5,Math.hypot(x,y)),s:1});z=q;let b=null,bd=1e9;for(const w of left){const d=Math.hypot(w.x-q.x,w.y-q.y),v=d<1.4?d+4:d;if(d<4&&v<bd){bd=v;b=w}}cur=b&&b.e}}
- if(kind==='song'){for(const o of s.towers)if(o!==tw&&o.skCd>0)o.skCd=Math.max(0,o.skCd-3)}
- else if(kind==='gale')s.galeT=6;
- else if(kind==='lavaroar'||kind==='sproutroar')s.cryT=8;
+ if(kind==='song'){for(const o of s.towers)if(o!==tw&&o.skCd>0)o.skCd=Math.max(0,o.skCd-songCut(tw.rar))}
+ else if(kind==='gale'){s.galeA=Math.max(s.galeT>0?s.galeA||0:0,ultBuff(tw.rar));s.galeT=6}
+ else if(kind==='lavaroar'||kind==='sproutroar'){s.cryA=Math.max(s.cryT>0?s.cryA||0:0,ultBuff(tw.rar));s.cryT=8}
  else if(kind==='halo')s.aegisT=8;
  else if(kind==='worldroot'){const z=at[0].e;s.zones.push({element:el,tw:-1,x:z.x,y:z.y,r:CS*2.6,dps:P*1.5*0.7,bk:1/0.7,t:6,c:'poison',sh:1})}
  else if(kind==='starfall'||kind==='genesis'){const r=SHAPE_HIT[kind][1],k=kind==='starfall'?0.87:0.74;for(let i=0;i<12;i++)for(const q of hit)if(!q.e.dead&&near(q,at[i%at.length],r))hurt(s,q.e,P*5*(q.e.boss?1:k),null,mag)} // 12발을 자리마다 돌아가며
@@ -828,23 +828,23 @@ function castShape(s,tw,kind,c){const {grp,live,far,P,R,hurt,mag}=c,p=PJ(tw.x,tw
   else if(kind==='line')hurt(s,e,e===main?P*(e.boss?50:22):P*5,null,mag);
   else if(kind==='cross')hurt(s,e,P*(e===main||!HELL_RULE?10:3*k),null,mag);
   else if(kind==='claw'){hurt(s,e,P*6*(i&&HELL_RULE?0.3:1),null,mag);if(!e.dead&&!e.boss&&e.hp<e.maxhp*0.25)kill(s,e)}
-  else if(kind==='pull'){hurt(s,e,P*6*k,null,mag);if(!e.dead){if(!e.boss)e.d=Math.max(0,e.d-30);slowE(e,tw.family,0.5,2)}}
+  else if(kind==='pull'){hurt(s,e,P*6*k,null,mag);if(!e.dead){if(!e.boss)e.d=Math.max(0,e.d-30);slowE(e,tw.family,0.5,2*gk(tw.rar))}}
   else if(kind==='chain')hurt(s,e,P*8,null,mag);
   else if(kind==='crack'){hurt(s,e,P*8*k,null,mag);if(!e.dead&&!e.boss)e.d=Math.max(0,e.d-20)}
-  else if(SHAPE_HIT[kind]&&kind!=='meteor'&&kind!=='volcano'){if(kind==='hex'){e.curseT=6;e.curseA=0.5}}
+  else if(SHAPE_HIT[kind]&&kind!=='meteor'&&kind!=='volcano'){if(kind==='hex'){e.curseT=6*gk(tw.rar);e.curseA=0.5}}
   else if(kind==='meteor'||kind==='volcano'){hurt(s,e,P*12*(e.boss?1:kind==='meteor'?0.57:0.36),null,mag);if(!e.dead){e.burnT=4;e.burnD=Math.max(e.burnD||0,P*elementRate(el,e))}}
   else if(kind==='tide'){hurt(s,e,P*2*k,null,mag);if(!e.dead){e.stunT=Math.max(e.stunT,e.boss?1.2:3);slowE(e,tw.family,e.boss?0.4:0.65,4.5)}}
   else if(kind==='eclipse'){hurt(s,e,P*2*k,null,mag);if(!e.dead){e.stunT=Math.max(e.stunT,e.boss?0.8:2);e.burnT=5;e.burnD=Math.max(e.burnD||0,P*0.5*elementRate(el,e));e.curseT=6;e.curseA=Math.max(e.curseA||0,0.25)}}
   else if(kind==='flame')hurt(s,e,P*36/hit.length,null,mag); // 숨결 전체 피해를 맞은 몹끼리 나눔
   else if(kind==='pillar')hurt(s,e,P*(e===main||e.boss?8:Math.min(8,32/(hit.length-1))),null,mag);
-  else if(kind==='star'){if(e===main){e.stunT=Math.max(e.stunT,e.boss?2:3);s.texts.push({x:e.x,y:e.y-10,t:'심판!',c:'#ff6b4a',life:0.8})}hurt(s,e,P*(e===main?10:0.5),null,mag)}
-  else if(kind==='sting'){hurt(s,e,P*3*k,null,mag);if(!e.dead){e.stunT=Math.max(e.stunT,e.boss?0.8:2.2);e.shredT=5}}
+  else if(kind==='star'){if(e===main){e.stunT=Math.max(e.stunT,(e.boss?2:3)*gk(tw.rar));s.texts.push({x:e.x,y:e.y-10,t:'심판!',c:'#ff6b4a',life:0.8})}hurt(s,e,P*(e===main?10:0.5),null,mag)}
+  else if(kind==='sting'){hurt(s,e,P*3*k,null,mag);if(!e.dead){e.stunT=Math.max(e.stunT,(e.boss?0.8:2.2)*gk(tw.rar));e.shredT=5}}
   else if(kind==='tsunami'){hurt(s,e,P*6*k,null,mag);if(!e.dead){if(!e.boss)e.d=Math.max(0,e.d-30);slowE(e,tw.family,0.5,2)}}
   else if(kind==='icewall'){hurt(s,e,P*3*k,null,mag);if(!e.dead)e.stunT=Math.max(e.stunT,e.boss?0.6:2)}
   else if(kind==='thorns'){hurt(s,e,P*2*k,null,mag);if(!e.dead){e.vineT=4;e.stunT=Math.max(e.stunT,e.boss?1:2.5);slowE(e,tw.family,e.boss?0.3:0.5,5)}}
   else if(kind==='firering'){hurt(s,e,P*6*k,null,mag);if(!e.dead){e.burnT=5;e.burnD=Math.max(e.burnD||0,P*1.2*elementRate(el,e))}}
   else hurt(s,e,P,null,mag)});
- if(kind==='wave')s.stopT=2.5;
+ if(kind==='wave')s.stopT=2.5*gk(tw.rar);
  s.fx.push({k:'shp',sh:kind,x:tw.x,y:tw.y,t:0,life:kind==='worldroot'?6:kind==='chain'?0.9:kind==='tsunami'||kind==='thorns'||kind==='icewall'||SHAPE_BUFF[kind]||kind==='genesis'||kind==='starfall'||kind==='volcano'?1.5:1.2,R:L,at,n:hit.length});return true}
 // 흑백 그림의 밝기를 어두움·중간·밝음 세 색으로 바꾸는 표
 const SHAPE_PAL={fan:["#1e1b4b","#6366f1","#e0e7ff",2.6],line:["#14532d","#4ade80","#f7fee7",5.7],cross:["#b45309","#fbbf24","#fffbeb",2.6],wave:["#075985","#38bdf8","#f0f9ff",2.6],claw:["#1d4ed8","#7dd3fc","#f0f9ff",2.6],pull:["#0f766e","#5eead4","#f0fdfa",2.6],chain:["#9a3412","#fbbf24","#ffffff",4],crack:["#2a1a0c","#8a9a3c","#fbffe0",4],flame:["#7f1d1d","#f97316","#fff7ed",3.2],sting:["#4c1d95","#d946ef","#fdf4ff",4.2],star:["#1c1917","#7c7f6a","#fef9c3",6],pillar:["#7f1d1d","#f43f0c","#ffe08a",3.8],tsunami:["#0b2a6b","#1d6fe0","#eaf6ff",4.6],thorns:["#052e16","#3f8f1f","#ffd9ec",7],icewall:["#1e3a8a","#93c5fd","#ffffff",2.8],firering:["#b91c1c","#f97316","#fff3a8",3.6],starfall:["#3730a3","#f5a90b","#fffbd1",6.5],genesis:["#5b21b6","#f0abfc","#fffbe6",3.6],tide:["#083d5c","#0ea5b7","#dffcff",3.8],meteor:["#7f1d1d","#ea580c","#ffe9a8",3.6],hex:["#4a0d7a","#a855f7","#d9ff9e",6.5],volcano:["#450a0a","#dc2626","#ffd23f",4.4],worldroot:["#3f2a10","#7a9a2e","#fbffc9",5],song:["#1e40af","#67c7f5","#fff0fa",3.4],gale:["#065f46","#4ec98a","#f7ffe6",4.2],lavaroar:["#3b1206","#e2590f","#ffe27a",3.4],sproutroar:["#3a2a12","#6fae2a","#f6ffd0",4.6],eclipse:["#7c2d12","#f59e0b","#fffbe0",3.2],halo:["#a15c07","#fbbf24","#ffffff",3.4]};
@@ -1432,8 +1432,24 @@ function castMyth(s,tw){const M=MY[tw.m],mag=!M.phys,st=tStats(s,tw),P=st.dmg*(t
  case'lulu':if(!inr.length)return false;for(const e of inr){e.curseT=6;e.curseA=0.5}s.fx.push({k:'flash',c:'#ff8ad0',t:0});break}
  if(!shp&&FXU[tw.m]){const en=s.enemies.filter(e=>!e.dead&&inOval(e,area)).slice(0,10).map(e=>({x:e.x,y:e.y}));const at=tw.m==='ignis'||tw.m==='ifra'||tw.m==='morgul',ur=at?CS*2.2:ULT_K[tw.m]?R*ULT_K[tw.m]:0;s.fx.push({k:'ult',id:tw.m,x:tw.x,y:tw.y,t:0,life:1.2,en,tx:far.x,ty:far.y,r:ur,o:ur?at?skOval(far.x,far.y,ur):attackOval(tw,ur):null})} // 필살기 연출
  tw.skCd=M.cd*(tw.rar>=5?0.7:1)*(soulOn(s,'tech')?0.85:1);s.ev.push({k:'skill',name:M.sk,c:RAR[tw.rar].col,x:tw.x,y:tw.y});return true}
-function buffOf(s,tw){let d=1,r=1;for(const b of s.buffs||[]){if(b===tw)continue;const rr=b.m==='silva'?2:1;if(Math.abs(b.c-tw.c)<=rr&&Math.abs(b.r-tw.r)<=rr){const k=b.rar>=5?0.4:0.25;if(b.m==='volk')d+=k;else if(b.m==='siren'){d+=k*0.6;r+=k*0.6}else r+=k}}
- if(s.cryT>0)d+=0.3;if(s.galeT>0)r+=0.3;if(s.aegis){d+=0.2;r+=0.15}if(s.aegisT>0){d+=0.35;r+=0.25}return{d,r}} // 천상의수호신: 아군 전체 버프
+// 등급별 차등(전설·신화·초월). 태초는 전용 스킬이라 배수 1. 아래 함수의 숫자를 도감·클릭 설명도 그대로 씀
+function gk(rar){return rar===4?1.15:rar===5?1.3:1} // 기절·속박·정지·감속·저주 시간
+function nearBuff(rar){return rar>=5?0.4:rar===4?0.32:0.25} // 주변 아군 버프(세이렌은 0.6배)
+function ultBuff(rar){return rar>=5?0.4:rar===4?0.35:0.3} // 필살기 아군 전체 버프
+function songCut(rar){return rar>=5?4:rar===4?3.5:3} // 세이렌 노래: 필살기 대기 단축(초)
+function hitSlow(rar,a,boss){return a+(rar===4?1:rar===5?2:0)*(boss?0.02:0.05)} // 평타 감속·저주 세기
+const HIT_TXT={viper:()=>'보스에게 피해 2배',nocturn:()=>'체력 15% 이하 적 처형',kairen:()=>'3타마다 피해 4배',ragna:()=>'일직선 관통',rex:()=>'아주 빠른 연사',ignis:()=>'범위 폭발과 화상',toral:()=>'번개가 7마리까지 번짐',volter:()=>'체력 비례 추가 피해',eluna:()=>'공격마다 별 3개 낙하',
+ seria:()=>'50% 감속',kronos:(p)=>'사거리 안 모든 적 '+p(hitSlow)+' 감속',gord:(p,t)=>'25% 확률로 '+t(1)+'초 속박',seira:(p)=>'범위 '+p(hitSlow,0.3)+' 감속',volk:(p)=>'옆 아군 공격력 +'+p(nearBuff),silva:(p)=>'두 칸 안 아군 공격속도 +'+p(nearBuff),siren:(p,t,r)=>'옆 아군 공격력·속도 +'+Math.round(nearBuff(r)*60)+'%',
+ morgul:()=>'중독과 방어력 감소',lulu:(p)=>'적이 받는 피해 +'+p(hitSlow,0.3),phoenix:()=>'범위 화상이 쌓임',scorp:(p,t)=>p(hitSlow)+' 감속, 3타마다 '+t(1.2)+'초 마비',aegis:()=>'아군 공격+20% 속도+15%',verdant:()=>'속박, 4타마다 2.5초 수면',solar:()=>'화상, 3타마다 0.7초 기절',tidal:()=>'55% 감속, 4타마다 1초 기절'};
+const ULT_TXT={song:(p,t,r)=>'모든 아군 필살기 '+songCut(r)+'초 단축',fan:()=>'부채꼴로 체력 비례 피해',claw:()=>'범위 피해, 체력 25% 이하 처형',wave:(p,t)=>'모든 적 '+t(2.5)+'초 정지',pull:(p,t)=>'뒤로 끌어당기고 '+t(2)+'초 50% 감속',meteor:()=>'운석 범위 피해와 화상',firering:()=>'주변 불고리 피해와 화상',flame:()=>'일직선 불숨결',
+ lavaroar:(p)=>'모든 아군 공격력 +'+p(ultBuff)+' 8초',sproutroar:(p)=>'모든 아군 공격력 +'+p(ultBuff)+' 8초',gale:(p)=>'모든 아군 공격속도 +'+p(ultBuff)+' 6초',sting:(p,t)=>t(2.2)+'초 마비, 방어 감소',hex:(p,t)=>'넓게 받는 피해 +50% '+t(6)+'초',line:()=>'일직선 관통, 한 마리에게 큰 피해',star:(p,t)=>'한 마리 '+t(3)+'초 속박과 큰 피해',
+ chain:()=>'번개가 5마리에게 번짐',starfall:()=>'별 12개가 떨어져 피해',cross:()=>'십자 베기, 한 마리에게 큰 피해',tsunami:()=>'길을 덮는 해일, 밀어내고 50% 감속',icewall:()=>'얼음벽 3개, 2초 빙결',tide:()=>'주변 3초 기절, 65% 감속',volcano:()=>'화산 폭발 범위 피해와 화상',eclipse:()=>'주변 2초 기절, 피해 +25%',pillar:()=>'십자 불기둥 피해',
+ crack:()=>'땅을 갈라 피해, 뒤로 밀어냄',thorns:()=>'2.5초 속박, 50% 감속',worldroot:()=>'6초 동안 독 장판',halo:()=>'8초 공격+35% 속도+25%',genesis:()=>'별 12개가 떨어져 큰 피해'};
+// 스킬 설명 [평타, 필살기]: 도감과 유닛 클릭 설명이 같이 씀
+function skillLines(f,rar){if(f===PIG)return['라운드가 끝날 때마다 +'+PIG_G+'G',''];const id=BEASTS[f].skill;if(typeof id!=='string')return[famB(f).txt,''];
+ const p=(fn,a)=>Math.round((fn===hitSlow?hitSlow(rar,a||0.35):fn(rar))*100)+'%',t=x=>Math.round(x*gk(rar)*10)/10,u=ULT_TXT[SHAPE_F[f]];return[HIT_TXT[id](p,t,rar),u?MY[id].sk+': '+u(p,t,rar):'']}
+function buffOf(s,tw){let d=1,r=1;for(const b of s.buffs||[]){if(b===tw)continue;const rr=b.m==='silva'?2:1;if(Math.abs(b.c-tw.c)<=rr&&Math.abs(b.r-tw.r)<=rr){const k=nearBuff(b.rar);if(b.m==='volk')d+=k;else if(b.m==='siren'){d+=k*0.6;r+=k*0.6}else r+=k}}
+ if(s.cryT>0)d+=s.cryA||0.3;if(s.galeT>0)r+=s.galeA||0.3;if(s.aegis){d+=0.2;r+=0.15}if(s.aegisT>0){d+=0.35;r+=0.25}return{d,r}} // 천상의수호신: 아군 전체 버프
 const MODS=[
  {id:'none',name:'평범',txt:'특별한 것 없음'},
  {id:'fast',name:'질주',txt:'적 이동속도 +45%'},
@@ -2662,7 +2678,7 @@ function update(s,dt){
      if(e.shield&&rnd()<(e.big?0.5:1)){e.shieldT=e.big?1.5:2;s.ev.push({k:'shield'})}}}
    const sm=slowMul(e,dt),sl=s.stopT>0?0:e.stunT>0?0:sm*(s.hero&&s.hero.hid==='chrono'?0.92:1);if(e.stunT>0)e.stunT-=dt;if(e.wetT>0)e.wetT-=dt;if(e.vineT>0)e.vineT-=dt;if(e.shredT>0)e.shredT-=dt;if(e.curseT>0)e.curseT-=dt;
    if(e.burnT>0){e.burnT-=dt;e.hp-=e.burnD*dt;if(e.hp<=0){kill(s,e);continue}}
-   let kr=1;for(const k of s.kr){const rr=tStats(s,k).range;if(inOval(e,attackOval(k,rr)))kr=Math.min(kr,e.boss?0.8:(k.rar>=5?0.55:0.65))}const sl2=sl*kr;
+   let kr=1;for(const k of s.kr){const rr=tStats(s,k).range;if(inOval(e,attackOval(k,rr)))kr=Math.min(kr,1-hitSlow(k.rar,e.boss?0.2:0.35,e.boss))}const sl2=sl*kr;
    e.d+=e.spd*sl2*Math.max(0.5,1-0.05*dk(s,'water'))*dt;const p=posAt(e.d);e.x=p.x;e.y=p.y;if(e.hit>0)e.hit-=dt;
    if(e.dotT>0){e.dotT-=dt;e.hp-=e.dotD*dt;if(e.hp<=0){kill(s,e);continue}}
    if(e.regen)e.hp=Math.min(e.maxhp,e.hp+e.regen*Math.max(0,1-0.25*dk(s,'water'))*dt);
@@ -8846,17 +8862,9 @@ function ui(){ rosterUI();
   if(sel.hero){const H=HEROES.find(h=>h.id===sel.hid);tg.style.color='#ffd23f';tg.textContent='지휘관 · '+towerElement(sel);tx.textContent=H.name+' Lv'+sel.lvl+(sel.lvl<15?' ('+Math.floor(sel.xp)+'/'+heroNeed(sel)+')':' 최대')+' · 피해 '+Math.round(st.dmg)+(H.ptxt?' · '+H.ptxt:'')+itx;
    $('bMerge').textContent='합성';$('bMerge').disabled=true;$('bRe').disabled=true;$('reC').textContent='-';$('bSell').disabled=true;$('seC').textContent='-'}
   else{const T=TYPES[sel.t],R=RAR[sel.rar];const pr=pairOf(S,sel);{const el=towerElement(sel);tg.style.color=R.col;tg.innerHTML='<b style="color:'+R.col+'">'+R.name+'</b> · <b style="color:'+EL_COLOR[el]+'">'+el+'</b>'}
-   if(sel.m){const M=MY[sel.m];tx.textContent=towerName(sel)+' · 피해 '+Math.round(st.dmg)+' · '+M.txt+' · 필살기 '+M.sk+' '+Math.max(0,Math.ceil(sel.skCd??3))+'초'+itx}
-   else if(isPig(sel))tx.textContent=towerName(sel)+' · 피해 '+Math.round(st.dmg)+' · 라운드가 끝날 때마다 +'+PIG_G+'G';
-   else tx.textContent=towerName(sel)+' · 피해 '+Math.round(st.dmg)+' · '+(sel.rar>=3?'필살기 '+USK[T.id].name+' '+Math.max(0,Math.ceil(sel.skCd??3))+'초':T.txt)+itx;
+   tx.textContent=[towerName(sel),'피해 '+Math.round(st.dmg),...skillLines(sel.family,sel.rar).map((x,i)=>i?x.replace(/^[^:]*:/,'필살기:'):x)].filter(Boolean).join(' · ');
    const random=sel.rar===2;
    $('bMerge').textContent=sel.rar===TOP?'최종':sel.rar===TOP-1?'태초 변신':random||isPig(sel)||isPig(pr)?'합성':'진화';$('bMerge').disabled=sel.rar===TOP-1?!canPrimal(S,sel):!pr;
-   if(sel.rar===TOP-1)tx.textContent+=' · 태초 변신권 '+(S.ptTk||0)+'장'+(hasRar(S,TOP)?' (태초는 한 마리만)':(S.ptTk||0)>0?' → 랜덤 속성 태초로':' (초월 3종을 모으면 받아요)');
-   else if(!pr&&transLock(sel,S))tx.textContent+=' · 이 속성 초월은 다 모았어요';
-   else if(sel.lk)tx.textContent+=' · 잠겨 있어요. 해제를 누르면 합성할 수 있어요';
-   else if(isPig(sel)||isPig(pr))tx.textContent+=!pr?' · 아무 전설과 합성돼요':' · '+towerName(pr)+'와 합성 → '+(isPig(sel)&&isPig(pr)?'랜덤 빛 신화':'신화 '+BEASTS[(isPig(sel)?pr:sel).family].names[1]);
-   else if(sel.rar===TOP-2)tx.textContent=(pr?towerName(pr)+'와 합성 → 랜덤 '+BEASTS[sel.family].el+' 초월':'같은 속성 신화와 합성돼요')+' · '+tx.textContent;
-   else if(sel.rar<TOP)tx.textContent+=(pr?' · '+towerName(pr)+'와':' · '+(random?'같은 등급과':'같은 종류와'))+(random?' 합성 → 랜덤 '+RAR[sel.rar+1].name:' 진화 → '+BEASTS[sel.family].names[sel.rar%3+1]);
    {const mv=canMove(S,sel);$('bMove').disabled=!pendMove;$('bMove').firstChild.textContent=pendMove?'확정 ':'이동 ';$('mvC').textContent=pendMove?(S.towers.some(t=>t.c===pendMove.c&&t.r===pendMove.r)?'교체':'이동'):mv?'가능':sel.mv+'라부터';$('bMove').classList.toggle('arm',moveArm&&mv)}
    const changeElement=canElemChange(sel);
    $('bRe').firstChild.textContent=changeElement?'속성 변경 ':isPig(sel)?(sel.lk?'해제 ':'잠금 '):'리롤 ';
@@ -9258,9 +9266,9 @@ function showBeasts(){
      const pic=portrait(start+j,id);
      pic.style.cssText='display:block;margin:auto;width:100%;max-width:86px;box-shadow:none;border:0';
      const base=famB(id),rank=start+j;
-     const lines=id===PIG?['헬에서 영웅을 합성할 때 '+Math.round(PIG_P*100)+'% 확률로 나와요','갖고 있으면 라운드가 끝날 때마다 한 마리당 '+PIG_G+'G','아무 전설과 합성하면 그 전설이 신화로, 복돼지끼리는 랜덤 빛 신화로','잠긴 채로 나와요. 합성하려면 먼저 아래 해제를 누르세요. 풀어도 자동조합에서는 빠져요']:[base.txt];
+     const lines=id===PIG?['헬에서 영웅을 합성할 때 '+Math.round(PIG_P*100)+'% 확률로 나와요','갖고 있으면 라운드가 끝날 때마다 한 마리당 '+PIG_G+'G','아무 전설과 합성하면 그 전설이 신화로, 복돼지끼리는 랜덤 빛 신화로','잠긴 채로 나와요. 합성하려면 먼저 아래 해제를 누르세요. 풀어도 자동조합에서는 빠져요']:skillLines(id,rank).slice(0,1);
      const skill=base.sk||(id<21?USK[base.id]?.name:'');
-     if(rank>=3&&skill&&id!==PIG)lines.push('필살기 '+skill+' · 기본 대기 '+(base.cd||USK[base.id].cd)+'초');
+     if(rank>=3&&skill&&id!==PIG)lines.push('필살기 '+(skillLines(id,rank)[1]||skill),'필살기 대기 '+Math.round((base.cd||USK[base.id].cd)*(rank>=5?0.7:1)*10)/10+'초');
      if(rank===6)lines.push('속성 내 등장 비중 '+(PRIMAL_W[id]||0)+'%');
      grid.append(dexEntry(name,pic,lines,RAR[rank].col));
     })
@@ -9514,6 +9522,7 @@ const PATCH=[{v:'26.12.27',d:'2026.12.25',items:[
  '적이 강해지는 속도를 새 영웅들에 맞춰 다시 조정했어요.']}];
 // 개발노트: 고칠 때마다 바로 한 줄씩(최신이 맨 위, 'M/D HH:MM' + 내용). 패치노트(PATCH)는 작업이 끝난 뒤 하루 한 번 요약. 30줄이 넘으면 오래된 줄부터 지움
 const DEV=[
+ ['12/26 19:30','등급별 스킬 차등(전설/신화/초월): 옆 아군 버프 25/32/40%, 세이렌 15/19/24%, 필살기 아군 버프 30/35/40%, 기절·감속·저주 시간 1/1.15/1.3배, 평타 감속·저주 30/35/40%(바다뱀·전갈 35/40/45%), 세이렌 필살기 3/3.5/4초 단축. 도감도 등급별로 표시, 유닛을 누르면 이름·피해·스킬만 나옴'],
  ['12/26 18:17','복돼지 돈: 평타 20%로 10G(라운드당 최대 70G) → 라운드가 끝날 때마다 마리당 50G. 동전은 복돼지가 껴안은 동전과 같은 크기, 떠 있는 시간 0.7초 → 1.3초'],
  ['12/26 18:01','복돼지가 잠긴 채로 나옴(자물쇠 표시): 복돼지를 고르고 아래 해제를 눌러야 합성됨. 풀어도 자동조합에서는 빠짐'],
  ['12/26 16:42','화면 깜빡임 수정: 캐릭을 고르거나 풀 때 게임 화면 크기가 바뀌면서 한순간 비던 것 → 바로 다시 그려서 안 비게 함'],
@@ -9542,8 +9551,7 @@ const DEV=[
  ['12/25 14:35','메인 화면 난이도 버튼의 클리어율 문구 삭제'],
  ['12/25 14:20','캐릭 발밑 단색 도넛 → 등급 색 안개 아우라(코덱스 그림, 천천히 밝아졌다 어두워짐)'],
  ['12/25 14:09','캐릭 발밑 도넛을 살짝 투명하게(70%)'],
- ['12/25 14:07','캐릭 발밑 원판 → 등급 색 도넛, 검은 테두리는 얇게(아래 검은 점 표시도 뺌)'],
- ['12/25 14:05','헬 45라부터 체력 +20%(50라 보스와 무한 라운드 포함)']];
+ ['12/25 14:07','캐릭 발밑 원판 → 등급 색 도넛, 검은 테두리는 얇게(아래 검은 점 표시도 뺌)']];
 function showDev(){const m=document.createElement('div');m.id='pn';const b=document.createElement('div');b.className='pnc';
  const h=document.createElement('h2');h.textContent='개발노트';const n=document.createElement('div');n.className='pnd';n.textContent='고칠 때마다 바로 적어요. 맨 위가 최신이에요.';
  const l=document.createElement('ul');for(const [t,x] of DEV){const li=document.createElement('li'),k=document.createElement('b');k.style.color='var(--gold)';k.textContent=t+' ';li.append(k,x);l.append(li)}
